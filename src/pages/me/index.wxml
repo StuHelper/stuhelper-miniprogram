@@ -1,105 +1,247 @@
-<view class="page-shell custom-nav {{rtl ? 'rtl' : ''}}">
-  <view class="nav-sticky" style="padding-top: {{navTop}}px; padding-right: {{navRightPad}}px;">
-    <view class="nav-row" style="height: {{navHeight}}px;">
-      <text class="nav-title">{{t.tabs.me}}</text>
-      <view wx:if="{{isDemo}}" class="tag-info">演示数据</view>
+<view class="page-shell feed-shell {{rtl ? 'rtl' : ''}}">
+  <!-- Atmospheric Profile Header (RedNote 5 & 6) -->
+  <view class="me-banner" style="padding-top: {{navTop}}px;">
+    <view class="me-top-bar" style="height: {{navHeight}}px; padding-right: {{navRightPad}}px;">
+      <view class="me-top-btn" bindtap="onOpenSettings">☰</view>
+      <view class="me-edit-pill" bindtap="onOpenSettings">⚙ 设置与数据源</view>
     </view>
-  </view>
 
-  <view class="card me-profile" bindtap="onProfileTap">
-    <view class="avatar-circle">{{avatarLetter}}</view>
-    <view class="group-body">
-      <view class="me-name-row">
+    <view class="me-identity" bindtap="onProfileTap">
+      <view class="avatar-circle">{{avatarLetter}}</view>
+      <view class="group-body">
         <text class="me-name">{{sessionState === 'member' ? nickname : t.account.guest}}</text>
-        <text wx:if="{{sessionState === 'member'}}" class="tag-success">{{t.account.verified}}</text>
+        <text class="me-id">StuHelper ID: {{userId}} · {{isDemo ? '演示账号' : 'SSO 账号'}}</text>
       </view>
-      <text class="me-bio">{{sessionState === 'member' ? bio : t.account.tapToSignIn}}</text>
     </view>
-    <text class="chevron">›</text>
-  </view>
 
-  <view class="me-grid">
-    <view class="me-grid-item" bindtap="onOpenSchedule">
-      <view class="icon-tile tile-blue">表</view>
-      <text class="me-grid-label">{{t.tabs.schedule}}</text>
+    <view class="me-stats-row">
+      <view class="me-stat" data-tab="saves" bindtap="onSwitchSubTab">
+        <text class="me-stat-num">{{favorites.length}}</text>
+        <text class="me-stat-label">收藏</text>
+      </view>
+      <view class="me-stat" data-tab="reviews" bindtap="onSwitchSubTab">
+        <text class="me-stat-num">{{myReviews.length}}</text>
+        <text class="me-stat-label">评课</text>
+      </view>
+      <view class="me-stat" data-tab="likes" bindtap="onSwitchSubTab">
+        <text class="me-stat-num">{{totalLikes}}</text>
+        <text class="me-stat-label">获赞与收藏</text>
+      </view>
     </view>
-    <view class="me-grid-item" bindtap="onOpenResources">
-      <view class="icon-tile tile-orange">资</view>
-      <text class="me-grid-label">{{t.directory.resources}}</text>
-    </view>
-    <view class="me-grid-item" bindtap="onOpenFavorites">
-      <view class="icon-tile tile-pink">藏</view>
-      <text class="me-grid-label">{{t.account.favorites}}</text>
-    </view>
-    <view class="me-grid-item" bindtap="onOpenMyReviews">
-      <view class="icon-tile tile-indigo">评</view>
-      <text class="me-grid-label">{{t.account.myReviews}}</text>
-    </view>
-  </view>
 
-  <view class="group">
-    <view class="group-row has-icon" hover-class="group-row-hover" bindtap="onOpenVerification">
-      <view class="icon-tile tile-green">证</view>
-      <view class="group-body">
-        <text class="group-title">{{t.account.verification}}</text>
-        <text class="group-sub">学生资格与实名认证状态</text>
-      </view>
-      <text class="chevron">›</text>
+    <view class="me-bio">{{sessionState === 'member' ? bio : t.account.tapToSignIn}}</view>
+
+    <view class="me-tags-row">
+      <text class="me-glass-tag">{{sessionState === 'member' ? '✓ 已学生认证' : '未登录'}}</text>
+      <text class="me-glass-tag">{{isDemo ? '演示数据模式' : '直连后端'}}</text>
     </view>
-    <view class="group-row has-icon" hover-class="group-row-hover" bindtap="onOpenNotifications">
-      <view class="icon-tile tile-cyan">信</view>
-      <view class="group-body">
-        <text class="group-title">{{t.account.notifications}}</text>
-        <text class="group-sub">互动提醒、审核与系统公告</text>
+
+    <!-- 3 Horizontal Glass Mini-Cards -->
+    <view class="me-three-cards">
+      <view class="me-mini-card" bindtap="onOpenSchedule">
+        <view class="me-mini-title">我的课表</view>
+        <view class="me-mini-sub">查看本周课程</view>
       </view>
-      <text class="chevron">›</text>
-    </view>
-    <view class="group-row has-icon" hover-class="group-row-hover" data-slug="terms" bindtap="onOpenLegal">
-      <view class="icon-tile tile-purple">条</view>
-      <view class="group-body">
-        <text class="group-title">{{t.account.legalTerms}} / {{t.account.legalPrivacy}}</text>
-        <text class="group-sub">查阅现行服务协议与隐私条款</text>
+      <view class="me-mini-card" bindtap="onOpenMessages">
+        <view class="me-mini-title">我的群聊</view>
+        <view class="me-mini-sub">{{groupCount}} 个校内群</view>
       </view>
-      <text class="chevron">›</text>
+      <view class="me-mini-card" bindtap="onOpenResources">
+        <view class="me-mini-title">学习资料</view>
+        <view class="me-mini-sub">课件与真题库</view>
+      </view>
     </view>
   </view>
 
-  <view class="card">
-    <view class="api-card-head">
-      <text class="section-title">数据源与后端地址</text>
-      <view class="seg-tabs">
-        <view class="seg-tab {{isDemo ? 'seg-tab-active' : ''}}" bindtap="onEnableDemo">演示</view>
-        <view class="seg-tab {{!isDemo ? 'seg-tab-active' : ''}}" bindtap="onDisableDemo">真实后端</view>
+  <!-- Rounded Sheet with Underline Tabs -->
+  <view class="me-sheet">
+    <view class="me-tabs">
+      <view class="me-tab {{subTab === 'notes' ? 'me-tab-active' : ''}}" data-tab="notes" bindtap="onSwitchSubTab">笔记</view>
+      <view class="me-tab {{subTab === 'reviews' ? 'me-tab-active' : ''}}" data-tab="reviews" bindtap="onSwitchSubTab">评课</view>
+      <view class="me-tab {{subTab === 'saves' ? 'me-tab-active' : ''}}" data-tab="saves" bindtap="onSwitchSubTab">收藏</view>
+      <view class="me-tab {{subTab === 'likes' ? 'me-tab-active' : ''}}" data-tab="likes" bindtap="onSwitchSubTab">赞过</view>
+    </view>
+
+    <view class="me-tab-content">
+      <!-- 笔记 -->
+      <block wx:if="{{subTab === 'notes'}}">
+        <view wx:if="{{myPosts.length > 0}}" class="me-grid-2" style="margin-bottom: 10px;">
+          <view class="me-grid-col">
+            <view
+              wx:for="{{myPosts}}"
+              wx:key="id"
+              wx:if="{{index % 2 === 0}}"
+              class="me-note-card"
+              data-id="{{item.id}}"
+              bindtap="onOpenPost"
+            >
+              <view class="me-note-cover" style="background: {{item.coverStyle}};">
+                <text style="font-size: 10px; opacity: 0.9;">{{item.coverTag}}</text>
+                <text style="font-size: 12px; font-weight: 700;" class="clamp-2">{{item.coverHighlight}}</text>
+              </view>
+              <view class="me-note-foot">
+                <view class="group-title clamp-2" style="font-size: 12px;">{{item.title}}</view>
+                <view class="caption" style="margin-top: 3px;">♥ {{item.likes}}</view>
+              </view>
+            </view>
+          </view>
+          <view class="me-grid-col">
+            <view
+              wx:for="{{myPosts}}"
+              wx:key="id"
+              wx:if="{{index % 2 === 1}}"
+              class="me-note-card"
+              data-id="{{item.id}}"
+              bindtap="onOpenPost"
+            >
+              <view class="me-note-cover" style="background: {{item.coverStyle}};">
+                <text style="font-size: 10px; opacity: 0.9;">{{item.coverTag}}</text>
+                <text style="font-size: 12px; font-weight: 700;" class="clamp-2">{{item.coverHighlight}}</text>
+              </view>
+              <view class="me-note-foot">
+                <view class="group-title clamp-2" style="font-size: 12px;">{{item.title}}</view>
+                <view class="caption" style="margin-top: 3px;">♥ {{item.likes}}</view>
+              </view>
+            </view>
+          </view>
+        </view>
+
+        <view class="me-prompt-card">
+          <view class="me-prompt-top">
+            <view>
+              <view class="section-title">分享选课避雷或校园攻略</view>
+              <view class="caption" style="margin-top: 2px;">发布你的校园墙笔记，帮同学少走弯路</view>
+            </view>
+            <view class="icon-tile tile-blue">笔</view>
+          </view>
+          <view class="me-prompt-actions">
+            <view class="btn-fill" bindtap="onOpenCourses">逛课程库</view>
+            <view class="btn-primary" bindtap="onCompose">去发布</view>
+          </view>
+        </view>
+      </block>
+
+      <!-- 评课 -->
+      <block wx:elif="{{subTab === 'reviews'}}">
+        <view wx:if="{{myReviews.length === 0}}" class="empty-state">暂无已发布评课</view>
+        <view wx:else class="group">
+          <view
+            wx:for="{{myReviews}}"
+            wx:key="id"
+            class="group-row"
+            data-id="{{item.target_id}}"
+            bindtap="onOpenCourse"
+          >
+            <view class="group-body">
+              <text class="group-title truncate">{{item.title || '课程评价'}}</text>
+              <text class="group-sub clamp-2">{{item.body}}</text>
+            </view>
+            <text class="chevron">›</text>
+          </view>
+        </view>
+      </block>
+
+      <!-- 收藏 -->
+      <block wx:elif="{{subTab === 'saves'}}">
+        <view wx:if="{{favorites.length === 0}}" class="empty-state">暂无收藏内容</view>
+        <view wx:else class="group">
+          <view
+            wx:for="{{favorites}}"
+            wx:key="id"
+            class="group-row"
+            data-kind="{{item.kind}}"
+            data-id="{{item.target_id}}"
+            bindtap="onOpenFavoriteItem"
+          >
+            <view class="icon-tile {{item.kind === 'course' ? 'tile-blue' : item.kind === 'resource' ? 'tile-orange' : 'tile-purple'}}">
+              {{item.kind === 'course' ? '课' : item.kind === 'resource' ? '资' : '师'}}
+            </view>
+            <view class="group-body">
+              <text class="group-title truncate">{{item.target_name || item.target_id}}</text>
+              <text class="group-sub">{{item.created_at || ''}}</text>
+            </view>
+            <text class="chevron">›</text>
+          </view>
+        </view>
+      </block>
+
+      <!-- 赞过 -->
+      <block wx:else>
+        <view wx:if="{{likedPosts.length === 0}}" class="empty-state">还没有赞过校园墙帖子</view>
+        <view wx:else class="group">
+          <view
+            wx:for="{{likedPosts}}"
+            wx:key="id"
+            class="group-row"
+            data-id="{{item.id}}"
+            bindtap="onOpenPost"
+          >
+            <view class="group-body">
+              <text class="group-title truncate">{{item.title}}</text>
+              <text class="group-sub">{{item.author}} · ♥ {{item.likes}}</text>
+            </view>
+            <text class="chevron">›</text>
+          </view>
+        </view>
+      </block>
+    </view>
+  </view>
+
+  <!-- Settings Bottom Sheet Drawer -->
+  <block wx:if="{{showSettings}}">
+    <view class="drawer-mask" bindtap="onCloseSettings" />
+    <view class="settings-sheet">
+      <view class="row" style="margin-bottom: 10px;">
+        <text class="section-title">设置与数据源</text>
+        <text class="section-link" bindtap="onCloseSettings">完成</text>
+      </view>
+
+      <view class="card">
+        <view class="row">
+          <text class="group-title">数据源</text>
+          <view class="seg-tabs">
+            <view class="seg-tab {{isDemo ? 'seg-tab-active' : ''}}" bindtap="onEnableDemo">演示数据</view>
+            <view class="seg-tab {{!isDemo ? 'seg-tab-active' : ''}}" bindtap="onDisableDemo">真实后端</view>
+          </view>
+        </view>
+        <view class="caption" style="margin-top: 6px;">
+          {{isDemo ? '当前使用内置演示数据，免配置即开即用。' : '输入已部署的 StuHelper HTTPS 后端域名：'}}
+        </view>
+        <view wx:if="{{!isDemo}}" class="api-row">
+          <input class="input-box" style="flex: 1;" value="{{apiBase}}" placeholder="https://api.example.edu.cn" bindinput="onApiInput" />
+          <view class="api-save" bindtap="onSaveApiBase">保存</view>
+        </view>
+      </view>
+
+      <view class="card">
+        <view class="group-title" style="margin-bottom: 8px;">{{t.account.language}}</view>
+        <view class="wrap">
+          <view
+            wx:for="{{locales}}"
+            wx:key="code"
+            class="chip {{locale === item.code ? 'chip-active' : ''}}"
+            data-code="{{item.code}}"
+            bindtap="onSelectLocale"
+          >{{item.label}}</view>
+        </view>
+      </view>
+
+      <view class="group">
+        <view class="group-row" bindtap="onOpenVerification">
+          <text class="group-title">{{t.account.verification}}</text>
+          <text class="chevron">›</text>
+        </view>
+        <view class="group-row" data-slug="terms" bindtap="onOpenLegal">
+          <text class="group-title">{{t.account.legalTerms}} / {{t.account.legalPrivacy}}</text>
+          <text class="chevron">›</text>
+        </view>
+        <view wx:if="{{sessionState === 'member'}}" class="group-row" bindtap="onSignOut">
+          <text class="group-title" style="color: var(--danger);">{{t.auth.signOut}}</text>
+        </view>
+        <view wx:if="{{sessionState === 'member'}}" class="group-row" bindtap="onUnbindWechat">
+          <text class="group-title" style="color: var(--danger);">{{t.auth.unbindWechat}}</text>
+        </view>
       </view>
     </view>
-    <view class="caption">
-      {{isDemo ? '当前使用内置演示数据，无需填写后端地址；切换“真实后端”可填入测试或生产 HTTPS 域名。' : '当前直连下方 HTTPS 后端域名（需在微信后台登记服务器域名）。'}}
-    </view>
-    <view wx:if="{{!isDemo}}" class="api-input-row">
-      <input class="input-box api-input" value="{{apiBase}}" placeholder="https://api.example.edu.cn" bindinput="onApiInput" />
-      <view class="api-save-btn" bindtap="onSaveApiBase">保存</view>
-    </view>
-  </view>
-
-  <view class="card">
-    <view class="section-title">{{t.account.language}}</view>
-    <view class="lang-wrap">
-      <view
-        wx:for="{{locales}}"
-        wx:key="code"
-        class="chip {{locale === item.code ? 'chip-active' : ''}}"
-        data-code="{{item.code}}"
-        bindtap="onSelectLocale"
-      >{{item.label}}</view>
-    </view>
-  </view>
-
-  <view wx:if="{{sessionState === 'member'}}" class="group danger-group">
-    <view class="group-row" hover-class="group-row-hover" bindtap="onSignOut">
-      <text class="group-title danger-text">{{t.auth.signOut}}</text>
-    </view>
-    <view class="group-row" hover-class="group-row-hover" bindtap="onUnbindWechat">
-      <text class="group-title danger-text">{{t.auth.unbindWechat}}</text>
-    </view>
-  </view>
+  </block>
 </view>

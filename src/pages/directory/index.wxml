@@ -1,67 +1,72 @@
-<view class="page-shell custom-nav {{rtl ? 'rtl' : ''}}">
-  <view class="nav-sticky" style="padding-top: {{navTop}}px; padding-right: {{navRightPad}}px;">
-    <view class="nav-row" style="height: {{navHeight}}px;">
-      <view class="seg-tabs">
+<view class="page-shell feed-shell {{rtl ? 'rtl' : ''}}">
+  <!-- Top Bar aligned flush with WeChat capsule -->
+  <view class="xhs-nav" style="padding-top: {{navTop}}px;">
+    <view class="xhs-nav-row" style="height: {{navHeight}}px; padding-right: {{navRightPad}}px;">
+      <view class="xhs-icon-btn" bindtap="onOpenSchedule">
+        <text style="font-size: 12px; font-weight: 600; color: var(--accent);">课表</text>
+      </view>
+      <view class="xhs-nav-tabs">
         <view
-          class="seg-tab {{tab === 'course' ? 'seg-tab-active' : ''}}"
+          class="xhs-nav-tab {{tab === 'course' ? 'xhs-nav-tab-active' : ''}}"
           data-tab="course"
           bindtap="onSwitchTab"
         >{{t.directory.courses}}</view>
         <view
-          class="seg-tab {{tab === 'teacher' ? 'seg-tab-active' : ''}}"
-          data-tab="teacher"
-          bindtap="onSwitchTab"
-        >{{t.directory.teachers}}</view>
-        <view
-          class="seg-tab {{tab === 'resource' ? 'seg-tab-active' : ''}}"
+          class="xhs-nav-tab {{tab === 'resource' ? 'xhs-nav-tab-active' : ''}}"
           data-tab="resource"
           bindtap="onSwitchTab"
         >{{t.directory.resources}}</view>
+        <view
+          class="xhs-nav-tab {{tab === 'teacher' ? 'xhs-nav-tab-active' : ''}}"
+          data-tab="teacher"
+          bindtap="onSwitchTab"
+        >{{t.directory.teachers}}</view>
       </view>
+      <view class="xhs-icon-btn" />
     </view>
   </view>
 
-  <view class="dir-search-box">
-    <text class="caption">⌕</text>
-    <input
-      class="dir-search-input"
-      value="{{query}}"
-      placeholder="{{tab === 'resource' ? '搜索资料名、真题、课件或标签' : t.directory.searchPlaceholder}}"
-      confirm-type="search"
-      bindinput="onQueryInput"
-      bindconfirm="onSearchConfirm"
-    />
-    <text wx:if="{{query}}" class="dir-clear" bindtap="onClearQuery">×</text>
+  <view class="study-search-row">
+    <view class="study-search-pill">
+      <text class="caption">⌕</text>
+      <input
+        class="study-search-input"
+        value="{{query}}"
+        placeholder="{{tab === 'resource' ? '搜索课件、历年真题、笔记或标签' : t.directory.searchPlaceholder}}"
+        confirm-type="search"
+        bindinput="onQueryInput"
+        bindconfirm="onSearchConfirm"
+      />
+      <text wx:if="{{query}}" class="caption" bindtap="onClearQuery">×</text>
+    </view>
   </view>
 
-  <view class="dir-filter-wrap">
-    <scroll-view wx:if="{{tab !== 'resource'}}" class="chip-strip" scroll-x show-scrollbar="{{false}}">
-      <view
-        wx:for="{{sorts}}"
-        wx:key="id"
-        class="chip {{sort === item.id ? 'chip-active' : ''}}"
-        data-sort="{{item.id}}"
-        bindtap="onSelectSort"
-      >{{item.label}}</view>
-    </scroll-view>
-    <scroll-view wx:else class="chip-strip" scroll-x show-scrollbar="{{false}}">
-      <view
-        class="chip {{selectedCategory === '' ? 'chip-active' : ''}}"
-        data-cat=""
-        bindtap="onSelectCategory"
-      >{{t.resources.allCategories}}</view>
-      <view
-        wx:for="{{categories}}"
-        wx:key="id"
-        class="chip {{selectedCategory === item.id ? 'chip-active' : ''}}"
-        data-cat="{{item.id}}"
-        bindtap="onSelectCategory"
-      >{{item.label}}</view>
-    </scroll-view>
-  </view>
+  <scroll-view wx:if="{{tab !== 'resource'}}" class="xhs-subtabs" scroll-x show-scrollbar="{{false}}">
+    <view
+      wx:for="{{sorts}}"
+      wx:key="id"
+      class="xhs-subtab {{sort === item.id ? 'xhs-subtab-active' : ''}}"
+      data-sort="{{item.id}}"
+      bindtap="onSelectSort"
+    >{{item.label}}</view>
+  </scroll-view>
+  <scroll-view wx:else class="xhs-subtabs" scroll-x show-scrollbar="{{false}}">
+    <view
+      class="xhs-subtab {{selectedCategory === '' ? 'xhs-subtab-active' : ''}}"
+      data-cat=""
+      bindtap="onSelectCategory"
+    >{{t.resources.allCategories}}</view>
+    <view
+      wx:for="{{categories}}"
+      wx:key="id"
+      class="xhs-subtab {{selectedCategory === item.id ? 'xhs-subtab-active' : ''}}"
+      data-cat="{{item.id}}"
+      bindtap="onSelectCategory"
+    >{{item.label}}</view>
+  </scroll-view>
 
   <view wx:if="{{loading && items.length === 0 && resources.length === 0}}" class="empty-state">{{t.app.loading}}</view>
-  <view wx:elif="{{error}}" class="card">
+  <view wx:elif="{{error}}" class="empty-state">
     <view class="muted">{{error}}</view>
     <view style="margin-top: 8px;">
       <button class="btn-secondary" bindtap="onReload">{{t.app.retry}}</button>
@@ -69,8 +74,8 @@
   </view>
 
   <block wx:elif="{{tab !== 'resource'}}">
-    <view wx:if="{{items.length === 0}}" class="card empty-state">{{t.app.empty}}</view>
-    <view wx:else class="group">
+    <view wx:if="{{items.length === 0}}" class="empty-state">{{t.app.empty}}</view>
+    <view wx:else class="study-list">
       <view
         wx:for="{{items}}"
         wx:key="id"
@@ -92,8 +97,8 @@
   </block>
 
   <block wx:else>
-    <view wx:if="{{resources.length === 0}}" class="card empty-state">{{t.resources.empty}}</view>
-    <view wx:else class="group">
+    <view wx:if="{{resources.length === 0}}" class="empty-state">{{t.resources.empty}}</view>
+    <view wx:else class="study-list">
       <view
         wx:for="{{resources}}"
         wx:key="id"
@@ -106,7 +111,7 @@
         <view class="group-body">
           <text class="group-title clamp-2">{{item.title}}</text>
           <text class="group-sub truncate">{{item.meta}}</text>
-          <view wx:if="{{item.tags.length > 0}}" class="dir-tags">
+          <view wx:if="{{item.tags.length > 0}}" class="study-tags">
             <text wx:for="{{item.tags}}" wx:for-item="tg" wx:key="*this" class="tag">{{tg}}</text>
           </view>
         </view>

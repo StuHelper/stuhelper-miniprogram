@@ -1,83 +1,161 @@
-<view class="page-shell custom-nav {{rtl ? 'rtl' : ''}}">
-  <view class="nav-sticky" style="padding-top: {{navTop}}px; padding-right: {{navRightPad}}px;">
-    <view class="nav-row" style="height: {{navHeight}}px;">
-      <view class="nav-brand">
-        <image class="nav-logo" src="/assets/brand.png" mode="aspectFit" />
-        <text class="nav-title">StuHelper</text>
+<view class="page-shell feed-shell {{rtl ? 'rtl' : ''}}">
+  <!-- Top Bar aligned flush with WeChat capsule (RedNote 1 & 2) -->
+  <view class="xhs-nav" style="padding-top: {{navTop}}px;">
+    <view class="xhs-nav-row" style="height: {{navHeight}}px; padding-right: {{navRightPad}}px;">
+      <view class="xhs-icon-btn" bindtap="onToggleDrawer">☰</view>
+      <view class="xhs-nav-tabs">
+        <view
+          class="xhs-nav-tab {{topTab === 'following' ? 'xhs-nav-tab-active' : ''}}"
+          data-tab="following"
+          bindtap="onSwitchTopTab"
+        >关注</view>
+        <view
+          class="xhs-nav-tab {{topTab === 'explore' ? 'xhs-nav-tab-active' : ''}}"
+          data-tab="explore"
+          bindtap="onSwitchTopTab"
+        >发现</view>
+        <view
+          class="xhs-nav-tab {{topTab === 'campus' ? 'xhs-nav-tab-active' : ''}}"
+          data-tab="campus"
+          bindtap="onSwitchTopTab"
+        >校内</view>
       </view>
-      <text class="home-top-greet truncate">{{greeting}}</text>
-      <view wx:if="{{isDemo}}" class="tag-info" bindtap="onOpenMe">演示</view>
-      <view wx:elif="{{sessionState !== 'member'}}" class="tag" bindtap="onOpenLogin">{{t.account.guest}}</view>
+      <view class="xhs-icon-btn" bindtap="onToggleSearch">⌕</view>
     </view>
   </view>
 
-  <view class="home-search-wrap">
-    <view class="search-pill" bindtap="onOpenSearch">
-      <text>⌕</text>
-      <text class="truncate">{{t.home.searchPlaceholder}}、资料或帖子</text>
-    </view>
+  <view wx:if="{{showSearch}}" class="xhs-search-bar">
+    <input
+      class="xhs-search-field"
+      value="{{query}}"
+      placeholder="搜索帖子、课程、资料或话题"
+      confirm-type="search"
+      focus="{{showSearch}}"
+      bindinput="onQueryInput"
+      bindconfirm="onSearchConfirm"
+    />
+    <text class="section-link" bindtap="onToggleSearch">取消</text>
   </view>
 
-  <scroll-view class="shortcuts-strip" scroll-x show-scrollbar="{{false}}">
-    <view class="shortcut-pill" bindtap="onOpenCourses">
-      <view class="icon-tile icon-tile-sm tile-blue">课</view>
-      <text>{{t.directory.courses}}</text>
-    </view>
-    <view class="shortcut-pill" bindtap="onOpenResources">
-      <view class="icon-tile icon-tile-sm tile-orange">资</view>
-      <text>{{t.directory.resources}}</text>
-    </view>
-    <view class="shortcut-pill" bindtap="onOpenSchedule">
-      <view class="icon-tile icon-tile-sm tile-purple">表</view>
-      <text>{{t.tabs.schedule}}</text>
-    </view>
-    <view class="shortcut-pill" bindtap="onOpenWall">
-      <view class="icon-tile icon-tile-sm tile-pink">墙</view>
-      <text>{{t.tabs.wall}}</text>
-    </view>
-    <view class="shortcut-pill" bindtap="onOpenMessages">
-      <view class="icon-tile icon-tile-sm tile-green">群</view>
-      <text>{{t.chat.groups}}</text>
-    </view>
-    <view class="shortcut-pill" bindtap="onOpenVerification">
-      <view class="icon-tile icon-tile-sm tile-cyan">证</view>
-      <text>{{t.home.openVerification}}</text>
-    </view>
-  </scroll-view>
-
-  <view wx:if="{{sessionState === 'consent'}}" class="consent-banner row" bindtap="onOpenConsent">
+  <view wx:if="{{sessionState === 'consent'}}" class="consent-strip row" bindtap="onOpenConsent">
     <text class="truncate">{{t.home.consentBanner}}</text>
-    <text class="chevron">›</text>
+    <text>›</text>
   </view>
 
-  <view wx:if="{{nextClasses.length > 0}}" class="card">
-    <view class="row">
-      <text class="section-title">{{t.home.nextClass}}</text>
-      <text class="section-link" bindtap="onOpenSchedule">完整课表 ›</text>
-    </view>
-    <view class="day-sub">{{nextClassDate}}</view>
-    <view
-      wx:for="{{nextClasses}}"
-      wx:key="course_id"
-      class="lesson-card {{item.tone === 'orange' ? 'tone-orange' : ''}}"
-      data-id="{{item.course_id}}"
-      bindtap="onOpenCourse"
-    >
-      <view class="lesson-time">
-        <text class="lesson-clock">{{item.start_time}}</text>
-        <text class="lesson-period">{{item.period_label}}</text>
-      </view>
-      <view class="group-body">
-        <text class="group-title truncate">{{item.course_name}}</text>
-        <text class="group-sub truncate">{{item.location}} · {{item.teacher}}</text>
-      </view>
-    </view>
-  </view>
+  <!-- Tab: 发现 (RedNote tight 2-column waterfall) -->
+  <block wx:if="{{topTab === 'explore'}}">
+    <scroll-view class="xhs-subtabs" scroll-x show-scrollbar="{{false}}">
+      <view
+        wx:for="{{channels}}"
+        wx:key="id"
+        class="xhs-subtab {{channel === item.id ? 'xhs-subtab-active' : ''}}"
+        data-ch="{{item.id}}"
+        bindtap="onSelectChannel"
+      >{{item.label}}</view>
+    </scroll-view>
 
-  <view wx:if="{{latestResources.length > 0}}">
+    <view wx:if="{{leftPosts.length === 0 && rightPosts.length === 0}}" class="empty-state">{{t.app.empty}}</view>
+    <view wx:else class="xhs-feed-grid">
+      <view class="xhs-feed-col">
+        <view
+          wx:for="{{leftPosts}}"
+          wx:key="id"
+          class="xhs-note"
+          data-id="{{item.id}}"
+          bindtap="onOpenPost"
+        >
+          <view class="xhs-cover xhs-cover-{{item.coverRatio}}" style="background: {{item.coverStyle}};">
+            <view class="xhs-cover-top">
+              <text class="xhs-cover-chip">{{item.coverTag}}</text>
+              <text class="xhs-cover-badge truncate">{{item.coverBadge}}</text>
+            </view>
+            <text class="xhs-cover-hl clamp-2">{{item.coverHighlight}}</text>
+          </view>
+          <view class="xhs-note-body">
+            <view class="xhs-note-title clamp-2">{{item.title}}</view>
+            <view wx:if="{{item.link}}" class="xhs-note-ref">
+              <text class="truncate">{{item.link.kind === 'course' ? '课 · ' : '资 · '}}{{item.link.title}}</text>
+            </view>
+            <view class="xhs-note-foot">
+              <view class="xhs-note-author">
+                <view class="avatar-xs {{item.avatarTone}}">{{item.avatarChar}}</view>
+                <text class="xhs-author-name truncate">{{item.author}}</text>
+              </view>
+              <view
+                class="xhs-like-btn {{item.liked ? 'xhs-like-on' : ''}}"
+                data-id="{{item.id}}"
+                catchtap="onToggleLike"
+              >{{item.liked ? '♥' : '♡'}} {{item.likes}}</view>
+            </view>
+          </view>
+        </view>
+      </view>
+
+      <view class="xhs-feed-col">
+        <view
+          wx:for="{{rightPosts}}"
+          wx:key="id"
+          class="xhs-note"
+          data-id="{{item.id}}"
+          bindtap="onOpenPost"
+        >
+          <view class="xhs-cover xhs-cover-{{item.coverRatio}}" style="background: {{item.coverStyle}};">
+            <view class="xhs-cover-top">
+              <text class="xhs-cover-chip">{{item.coverTag}}</text>
+              <text class="xhs-cover-badge truncate">{{item.coverBadge}}</text>
+            </view>
+            <text class="xhs-cover-hl clamp-2">{{item.coverHighlight}}</text>
+          </view>
+          <view class="xhs-note-body">
+            <view class="xhs-note-title clamp-2">{{item.title}}</view>
+            <view wx:if="{{item.link}}" class="xhs-note-ref">
+              <text class="truncate">{{item.link.kind === 'course' ? '课 · ' : '资 · '}}{{item.link.title}}</text>
+            </view>
+            <view class="xhs-note-foot">
+              <view class="xhs-note-author">
+                <view class="avatar-xs {{item.avatarTone}}">{{item.avatarChar}}</view>
+                <text class="xhs-author-name truncate">{{item.author}}</text>
+              </view>
+              <view
+                class="xhs-like-btn {{item.liked ? 'xhs-like-on' : ''}}"
+                data-id="{{item.id}}"
+                catchtap="onToggleLike"
+              >{{item.liked ? '♥' : '♡'}} {{item.likes}}</view>
+            </view>
+          </view>
+        </view>
+      </view>
+    </view>
+  </block>
+
+  <!-- Tab: 关注 (My classes + followed course resources & posts) -->
+  <view wx:elif="{{topTab === 'following'}}" class="campus-pane">
+    <view wx:if="{{nextClasses.length > 0}}" class="card">
+      <view class="row" style="margin-bottom: 6px;">
+        <text class="section-title">{{t.home.nextClass}} · {{nextClassDate}}</text>
+        <text class="section-link" bindtap="onOpenSchedule">课表 ›</text>
+      </view>
+      <view
+        wx:for="{{nextClasses}}"
+        wx:key="course_id"
+        class="lesson-card {{item.tone === 'orange' ? 'tone-orange' : ''}}"
+        data-id="{{item.course_id}}"
+        bindtap="onOpenCourse"
+      >
+        <view class="lesson-time">
+          <text class="lesson-clock">{{item.start_time}}</text>
+          <text class="lesson-period">{{item.period_label}}</text>
+        </view>
+        <view class="group-body">
+          <text class="group-title truncate">{{item.course_name}}</text>
+          <text class="group-sub truncate">{{item.location}} · {{item.teacher}}</text>
+        </view>
+      </view>
+    </view>
+
     <view class="section-head">
-      <text class="section-title">{{t.home.latestResources}}</text>
-      <text class="section-link" bindtap="onOpenResources">全部资料 ›</text>
+      <text class="section-title">关注的课程资料</text>
+      <text class="section-link" bindtap="onOpenResources">全部 ›</text>
     </view>
     <view class="group">
       <view
@@ -98,9 +176,33 @@
     </view>
   </view>
 
-  <view wx:if="{{hotCourses.length > 0}}">
+  <!-- Tab: 校内 (Hot courses + latest resources + timetable) -->
+  <view wx:else class="campus-pane">
+    <view wx:if="{{nextClasses.length > 0}}" class="card">
+      <view class="row" style="margin-bottom: 6px;">
+        <text class="section-title">{{t.home.nextClass}} · {{nextClassDate}}</text>
+        <text class="section-link" bindtap="onOpenSchedule">完整课表 ›</text>
+      </view>
+      <view
+        wx:for="{{nextClasses}}"
+        wx:key="course_id"
+        class="lesson-card {{item.tone === 'orange' ? 'tone-orange' : ''}}"
+        data-id="{{item.course_id}}"
+        bindtap="onOpenCourse"
+      >
+        <view class="lesson-time">
+          <text class="lesson-clock">{{item.start_time}}</text>
+          <text class="lesson-period">{{item.period_label}}</text>
+        </view>
+        <view class="group-body">
+          <text class="group-title truncate">{{item.course_name}}</text>
+          <text class="group-sub truncate">{{item.location}} · {{item.teacher}}</text>
+        </view>
+      </view>
+    </view>
+
     <view class="section-head">
-      <text class="section-title">热门课程</text>
+      <text class="section-title">校内热门课程</text>
       <text class="section-link" bindtap="onOpenCourses">全部课程 ›</text>
     </view>
     <view class="group">
@@ -120,33 +222,59 @@
         <view wx:if="{{item.recommend_percent}}" class="tag-success">{{item.recommend_percent}}%</view>
       </view>
     </view>
-  </view>
 
-  <view wx:if="{{wallPreview.length > 0}}">
     <view class="section-head">
-      <text class="section-title">{{t.home.wallHot}}</text>
-      <text class="section-link" bindtap="onOpenWall">逛广场 ›</text>
+      <text class="section-title">{{t.home.latestResources}}</text>
+      <text class="section-link" bindtap="onOpenResources">资料库 ›</text>
     </view>
-    <view class="wall-mini-grid">
+    <view class="group">
       <view
-        wx:for="{{wallPreview}}"
+        wx:for="{{latestResources}}"
         wx:key="id"
-        class="wall-mini-card"
+        class="group-row"
+        hover-class="group-row-hover"
         data-id="{{item.id}}"
-        bindtap="onOpenPost"
+        bindtap="onOpenResourceDetail"
       >
-        <view class="wall-mini-cover" style="background: {{item.coverStyle}};">
-          <text class="wall-mini-tag">{{item.coverTag}}</text>
-          <text class="wall-mini-hl clamp-2">{{item.coverHighlight}}</text>
+        <view class="file-thumb {{item.extClass}}">{{item.ext}}</view>
+        <view class="group-body">
+          <text class="group-title truncate">{{item.title}}</text>
+          <text class="group-sub truncate">{{item.meta}}</text>
         </view>
-        <view class="wall-mini-body">
-          <view class="wall-mini-title clamp-2">{{item.title}}</view>
-          <view class="wall-mini-meta">
-            <text class="truncate">{{item.author}}</text>
-            <text>♥ {{item.likes}}</text>
-          </view>
-        </view>
+        <text class="chevron">›</text>
       </view>
     </view>
   </view>
+
+  <!-- Quick Left Drawer -->
+  <block wx:if="{{showDrawer}}">
+    <view class="drawer-mask" bindtap="onToggleDrawer" />
+    <view class="drawer-panel">
+      <view class="drawer-brand">
+        <image class="drawer-logo" src="/assets/brand.png" mode="aspectFit" />
+        <view class="group-body">
+          <text class="section-title">StuHelper</text>
+          <text class="caption">{{isDemo ? '演示模式' : '已连接后端'}}</text>
+        </view>
+      </view>
+      <view class="group">
+        <view class="group-row has-icon" bindtap="onOpenSchedule">
+          <view class="icon-tile tile-blue">表</view>
+          <text class="group-title">{{t.schedule.title}}</text>
+        </view>
+        <view class="group-row has-icon" bindtap="onOpenResources">
+          <view class="icon-tile tile-orange">资</view>
+          <text class="group-title">{{t.resources.title}}</text>
+        </view>
+        <view class="group-row has-icon" bindtap="onOpenFavorites">
+          <view class="icon-tile tile-pink">藏</view>
+          <text class="group-title">{{t.account.favorites}}</text>
+        </view>
+        <view class="group-row has-icon" bindtap="onOpenVerification">
+          <view class="icon-tile tile-green">证</view>
+          <text class="group-title">{{t.account.verification}}</text>
+        </view>
+      </view>
+    </view>
+  </block>
 </view>

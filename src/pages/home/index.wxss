@@ -1,72 +1,48 @@
-.home-top-greet {
-  font-size: 12px;
-  color: var(--label-3);
-  margin-left: 2px;
-}
-
-.home-search-wrap {
-  margin-bottom: 8px;
-}
-
-.shortcuts-strip {
-  width: 100%;
-  height: 34px;
-  white-space: nowrap;
-  margin-bottom: 10px;
-  box-sizing: border-box;
-}
-
-.shortcut-pill {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  height: 30px;
-  padding: 0 11px 0 5px;
-  margin-right: 7px;
-  border-radius: var(--pill);
-  background: var(--surface);
-  box-shadow: var(--shadow-card);
-  font-size: 12px;
-  font-weight: 560;
-  color: var(--label);
-  box-sizing: border-box;
-  vertical-align: top;
-}
-
-.consent-banner {
-  background: var(--warning-soft);
-  color: var(--warning);
-  border-radius: var(--radius);
-  padding: 9px 12px;
-  margin-bottom: 10px;
-  font-size: 12px;
-  font-weight: 560;
-}
-
-.day-sub {
-  font-size: 11.5px;
-  color: var(--label-3);
-  margin: 2px 0 8px;
-}
-
-.wall-mini-grid {
+/* RedNote Screenshots 1 & 2: Edge-to-edge tight 2-column masonry waterfall */
+.xhs-search-bar {
   display: flex;
-  gap: 8px;
-  margin-bottom: 10px;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  background: var(--surface);
+  border-bottom: 0.5px solid var(--separator);
 }
 
-.wall-mini-card {
+.xhs-search-field {
+  flex: 1;
+  height: 30px;
+  padding: 0 10px;
+  border-radius: 999px;
+  background: var(--fill);
+  font-size: 12.5px;
+  color: var(--label);
+}
+
+.xhs-feed-grid {
+  display: flex;
+  align-items: flex-start;
+  gap: 5px;
+  padding: 5px 4px 8px;
+}
+
+.xhs-feed-col {
   flex: 1;
   min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.xhs-note {
   background: var(--surface);
-  border-radius: var(--radius);
+  border-radius: 7px;
   overflow: hidden;
   box-shadow: var(--shadow-card);
 }
 
-.wall-mini-cover {
-  height: 68px;
-  padding: 8px 10px;
+.xhs-cover {
+  position: relative;
+  padding: 11px 10px;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
@@ -74,37 +50,142 @@
   box-sizing: border-box;
 }
 
-.wall-mini-tag {
-  align-self: flex-start;
-  padding: 1.5px 6px;
-  border-radius: 999px;
-  background: rgba(255, 255, 255, 0.22);
+.xhs-cover-tall { height: 176px; }
+.xhs-cover-square { height: 136px; }
+.xhs-cover-wide { height: 108px; }
+
+.xhs-cover-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+}
+
+.xhs-cover-chip {
+  padding: 2px 6px;
+  border-radius: 4px;
+  background: rgba(0, 0, 0, 0.22);
   font-size: 10px;
   font-weight: 600;
 }
 
-.wall-mini-hl {
-  font-size: 11.5px;
-  font-weight: 660;
-  line-height: 1.25;
+.xhs-cover-badge {
+  font-size: 10px;
+  opacity: 0.9;
 }
 
-.wall-mini-body {
-  padding: 7px 9px 9px;
-}
-
-.wall-mini-title {
-  font-size: 12.5px;
-  font-weight: 600;
-  color: var(--label);
+.xhs-cover-hl {
+  font-size: 14px;
+  font-weight: 720;
   line-height: 1.32;
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.18);
+}
+
+.xhs-note-body {
+  padding: 7px 8px 8px;
+}
+
+.xhs-note-title {
+  font-size: 13px;
+  font-weight: 560;
+  color: var(--label);
+  line-height: 1.36;
+  margin-bottom: 6px;
+}
+
+.xhs-note-ref {
+  display: inline-flex;
+  align-items: center;
+  max-width: 100%;
+  padding: 1.5px 5px;
+  border-radius: 4px;
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-size: 10px;
+  font-weight: 600;
   margin-bottom: 5px;
 }
 
-.wall-mini-meta {
+.xhs-note-foot {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  font-size: 10.5px;
+  gap: 4px;
+}
+
+.xhs-note-author {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+  flex: 1;
+}
+
+.xhs-author-name {
+  font-size: 11px;
   color: var(--label-3);
+}
+
+.xhs-like-btn {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  font-size: 11px;
+  color: var(--label-3);
+  padding: 1px 3px;
+}
+
+.xhs-like-on {
+  color: #ff2442;
+  font-weight: 650;
+}
+
+.campus-pane {
+  padding: 8px 10px;
+}
+
+.consent-strip {
+  background: var(--warning-soft);
+  color: var(--warning);
+  padding: 7px 12px;
+  font-size: 12px;
+  font-weight: 560;
+}
+
+/* Quick Left Drawer (matches RedNote top-left menu) */
+.drawer-mask {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.42);
+  z-index: 1000;
+}
+
+.drawer-panel {
+  position: fixed;
+  top: 0;
+  left: 0;
+  bottom: 0;
+  width: 248px;
+  background: var(--surface);
+  z-index: 1001;
+  padding: 58px 14px 24px;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.drawer-brand {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding-bottom: 10px;
+  border-bottom: 0.5px solid var(--separator);
+}
+
+.drawer-logo {
+  width: 26px;
+  height: 26px;
+  border-radius: 7px;
 }

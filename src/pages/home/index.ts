@@ -2,8 +2,8 @@ import type { DirectoryItem } from '@stuhelper/sdk/academic'
 import { feature } from '@stuhelper/sdk/capabilities'
 import { fileExtension, formatBytes, localCategoryName, type ResourceItem } from '@stuhelper/sdk/resources'
 import { pageLocaleData } from '../../i18n/index'
-import type { WallPost } from '../../services/community'
-import { getNavMetrics } from '../../services/layout'
+import { WALL_CHANNELS, type WallPost } from '../../services/community'
+import { defaultNavMetrics, getNavMetrics } from '../../services/layout'
 import { getRuntime } from '../../services/runtime'
 
 interface NextClassRow {
@@ -33,39 +33,39 @@ function extClassOf(ext: string): string {
   return 'file-other'
 }
 
-function buildGreeting(name?: string): string {
-  const hour = new Date().getHours()
-  const prefix = hour < 6 ? '夜深了' : hour < 12 ? '早上好' : hour < 18 ? '下午好' : '晚上好'
-  return name ? `${prefix}，${name}` : prefix
-}
-
 function toResourceRow(item: ResourceItem, locale: string): ResourcePreviewRow {
   const cur = item.current
   const ext = fileExtension(cur?.file?.filename)
   const cat = localCategoryName(cur?.category?.names, locale)
   const size = formatBytes(cur?.file?.size)
-  const downloads = typeof item.download_count === 'number' ? `${item.download_count}次下载` : ''
+  const dl = typeof item.download_count === 'number' ? `${item.download_count}次下载` : ''
   return {
     id: item.id,
     title: cur?.metadata.title || item.id,
     ext,
     extClass: extClassOf(ext),
-    meta: [cat, size, downloads].filter(Boolean).join(' · '),
+    meta: [cat, size, dl].filter(Boolean).join(' · '),
   }
 }
 
 Page({
   data: {
     ...pageLocaleData(),
-    ...getNavMetrics(),
+    ...defaultNavMetrics(),
+    topTab: 'explore' as 'following' | 'explore' | 'campus',
+    channels: WALL_CHANNELS,
+    channel: 'all',
+    showSearch: false,
+    showDrawer: false,
+    query: '',
     isDemo: false,
-    greeting: '',
     sessionState: 'loading',
+    leftPosts: [] as WallPost[],
+    rightPosts: [] as WallPost[],
     nextClassDate: '',
     nextClasses: [] as NextClassRow[],
     latestResources: [] as ResourcePreviewRow[],
     hotCourses: [] as DirectoryItem[],
-    wallPreview: [] as WallPost[],
   },
 
   onShow() {
@@ -73,6 +73,17 @@ Page({
     const tabBar = this.getTabBar?.() as { syncLocale?: (selected: number) => void } | undefined
     tabBar?.syncLocale?.(0)
     void this.refresh()
+  },
+
+  refreshPosts() {
+    const posts = getRuntime().community.listPosts(this.data.channel, this.data.query)
+    const leftPosts: WallPost[] = []
+    const rightPosts: WallPost[] = []
+    posts.forEach((p, idx) => {
+      if (idx % 2 === 0) leftPosts.push({ ...p })
+      else rightPosts.push({ ...p })
+    })
+    this.setData({ leftPosts, rightPosts })
   },
 
   async refresh() {
@@ -87,33 +98,73 @@ Page({
     this.setData({
       isDemo: rt.isDemo,
       sessionState: snap.state,
-      greeting: buildGreeting(snap.session?.profile.nickname),
-      wallPreview: rt.community.listPosts('all').slice(0, 2),
     })
+    this.refreshPosts()
 
     const [hot, nextDay, resPage] = await Promise.allSettled([
-      rt.academic.directory({ kind: 'course', sort: 'hot', limit: 4 }),
+      rt.academic.directory({ kind: 'course', sort: 'hot', limit: 5 }),
       snap.state === 'member' ? rt.academic.nextClassDay() : Promise.resolve({ items: [] }),
       rt.capabilities.has(feature.resources)
-        ? rt.resources.list({ limit: 3 })
+        ? rt.resources.list({ limit: 4 })
         : Promise.resolve({ items: [], total: 0, next_cursor: '' }),
     ])
 
-    const hotCourses = hot.status === 'fulfilled' ? hot.value.items.slice(0, 4) : []
+    const hotCourses = hot.status === 'fulfilled' ? hot.value.items.slice(0, 5) : []
     const nextDayValue = nextDay.status === 'fulfilled' ? (nextDay.value as Record<string, unknown>) : null
     const nextClassDate = nextDayValue && typeof nextDayValue.date_label === 'string' ? nextDayValue.date_label : ''
     const nextClasses = nextDayValue && Array.isArray(nextDayValue.items)
       ? (nextDayValue.items as NextClassRow[]).slice(0, 3)
       : []
     const latestResources = resPage.status === 'fulfilled'
-      ? resPage.value.items.slice(0, 3).map((item) => toResourceRow(item, this.data.locale))
+      ? resPage.value.items.slice(0, 4).map((item) => toResourceRow(item, this.data.locale))
       : []
 
     this.setData({ hotCourses, nextClassDate, nextClasses, latestResources })
   },
 
-  onOpenSearch() {
-    wx.switchTab({ url: '/pages/directory/index' })
+  onSwitchTopTab(e: WechatMiniprogram.TouchEvent) {
+    const next = e.currentTarget.dataset.tab as 'following' | 'explore' | 'campus' | undefined
+    if (!next || next === this.data.topTab) return
+    this.setData({ topTab: next })
+  },
+
+  onSelectChannel(e: WechatMiniprogram.TouchEvent) {
+    const ch = e.currentTarget.dataset.ch as string | undefined
+    if (!ch || ch === this.data.channel) return
+    this.setData({ channel: ch })
+    this.refreshPosts()
+  },
+
+  onToggleSearch() {
+    const next = !this.data.showSearch
+    this.setData({ showSearch: next, query: next ? this.data.query : '' })
+    if (!next) this.refreshPosts()
+  },
+
+  onQueryInput(e: WechatMiniprogram.Input) {
+    this.setData({ query: e.detail.value })
+    this.refreshPosts()
+  },
+
+  onSearchConfirm() {
+    this.refreshPosts()
+  },
+
+  onToggleDrawer() {
+    this.setData({ showDrawer: !this.data.showDrawer })
+  },
+
+  onToggleLike(e: WechatMiniprogram.TouchEvent) {
+    const id = e.currentTarget.dataset.id as string | undefined
+    if (!id) return
+    getRuntime().community.toggleLike(id)
+    this.refreshPosts()
+  },
+
+  onOpenPost(e: WechatMiniprogram.TouchEvent) {
+    const id = e.currentTarget.dataset.id as string | undefined
+    if (!id) return
+    wx.navigateTo({ url: `/packages/community/post/index?id=${encodeURIComponent(id)}` })
   },
 
   onOpenCourses() {
@@ -122,36 +173,28 @@ Page({
   },
 
   onOpenResources() {
+    this.setData({ showDrawer: false })
     wx.setStorageSync('stuhelper.dir_tab', 'resource')
     wx.switchTab({ url: '/pages/directory/index' })
   },
 
   onOpenSchedule() {
+    this.setData({ showDrawer: false })
     wx.navigateTo({ url: '/pages/schedule/index' })
   },
 
-  onOpenWall() {
-    wx.switchTab({ url: '/pages/wall/index' })
-  },
-
-  onOpenMessages() {
-    wx.switchTab({ url: '/pages/messages/index' })
+  onOpenFavorites() {
+    this.setData({ showDrawer: false })
+    wx.navigateTo({ url: '/packages/account/favorites/index' })
   },
 
   onOpenVerification() {
+    this.setData({ showDrawer: false })
     wx.navigateTo({ url: '/packages/account/verification/index' })
-  },
-
-  onOpenMe() {
-    wx.switchTab({ url: '/pages/me/index' })
   },
 
   onOpenConsent() {
     wx.navigateTo({ url: '/pages/auth/consent/index' })
-  },
-
-  onOpenLogin() {
-    wx.navigateTo({ url: '/pages/auth/login/index' })
   },
 
   onOpenCourse(e: WechatMiniprogram.TouchEvent) {
@@ -164,12 +207,6 @@ Page({
     const id = e.currentTarget.dataset.id as string | undefined
     if (!id) return
     wx.navigateTo({ url: `/packages/resources/detail/index?id=${encodeURIComponent(id)}` })
-  },
-
-  onOpenPost(e: WechatMiniprogram.TouchEvent) {
-    const id = e.currentTarget.dataset.id as string | undefined
-    if (!id) return
-    wx.navigateTo({ url: `/packages/community/post/index?id=${encodeURIComponent(id)}` })
   },
 
   async onPullDownRefresh() {

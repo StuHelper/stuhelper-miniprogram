@@ -1,16 +1,44 @@
-<view class="tabbar-wrap">
-  <view class="tabbar-capsule">
-    <view
-      wx:for="{{items}}"
-      wx:key="pagePath"
-      class="tab-item {{selected === index ? 'tab-item-active' : ''}}"
-      data-path="{{item.pagePath}}"
-      data-index="{{index}}"
-      bindtap="onSwitch"
-    >
-      <image class="tab-svg" src="{{selected === index ? item.activeIcon : item.icon}}" mode="aspectFit" />
-      <text class="tab-label">{{item.text}}</text>
-      <view wx:if="{{item.badge > 0}}" class="tab-badge">{{item.badge > 99 ? '99+' : item.badge}}</view>
+<view class="dock-bar">
+  <view
+    class="dock-item {{selected === 0 ? 'dock-item-active' : ''}}"
+    data-path="/pages/home/index"
+    bindtap="onSwitch"
+  >
+    <image class="dock-icon" src="{{selected === 0 ? icons.home.active : icons.home.normal}}" mode="aspectFit" />
+    <text class="dock-label">{{labels.home}}</text>
+  </view>
+
+  <view
+    class="dock-item {{selected === 1 ? 'dock-item-active' : ''}}"
+    data-path="/pages/directory/index"
+    bindtap="onSwitch"
+  >
+    <image class="dock-icon" src="{{selected === 1 ? icons.study.active : icons.study.normal}}" mode="aspectFit" />
+    <text class="dock-label">{{labels.study}}</text>
+  </view>
+
+  <view class="dock-plus-wrap" bindtap="onCenterPlus">
+    <view class="dock-plus-btn">
+      <image class="dock-plus-icon" src="{{icons.plus}}" mode="aspectFit" />
     </view>
+  </view>
+
+  <view
+    class="dock-item {{selected === 2 ? 'dock-item-active' : ''}}"
+    data-path="/pages/messages/index"
+    bindtap="onSwitch"
+  >
+    <image class="dock-icon" src="{{selected === 2 ? icons.messages.active : icons.messages.normal}}" mode="aspectFit" />
+    <text class="dock-label">{{labels.messages}}</text>
+    <view wx:if="{{msgBadge > 0}}" class="dock-badge">{{msgBadge > 99 ? '99+' : msgBadge}}</view>
+  </view>
+
+  <view
+    class="dock-item {{selected === 3 ? 'dock-item-active' : ''}}"
+    data-path="/pages/me/index"
+    bindtap="onSwitch"
+  >
+    <image class="dock-icon" src="{{selected === 3 ? icons.me.active : icons.me.normal}}" mode="aspectFit" />
+    <text class="dock-label">{{labels.me}}</text>
   </view>
 </view>

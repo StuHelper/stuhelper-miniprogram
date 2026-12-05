@@ -1,7 +1,7 @@
 import type { DirectoryItem, DirectoryKind, DirectorySort } from '@stuhelper/sdk/academic'
 import { fileExtension, formatBytes, localCategoryName, type ResourceItem } from '@stuhelper/sdk/resources'
 import { pageLocaleData } from '../../i18n/index'
-import { getNavMetrics } from '../../services/layout'
+import { defaultNavMetrics, getNavMetrics } from '../../services/layout'
 import { getRuntime } from '../../services/runtime'
 
 type StudyTab = DirectoryKind | 'resource'
@@ -46,7 +46,7 @@ function mapResource(item: ResourceItem, locale: string): ResourceRow {
 Page({
   data: {
     ...pageLocaleData(),
-    ...getNavMetrics(),
+    ...defaultNavMetrics(),
     tab: 'course' as StudyTab,
     query: '',
     sort: 'hot' as DirectorySort,
@@ -164,6 +164,10 @@ Page({
       ? `/packages/academic/teacher/index?id=${encodeURIComponent(id)}`
       : `/packages/academic/course/index?id=${encodeURIComponent(id)}`
     wx.navigateTo({ url: target })
+  },
+
+  onOpenSchedule() {
+    wx.navigateTo({ url: '/pages/schedule/index' })
   },
 
   onOpenResource(e: WechatMiniprogram.TouchEvent) {
