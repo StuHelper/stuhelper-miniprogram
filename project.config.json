@@ -2,7 +2,7 @@
   "description": "StuHelper WeChat Mini Program (public template; real AppID stays in gitignored project.private.config.json)",
   "miniprogramRoot": "dist/",
   "compileType": "miniprogram",
-  "libVersion": "3.7.0",
+  "libVersion": "3.18.1",
   "appid": "touristappid",
   "projectname": "stuhelper-miniprogram",
   "setting": {
