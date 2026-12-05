@@ -3,7 +3,7 @@
   "miniprogramRoot": "dist/",
   "compileType": "miniprogram",
   "libVersion": "3.18.1",
-  "appid": "touristappid",
+  "appid": "wx3361e2e9a438ab82",
   "projectname": "stuhelper-miniprogram",
   "setting": {
     "urlCheck": true,

@@ -37,6 +37,8 @@ function walk(dir, list = []) {
 function copyStaticFiles() {
   for (const file of walk(srcDir)) {
     if (file.endsWith('.ts')) continue
+    // Locale JSON files are inlined into JS by esbuild because WeChat require() only loads .js modules.
+    if (file.includes(`${path.sep}i18n${path.sep}locales${path.sep}`)) continue
     const rel = path.relative(srcDir, file)
     const target = path.join(distDir, rel)
     fs.mkdirSync(path.dirname(target), { recursive: true })
@@ -79,7 +81,7 @@ function rewriteSdkImportsPlugin() {
       })
       pluginBuild.onResolve({ filter: /^\./ }, (args) => {
         if (args.kind !== 'import-statement' && args.kind !== 'require-call') return null
-        if (args.path.endsWith('.json')) return { path: args.path, external: true }
+        if (args.path.endsWith('.json')) return null
         const normalized = args.path.replace(/\.ts$/, '')
         return { path: normalized, external: true }
       })
