@@ -1,0 +1,37 @@
+{
+  "id": "miniprogram",
+  "implementation": "application",
+  "required": [
+    "platform"
+  ],
+  "optional": [
+    "identity",
+    "legal",
+    "profiles",
+    "verification",
+    "catalog",
+    "reviews",
+    "favorites",
+    "notifications"
+  ],
+  "specifications": [
+    "README.md"
+  ],
+  "scenario_tests": {
+    "CLIENT-01": [
+      "tests/auth-flow.test.ts#completes bearer session authentication and profile load without client secrets"
+    ],
+    "CLIENT-02": [
+      "tests/auth-flow.test.ts#rejects cancelled or missing exchange callback without storing a session"
+    ],
+    "CLIENT-03": [
+      "tests/auth-flow.test.ts#routes unbound WeChat identity to explicit web-view binding without guessing SSO accounts"
+    ],
+    "CLIENT-04": [
+      "tests/auth-flow.test.ts#reuses idempotency key when review publication times out"
+    ],
+    "CLIENT-05": [
+      "tests/auth-flow.test.ts#hides disabled module capabilities while server remains authoritative"
+    ]
+  }
+}

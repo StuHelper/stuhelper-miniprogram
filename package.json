@@ -1,0 +1,43 @@
+{
+  "name": "@stuhelper/miniprogram",
+  "version": "0.1.0",
+  "description": "StuHelper native WeChat Mini Program client (TypeScript + WXML/WXSS)",
+  "license": "AGPL-3.0-only",
+  "type": "module",
+  "private": true,
+  "homepage": "https://github.com/StuHelper/stuhelper-miniprogram",
+  "repository": "StuHelper/stuhelper-miniprogram",
+  "engines": {
+    "node": "24.22.1",
+    "pnpm": "10.33.4"
+  },
+  "packageManager": "pnpm@10.33.4",
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "dev": "node scripts/build.mjs --watch",
+    "typecheck": "tsc --noEmit",
+    "lint": "eslint . --max-warnings=0",
+    "test": "vitest run",
+    "check:bundle": "node scripts/check-bundle.mjs",
+    "check:i18n": "node scripts/check-i18n.mjs",
+    "sync:local-config": "node scripts/sync-local-config.mjs",
+    "hooks": "lefthook install",
+    "check": "pnpm run check:i18n && pnpm run typecheck && pnpm run lint && pnpm test && pnpm run build && pnpm run check:bundle"
+  },
+  "dependencies": {
+    "@stuhelper/sdk": "git+https://github.com/StuHelper/stuhelper-sdk-ts.git#78ee35423c249cead0d7e46a67f24ffccbff9bab"
+  },
+  "devDependencies": {
+    "@eslint/js": "10.0.1",
+    "@stuhelper/engineering-tools": "git+https://github.com/StuHelper/stuhelper-tooling.git#v0.1.17",
+    "@tsconfig/node24": "24.0.5",
+    "@types/node": "24.19.4",
+    "esbuild": "0.28.2",
+    "eslint": "10.13.0",
+    "lefthook": "2.2.4",
+    "miniprogram-api-typings": "5.3.1",
+    "typescript": "5.9.3",
+    "typescript-eslint": "8.72.0",
+    "vitest": "5.0.5"
+  }
+}

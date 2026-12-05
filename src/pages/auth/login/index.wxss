@@ -1,0 +1,7 @@
+.auth-box {
+  margin-top: 48rpx;
+}
+
+.auth-desc {
+  margin: 16rpx 0 32rpx;
+}

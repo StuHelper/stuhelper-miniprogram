@@ -1,0 +1,9 @@
+{
+  "desc": "StuHelper sitemap configuration",
+  "rules": [
+    {
+      "action": "allow",
+      "page": "*"
+    }
+  ]
+}

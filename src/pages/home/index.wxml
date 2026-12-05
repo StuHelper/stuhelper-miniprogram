@@ -1,0 +1,44 @@
+<view class="page-shell {{rtl ? 'rtl' : ''}}">
+  <view class="hero">
+    <view class="hero-title">{{t.home.welcome}}</view>
+    <view class="hero-sub">{{t.home.subtitle}}</view>
+    <view class="hero-search" bindtap="onOpenSearch">{{t.home.searchPlaceholder}}</view>
+  </view>
+
+  <view wx:if="{{sessionState === 'consent'}}" class="consent-banner row" bindtap="onOpenConsent">
+    <text>{{t.home.consentBanner}}</text>
+  </view>
+
+  <view wx:if="{{sessionState === 'member'}}" class="card">
+    <view class="card-title">{{t.home.nextClass}}</view>
+    <view wx:if="{{nextClassText}}" class="muted">{{nextClassText}}</view>
+    <view wx:else class="caption">{{t.home.noNextClass}}</view>
+  </view>
+
+  <view wx:if="{{recentCourses.length > 0}}" class="card">
+    <view class="card-title">{{t.home.recentCourses}}</view>
+    <view
+      wx:for="{{recentCourses}}"
+      wx:key="id"
+      class="recent-row row"
+      data-id="{{item.id}}"
+      bindtap="onOpenCourse"
+    >
+      <text>{{item.name}}</text>
+      <text class="caption">{{item.code || ''}}</text>
+    </view>
+  </view>
+
+  <view class="card">
+    <view class="card-title">{{t.home.quickLinks}}</view>
+    <view class="quick-grid">
+      <view class="quick-item" bindtap="onOpenDirectory">{{t.home.openDirectory}}</view>
+      <view wx:if="{{canFavorites}}" class="quick-item" bindtap="onOpenFavorites">{{t.home.openFavorites}}</view>
+      <view class="quick-item" bindtap="onOpenVerification">{{t.home.openVerification}}</view>
+      <view wx:if="{{canNotifications}}" class="quick-item" bindtap="onOpenNotifications">
+        <text>{{t.home.openNotifications}}</text>
+        <text wx:if="{{unreadCount > 0}}" class="badge-danger"> {{unreadCount}}</text>
+      </view>
+    </view>
+  </view>
+</view>

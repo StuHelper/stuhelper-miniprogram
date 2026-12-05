@@ -1,0 +1,29 @@
+<view class="page-shell {{rtl ? 'rtl' : ''}}">
+  <view wx:if="{{items.length > 0}}" class="row" style="margin-bottom: 18rpx;">
+    <text class="muted">{{t.account.notifications}}</text>
+    <view class="chip" bindtap="onMarkAllRead">{{t.account.markAllRead}}</view>
+  </view>
+
+  <view wx:if="{{loading}}" class="empty-state">{{t.app.loading}}</view>
+  <view wx:elif="{{error}}" class="card">
+    <view class="muted">{{error}}</view>
+  </view>
+  <view wx:elif="{{items.length === 0}}" class="card empty-state">{{t.app.empty}}</view>
+
+  <view
+    wx:for="{{items}}"
+    wx:key="id"
+    class="card notify-card"
+    data-id="{{item.id}}"
+    bindtap="onMarkRead"
+  >
+    <view class="row">
+      <view>
+        <text wx:if="{{!item.read}}" class="unread-dot" />
+        <text class="card-title">{{item.title_key}}</text>
+      </view>
+      <text wx:if="{{!item.read}}" class="badge-danger">{{t.account.unread}}</text>
+    </view>
+    <view class="caption" style="margin-top: 8rpx;">{{item.created_at}}</view>
+  </view>
+</view>

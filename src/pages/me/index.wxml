@@ -1,0 +1,52 @@
+<view class="page-shell {{rtl ? 'rtl' : ''}}">
+  <view class="card profile-card" bindtap="onProfileTap">
+    <view>
+      <view class="nickname">{{nickname || t.account.guest}}</view>
+      <view class="muted">{{sessionState === 'member' ? t.app.name : t.account.tapToSignIn}}</view>
+    </view>
+    <view wx:if="{{sessionState === 'consent'}}" class="badge-warning">{{t.auth.consentTitle}}</view>
+    <view wx:elif="{{sessionState === 'member'}}" class="badge-success">{{t.account.verified}}</view>
+  </view>
+
+  <view class="card">
+    <view class="menu-row row" data-url="/packages/account/verification/index" bindtap="onNavigate">
+      <text>{{t.account.verification}}</text>
+      <text class="caption">›</text>
+    </view>
+    <view class="menu-row row" data-url="/packages/account/favorites/index" bindtap="onNavigate">
+      <text>{{t.account.favorites}}</text>
+      <text class="caption">›</text>
+    </view>
+    <view class="menu-row row" data-url="/packages/academic/my-reviews/index" bindtap="onNavigate">
+      <text>{{t.account.myReviews}}</text>
+      <text class="caption">›</text>
+    </view>
+    <view class="menu-row row" data-url="/packages/account/notifications/index" bindtap="onNavigate">
+      <text>{{t.account.notifications}}</text>
+      <text class="caption">›</text>
+    </view>
+  </view>
+
+  <view class="card">
+    <picker mode="selector" range="{{localeNames}}" value="{{localeIndex}}" bindchange="onLocaleChange">
+      <view class="menu-row row">
+        <text>{{t.account.language}}</text>
+        <text class="muted">{{localeNames[localeIndex]}}</text>
+      </view>
+    </picker>
+    <view class="menu-row row" data-url="/packages/account/legal/index?slug=terms" bindtap="onNavigate">
+      <text>{{t.account.legalTerms}}</text>
+      <text class="caption">›</text>
+    </view>
+    <view class="menu-row row" data-url="/packages/account/legal/index?slug=privacy" bindtap="onNavigate">
+      <text>{{t.account.legalPrivacy}}</text>
+      <text class="caption">›</text>
+    </view>
+  </view>
+
+  <view wx:if="{{sessionState === 'member' || sessionState === 'consent'}}" class="card actions-col">
+    <button class="btn-secondary" bindtap="onSignOut">{{t.auth.signOut}}</button>
+    <button class="btn-danger" bindtap="onSignOutAll">{{t.auth.signOutAll}}</button>
+    <button class="btn-danger" bindtap="onUnbindWechat">{{t.auth.unbindWechat}}</button>
+  </view>
+</view>

@@ -1,0 +1,12 @@
+.notify-card {
+  margin-bottom: 16rpx;
+}
+
+.unread-dot {
+  display: inline-block;
+  width: 14rpx;
+  height: 14rpx;
+  border-radius: 50%;
+  background-color: var(--danger);
+  margin-right: 10rpx;
+}

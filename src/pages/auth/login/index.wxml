@@ -1,0 +1,10 @@
+<view class="page-shell {{rtl ? 'rtl' : ''}}">
+  <view class="card auth-box">
+    <view class="card-title">{{t.auth.title}}</view>
+    <view class="muted auth-desc">{{t.auth.desc}}</view>
+    <view wx:if="{{error}}" class="badge-danger" style="margin-bottom: 20rpx;">{{error}}</view>
+    <button class="btn-primary" loading="{{loading}}" disabled="{{loading}}" bindtap="onWechatLogin">
+      {{t.auth.wechatLogin}}
+    </button>
+  </view>
+</view>

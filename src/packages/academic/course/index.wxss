@@ -1,0 +1,11 @@
+.actions-row {
+  margin-top: 20rpx;
+  display: flex;
+  gap: 16rpx;
+}
+
+.review-body {
+  margin-top: 12rpx;
+  white-space: pre-wrap;
+  word-break: break-word;
+}

@@ -1,0 +1,25 @@
+.toolbar {
+  margin-bottom: 20rpx;
+}
+
+.search-row {
+  margin: 16rpx 0;
+}
+
+.item-card {
+  margin-bottom: 18rpx;
+}
+
+.item-title {
+  font-size: 30rpx;
+  font-weight: 600;
+  color: var(--label);
+}
+
+.item-meta {
+  margin-top: 8rpx;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12rpx;
+  align-items: center;
+}

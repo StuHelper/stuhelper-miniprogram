@@ -1,0 +1,36 @@
+<view class="page-shell {{rtl ? 'rtl' : ''}}">
+  <view wx:if="{{loading}}" class="empty-state">{{t.app.loading}}</view>
+  <view wx:elif="{{error}}" class="card">
+    <view class="muted">{{error}}</view>
+  </view>
+
+  <block wx:elif="{{summary}}">
+    <view class="card">
+      <view class="card-title">{{t.account.verification}}</view>
+      <view class="status-row row">
+        <text>{{t.account.campusEligible}}</text>
+        <text class="{{summary.campus_eligibility ? 'badge-success' : 'badge-warning'}}">
+          {{summary.campus_eligibility ? t.account.verified : t.account.unverified}}
+        </text>
+      </view>
+      <view class="status-row row">
+        <text>{{t.account.identityVerified}}</text>
+        <text class="{{summary.identity_verified ? 'badge-success' : 'badge-warning'}}">
+          {{summary.identity_verified ? t.account.verified : t.account.unverified}}
+        </text>
+      </view>
+      <view wx:if="{{summary.identity_masked}}" class="status-row row">
+        <text class="muted">{{summary.identity_masked.name}}</text>
+        <text class="caption">{{summary.identity_masked.document_number}}</text>
+      </view>
+    </view>
+
+    <view wx:for="{{credentials}}" wx:key="id" class="card">
+      <view class="row">
+        <text class="card-title">{{item.student_display || item.school_id}}</text>
+        <text class="badge-success">{{item.state}}</text>
+      </view>
+      <view class="caption">{{item.method}} · {{item.stage}}</view>
+    </view>
+  </block>
+</view>

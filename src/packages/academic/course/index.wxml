@@ -1,0 +1,38 @@
+<view class="page-shell {{rtl ? 'rtl' : ''}}">
+  <view wx:if="{{loading && !course}}" class="empty-state">{{t.app.loading}}</view>
+  <view wx:elif="{{error}}" class="card">
+    <view class="muted">{{error}}</view>
+    <view style="margin-top: 16rpx;">
+      <button class="btn-secondary" bindtap="onReload">{{t.app.retry}}</button>
+    </view>
+  </view>
+
+  <block wx:elif="{{course}}">
+    <view class="card">
+      <view class="card-title">{{course.name}}</view>
+      <view class="muted">
+        <text wx:if="{{course.code}}">{{course.code}} · </text>
+        <text>{{course.department_name || ''}}</text>
+      </view>
+      <view class="actions-row">
+        <button class="btn-primary" bindtap="onWriteReview">{{t.academic.writeReview}}</button>
+        <button class="btn-secondary" bindtap="onToggleFavorite">
+          {{favorite ? t.academic.favorited : t.academic.favorite}}
+        </button>
+      </view>
+    </view>
+
+    <view class="card-title" style="margin: 8rpx 4rpx 16rpx;">{{t.academic.reviews}}</view>
+    <view wx:if="{{reviews.length === 0}}" class="card empty-state">{{t.app.empty}}</view>
+    <view wx:for="{{reviews}}" wx:key="id" class="card">
+      <view wx:if="{{item.title}}" class="card-title">{{item.title}}</view>
+      <view class="review-body">{{item.body}}</view>
+      <view class="row" style="margin-top: 16rpx;">
+        <text class="caption">{{item.created_at || ''}}</text>
+        <view class="chip" data-id="{{item.id}}" bindtap="onUpvote">
+          {{t.academic.upvote}} {{item.upvotes || 0}}
+        </view>
+      </view>
+    </view>
+  </block>
+</view>

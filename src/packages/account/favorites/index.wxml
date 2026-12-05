@@ -1,0 +1,17 @@
+<view class="page-shell {{rtl ? 'rtl' : ''}}">
+  <view wx:if="{{loading}}" class="empty-state">{{t.app.loading}}</view>
+  <view wx:elif="{{error}}" class="card">
+    <view class="muted">{{error}}</view>
+  </view>
+  <view wx:elif="{{items.length === 0}}" class="card empty-state">{{t.app.empty}}</view>
+
+  <view wx:for="{{items}}" wx:key="id" class="card fav-row row">
+    <view data-kind="{{item.kind}}" data-target="{{item.target_id}}" bindtap="onOpen">
+      <view class="card-title">{{item.target_name || item.target_id}}</view>
+      <view class="caption">{{item.kind}}</view>
+    </view>
+    <view class="chip" data-id="{{item.id}}" data-rev="{{item.revision}}" bindtap="onRemove">
+      {{t.account.removeFavorite}}
+    </view>
+  </view>
+</view>

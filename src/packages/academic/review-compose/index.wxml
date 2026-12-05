@@ -1,0 +1,53 @@
+<view class="page-shell {{rtl ? 'rtl' : ''}}">
+  <view class="card">
+    <view wx:if="{{faqRequired}}" class="badge-warning" style="margin-bottom: 20rpx;" bindtap="onReadFaq">
+      {{t.academic.faqRequired}} · {{t.academic.readFaq}}
+    </view>
+
+    <view wx:if="{{uncertain}}" class="badge-warning" style="margin-bottom: 20rpx;">
+      {{t.academic.uncertainNotice}}
+    </view>
+
+    <view wx:if="{{error}}" class="badge-danger" style="margin-bottom: 20rpx;">{{error}}</view>
+
+    <view class="field">
+      <input
+        class="input-box"
+        value="{{title}}"
+        placeholder="{{t.academic.reviewTitle}}"
+        bindinput="onTitleInput"
+      />
+    </view>
+
+    <view class="field">
+      <textarea
+        class="input-box textarea-box"
+        value="{{body}}"
+        placeholder="{{t.academic.reviewBody}}"
+        maxlength="4000"
+        bindinput="onBodyInput"
+      />
+    </view>
+
+    <view class="field">
+      <view wx:for="{{ratingEntries}}" wx:key="key" class="rating-row row">
+        <text class="muted">{{item.label}}</text>
+        <view class="wrap">
+          <view
+            wx:for="{{scores}}"
+            wx:for-item="s"
+            wx:key="*this"
+            class="chip {{item.value === s ? 'chip-active' : ''}}"
+            data-dim="{{item.key}}"
+            data-score="{{s}}"
+            bindtap="onPickScore"
+          >{{s}}</view>
+        </view>
+      </view>
+    </view>
+
+    <button class="btn-primary" loading="{{submitting}}" disabled="{{submitting}}" bindtap="onSubmit">
+      {{uncertain ? t.academic.retrySubmit : t.academic.submitReview}}
+    </button>
+  </view>
+</view>

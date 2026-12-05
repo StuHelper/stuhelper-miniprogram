@@ -1,0 +1,35 @@
+<view class="page-shell {{rtl ? 'rtl' : ''}}">
+  <view wx:if="{{sessionState !== 'member'}}" class="card empty-state">
+    <view class="muted" style="margin-bottom: 24rpx;">{{t.app.loginRequired}}</view>
+    <button class="btn-primary" bindtap="onSignIn">{{t.auth.wechatLogin}}</button>
+  </view>
+
+  <block wx:else>
+    <view wx:if="{{terms.length > 0}}" class="term-bar wrap">
+      <view
+        wx:for="{{terms}}"
+        wx:key="id"
+        class="chip {{item.id === selectedTermId ? 'chip-active' : ''}}"
+        data-id="{{item.id}}"
+        bindtap="onSelectTerm"
+      >{{item.name}}</view>
+    </view>
+
+    <view wx:if="{{loading}}" class="empty-state">{{t.app.loading}}</view>
+    <view wx:elif="{{error}}" class="card">
+      <view class="muted">{{error}}</view>
+      <view style="margin-top: 16rpx;">
+        <button class="btn-secondary" bindtap="onReload">{{t.app.retry}}</button>
+      </view>
+    </view>
+    <view wx:elif="{{entries.length === 0}}" class="card empty-state">{{t.schedule.empty}}</view>
+
+    <view wx:for="{{entries}}" wx:key="id" class="card">
+      <view class="card-title">{{item.course_name}}</view>
+      <view wx:for="{{item.meetings}}" wx:for-item="m" wx:key="index" class="meeting-row row">
+        <text>{{t.schedule.weekday}}{{m.weekday}} · {{m.start_section || ''}}-{{m.end_section || ''}}{{t.schedule.section}}</text>
+        <text class="caption">{{m.location || ''}}</text>
+      </view>
+    </view>
+  </block>
+</view>

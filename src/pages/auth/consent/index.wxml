@@ -1,0 +1,33 @@
+<view class="page-shell {{rtl ? 'rtl' : ''}}">
+  <view class="card">
+    <view class="card-title">{{t.auth.consentTitle}}</view>
+    <view class="muted" style="margin-bottom: 20rpx;">{{t.auth.consentDesc}}</view>
+
+    <view wx:if="{{error}}" class="badge-danger" style="margin-bottom: 16rpx;">{{error}}</view>
+
+    <view wx:if="{{termsRequired}}" class="doc-row row">
+      <view class="check-line" bindtap="onToggleTerms">
+        <checkbox checked="{{termsChecked}}" />
+        <text>{{t.auth.termsLabel}}</text>
+      </view>
+      <text class="link-btn" data-slug="terms" bindtap="onReadDoc">{{t.auth.readFull}}</text>
+    </view>
+
+    <view wx:if="{{privacyRequired}}" class="doc-row row">
+      <view class="check-line" bindtap="onTogglePrivacy">
+        <checkbox checked="{{privacyChecked}}" />
+        <text>{{t.auth.privacyLabel}}</text>
+      </view>
+      <text class="link-btn" data-slug="privacy" bindtap="onReadDoc">{{t.auth.readFull}}</text>
+    </view>
+
+    <view style="margin-top: 28rpx;">
+      <button
+        class="btn-primary"
+        loading="{{submitting}}"
+        disabled="{{submitting || (termsRequired && !termsChecked) || (privacyRequired && !privacyChecked)}}"
+        bindtap="onAccept"
+      >{{t.auth.consentSubmit}}</button>
+    </view>
+  </view>
+</view>

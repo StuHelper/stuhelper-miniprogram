@@ -1,0 +1,19 @@
+.doc-row {
+  padding: 20rpx 0;
+  border-bottom: 1rpx solid var(--separator);
+}
+
+.doc-row:last-child {
+  border-bottom: none;
+}
+
+.check-line {
+  display: flex;
+  align-items: center;
+  gap: 16rpx;
+}
+
+.link-btn {
+  color: var(--accent);
+  font-size: 24rpx;
+}

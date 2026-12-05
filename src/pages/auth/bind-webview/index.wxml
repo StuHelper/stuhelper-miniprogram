@@ -1,0 +1,4 @@
+<web-view wx:if="{{url}}" src="{{url}}" />
+<view wx:else class="page-shell {{rtl ? 'rtl' : ''}}">
+  <view class="card empty-state">{{t.auth.bindingFailed}}</view>
+</view>

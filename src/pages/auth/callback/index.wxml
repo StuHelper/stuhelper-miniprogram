@@ -1,0 +1,8 @@
+<view class="page-shell {{rtl ? 'rtl' : ''}}">
+  <view class="card status-card">
+    <view class="card-title">{{t.auth.bindingTitle}}</view>
+    <view wx:if="{{loading}}" class="muted">{{t.app.loading}}</view>
+    <view wx:if="{{error}}" class="muted" style="margin: 16rpx 0 24rpx;">{{error}}</view>
+    <button wx:if="{{error}}" class="btn-primary" bindtap="onRetry">{{t.auth.wechatLogin}}</button>
+  </view>
+</view>

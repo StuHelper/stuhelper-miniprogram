@@ -1,0 +1,4 @@
+.status-card {
+  margin-top: 64rpx;
+  text-align: center;
+}

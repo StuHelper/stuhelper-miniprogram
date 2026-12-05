@@ -1,0 +1,18 @@
+import { pageLocaleData } from '../../../i18n/index'
+import { getRuntime } from '../../../services/runtime'
+
+Page({
+  data: {
+    ...pageLocaleData(),
+    url: '',
+  },
+
+  onLoad(query: Record<string, string | undefined>) {
+    const raw = query.url ? decodeURIComponent(query.url) : ''
+    const base = getRuntime().baseUrl
+    // Only open binding URLs on the configured StuHelper origin.
+    if (raw.startsWith(`${base}/api/v1/auth/wechat/miniprogram/bind`)) {
+      this.setData({ url: raw })
+    }
+  },
+})

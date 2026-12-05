@@ -1,0 +1,12 @@
+<view class="page-shell {{rtl ? 'rtl' : ''}}">
+  <view wx:if="{{loading}}" class="empty-state">{{t.app.loading}}</view>
+  <view wx:elif="{{error}}" class="card">
+    <view class="muted">{{error}}</view>
+  </view>
+  <view wx:elif="{{doc}}" class="card">
+    <view class="card-title">{{doc.title}}</view>
+    <view class="caption">{{doc.version}} · {{doc.effective_at || ''}}</view>
+    <view class="divider" />
+    <view class="doc-body">{{doc.body}}</view>
+  </view>
+</view>

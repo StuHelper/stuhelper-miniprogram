@@ -1,0 +1,5 @@
+.review-body {
+  margin-top: 12rpx;
+  white-space: pre-wrap;
+  word-break: break-word;
+}

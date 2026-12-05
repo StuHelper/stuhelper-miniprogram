@@ -1,0 +1,8 @@
+.status-row {
+  padding: 16rpx 0;
+  border-bottom: 1rpx solid var(--separator);
+}
+
+.status-row:last-child {
+  border-bottom: none;
+}

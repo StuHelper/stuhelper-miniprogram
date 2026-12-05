@@ -1,0 +1,6 @@
+.doc-body {
+  margin-top: 20rpx;
+  white-space: pre-wrap;
+  word-break: break-word;
+  line-height: 1.7;
+}

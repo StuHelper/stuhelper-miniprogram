@@ -1,0 +1,13 @@
+.field {
+  margin-bottom: 24rpx;
+}
+
+.textarea-box {
+  width: 100%;
+  min-height: 240rpx;
+  box-sizing: border-box;
+}
+
+.rating-row {
+  padding: 12rpx 0;
+}
