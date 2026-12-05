@@ -35,7 +35,8 @@
       "pages": [
         "post/index",
         "compose/index",
-        "chat/index"
+        "chat/index",
+        "search/index"
       ]
     },
     {
@@ -45,7 +46,10 @@
         "favorites/index",
         "verification/index",
         "notifications/index",
-        "legal/index"
+        "legal/index",
+        "settings/index",
+        "general/index",
+        "language/index"
       ]
     }
   ],

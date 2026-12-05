@@ -8,6 +8,7 @@ Page({
     postId: '',
     post: null as WallPost | null,
     commentText: '',
+    followed: false,
   },
 
   onLoad(query: Record<string, string>) {
@@ -19,6 +20,10 @@ Page({
   refresh() {
     const found = getRuntime().community.getPost(this.data.postId)
     this.setData({ post: found ? { ...found, comments: [...found.comments] } : null })
+  },
+
+  onToggleFollow() {
+    this.setData({ followed: !this.data.followed })
   },
 
   onToggleLike() {

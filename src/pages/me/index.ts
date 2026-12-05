@@ -1,28 +1,42 @@
 import type { ReviewView } from '@stuhelper/sdk/academic'
 import type { Favorite } from '@stuhelper/sdk/favorites'
-import { createIdempotencyKey } from '@stuhelper/sdk/mutation'
-import { localeLabels, pageLocaleData, setLocale, supportedLocales, type Locale } from '../../i18n/index'
+import { localeLabels, pageLocaleData } from '../../i18n/index'
 import type { WallPost } from '../../services/community'
 import { defaultNavMetrics, getNavMetrics } from '../../services/layout'
-import { bootstrapRuntime, getRuntime } from '../../services/runtime'
-import { API_BASE_OVERRIDE_KEY, createWxStorage, DEMO_MODE_KEY, PLACEHOLDER_API_BASE } from '../../services/storage'
+import { getRuntime } from '../../services/runtime'
 
-const localeOptions = supportedLocales.map((code) => ({ code, label: localeLabels[code] }))
+function sbSvg(body: string): string {
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="#6e6e73" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${body}</svg>`
+  return `data:image/svg+xml,${encodeURIComponent(svg)}`
+}
+
+const sbIcons = {
+  verify: sbSvg('<path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="M9 12l2 2 4-4"/>'),
+  calendar: sbSvg('<rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/>'),
+  review: sbSvg('<path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/>'),
+  folder: sbSvg('<path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/>'),
+  bookmark: sbSvg('<path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/>'),
+  bell: sbSvg('<path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/>'),
+  server: sbSvg('<rect x="2" y="3" width="20" height="7" rx="2"/><rect x="2" y="14" width="20" height="7" rx="2"/>'),
+  lang: sbSvg('<circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/>'),
+  help: sbSvg('<circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/>'),
+  gear: sbSvg('<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.01a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.01a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>'),
+}
 
 Page({
   data: {
     ...pageLocaleData(),
     ...defaultNavMetrics(),
-    locales: localeOptions,
+    sbIcons,
+    localeLabel: '简体中文',
     subTab: 'notes' as 'notes' | 'reviews' | 'saves' | 'likes',
-    showSettings: false,
+    showSidebar: false,
     sessionState: 'loading',
     isDemo: true,
     userId: 'demo-user-1',
     nickname: '',
     bio: '计算机学院 · 2024级',
     avatarLetter: '林',
-    apiBase: '',
     groupCount: 0,
     totalLikes: 0,
     myPosts: [] as WallPost[],
@@ -32,7 +46,8 @@ Page({
   },
 
   onShow() {
-    this.setData({ ...pageLocaleData(), ...getNavMetrics() })
+    const loc = pageLocaleData()
+    this.setData({ ...loc, localeLabel: localeLabels[loc.locale], ...getNavMetrics() })
     const tabBar = this.getTabBar?.() as { syncLocale?: (selected: number) => void } | undefined
     tabBar?.syncLocale?.(3)
     void this.refresh()
@@ -69,7 +84,6 @@ Page({
       nickname,
       bio: typeof rawBio === 'string' && rawBio ? rawBio : 'StuHelper 校园成员',
       avatarLetter: nickname.slice(0, 1).toUpperCase() || 'S',
-      apiBase: rt.baseUrl === PLACEHOLDER_API_BASE ? '' : rt.baseUrl,
       groupCount: rt.community.listGroups().length,
       totalLikes,
       myPosts,
@@ -84,12 +98,27 @@ Page({
     if (tab) this.setData({ subTab: tab })
   },
 
-  onOpenSettings() {
-    this.setData({ showSettings: true })
+  onOpenSidebar() {
+    this.setData({ showSidebar: true })
   },
 
-  onCloseSettings() {
-    this.setData({ showSettings: false })
+  onCloseSidebar() {
+    this.setData({ showSidebar: false })
+  },
+
+  onOpenSettingsPage() {
+    this.setData({ showSidebar: false })
+    wx.navigateTo({ url: '/packages/account/settings/index' })
+  },
+
+  onOpenGeneralPage() {
+    this.setData({ showSidebar: false })
+    wx.navigateTo({ url: '/packages/account/general/index' })
+  },
+
+  onOpenLanguagePage() {
+    this.setData({ showSidebar: false })
+    wx.navigateTo({ url: '/packages/account/language/index' })
   },
 
   onProfileTap() {
@@ -97,10 +126,11 @@ Page({
       wx.navigateTo({ url: '/pages/auth/login/index' })
       return
     }
-    this.setData({ showSettings: true })
+    wx.navigateTo({ url: '/packages/account/settings/index' })
   },
 
   onOpenSchedule() {
+    this.setData({ showSidebar: false })
     wx.navigateTo({ url: '/pages/schedule/index' })
   },
 
@@ -109,6 +139,7 @@ Page({
   },
 
   onOpenResources() {
+    this.setData({ showSidebar: false })
     wx.setStorageSync('stuhelper.dir_tab', 'resource')
     wx.switchTab({ url: '/pages/directory/index' })
   },
@@ -116,6 +147,21 @@ Page({
   onOpenCourses() {
     wx.setStorageSync('stuhelper.dir_tab', 'course')
     wx.switchTab({ url: '/pages/directory/index' })
+  },
+
+  onOpenMyReviews() {
+    this.setData({ showSidebar: false })
+    wx.navigateTo({ url: '/packages/academic/my-reviews/index' })
+  },
+
+  onOpenFavorites() {
+    this.setData({ showSidebar: false })
+    wx.navigateTo({ url: '/packages/account/favorites/index' })
+  },
+
+  onOpenNotifications() {
+    this.setData({ showSidebar: false })
+    wx.navigateTo({ url: '/packages/account/notifications/index' })
   },
 
   onCompose() {
@@ -146,73 +192,13 @@ Page({
   },
 
   onOpenVerification() {
-    this.setData({ showSettings: false })
+    this.setData({ showSidebar: false })
     wx.navigateTo({ url: '/packages/account/verification/index' })
   },
 
   onOpenLegal(e: WechatMiniprogram.TouchEvent) {
-    this.setData({ showSettings: false })
+    this.setData({ showSidebar: false })
     const slug = (e.currentTarget.dataset.slug as string) || 'terms'
     wx.navigateTo({ url: `/packages/account/legal/index?slug=${encodeURIComponent(slug)}` })
-  },
-
-  onEnableDemo() {
-    const storage = createWxStorage()
-    storage.set(DEMO_MODE_KEY, '1')
-    bootstrapRuntime()
-    wx.showToast({ title: '已切换演示数据', icon: 'none' })
-    void this.refresh()
-  },
-
-  onDisableDemo() {
-    const storage = createWxStorage()
-    storage.set(DEMO_MODE_KEY, '0')
-    bootstrapRuntime()
-    this.setData({ isDemo: false })
-  },
-
-  onApiInput(e: WechatMiniprogram.Input) {
-    this.setData({ apiBase: e.detail.value })
-  },
-
-  onSaveApiBase() {
-    const url = this.data.apiBase.trim().replace(/\/+$/, '')
-    if (!url.startsWith('https://') && !url.startsWith('http://')) {
-      wx.showToast({ title: '请填写 http(s):// 域名', icon: 'none' })
-      return
-    }
-    const storage = createWxStorage()
-    storage.set(API_BASE_OVERRIDE_KEY, url)
-    storage.set(DEMO_MODE_KEY, '0')
-    bootstrapRuntime({ baseUrl: url, demo: false })
-    wx.showToast({ title: '后端地址已保存', icon: 'success' })
-    void this.refresh()
-  },
-
-  onSelectLocale(e: WechatMiniprogram.TouchEvent) {
-    const code = e.currentTarget.dataset.code as Locale | undefined
-    if (!code) return
-    setLocale(code)
-    this.setData(pageLocaleData())
-    const tabBar = this.getTabBar?.() as { syncLocale?: (selected: number) => void } | undefined
-    tabBar?.syncLocale?.(3)
-  },
-
-  async onSignOut() {
-    const rt = getRuntime()
-    await rt.session.api.signOut(false).catch(() => {})
-    rt.tokens.clearToken()
-    rt.session.invalidate()
-    this.setData({ showSettings: false })
-    void this.refresh()
-  },
-
-  async onUnbindWechat() {
-    const rt = getRuntime()
-    await rt.session.api.unbindWechatMiniProgram(createIdempotencyKey()).catch(() => {})
-    rt.tokens.clearToken()
-    rt.session.invalidate()
-    this.setData({ showSettings: false })
-    void this.refresh()
   },
 })

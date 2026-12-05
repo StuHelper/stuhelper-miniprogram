@@ -1,130 +1,192 @@
-.post-detail-shell {
-  padding-bottom: calc(68px + env(safe-area-inset-bottom));
+/* Exact RedNote Note Detail anatomy (xhs_note_detail.jpg) */
+.pd-shell {
+  padding: 0 0 calc(58px + env(safe-area-inset-bottom));
+  background: var(--surface);
 }
 
-.pd-cover {
-  border-radius: var(--radius-lg);
-  padding: 16px 14px;
-  color: #ffffff;
-  margin-bottom: 10px;
-}
-
-.pd-cover-top {
+.pd-author-bar {
   display: flex;
-  justify-content: space-between;
   align-items: center;
-  margin-bottom: 18px;
+  justify-content: space-between;
+  padding: 8px 14px;
+  border-bottom: 0.5px solid var(--separator);
 }
 
-.pd-cover-tag {
-  padding: 2px 8px;
-  border-radius: 999px;
-  background: rgba(255, 255, 255, 0.24);
-  font-size: 11px;
-  font-weight: 650;
-}
-
-.pd-cover-hl {
-  font-size: 16px;
-  font-weight: 720;
-  line-height: 1.35;
-}
-
-.pd-author-row {
+.pd-author-left {
   display: flex;
   align-items: center;
   gap: 8px;
-  margin-bottom: 8px;
+}
+
+.pd-follow-btn {
+  padding: 4px 12px;
+  border-radius: 999px;
+  border: 1px solid var(--accent);
+  color: var(--accent);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.pd-follow-on {
+  border-color: var(--separator);
+  color: var(--label-3);
+}
+
+.pd-hero {
+  padding: 20px 16px;
+  color: #ffffff;
+  min-height: 150px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  box-sizing: border-box;
+}
+
+.pd-hero-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.pd-hero-tag {
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.22);
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.pd-hero-hl {
+  font-size: 18px;
+  font-weight: 720;
+  line-height: 1.38;
+  margin-top: 22px;
+}
+
+.pd-article {
+  padding: 14px 14px 12px;
+  border-bottom: 0.5px solid var(--separator);
 }
 
 .pd-title {
-  font-size: 16px;
-  font-weight: 720;
+  font-size: 16.5px;
+  font-weight: 700;
   color: var(--label);
-  line-height: 1.35;
+  line-height: 1.36;
   margin-bottom: 8px;
 }
 
 .pd-body {
-  font-size: 13.5px;
+  font-size: 14px;
   color: var(--label);
-  line-height: 1.62;
+  line-height: 1.65;
   white-space: pre-wrap;
   margin-bottom: 10px;
 }
 
-.pd-comment {
+.pd-link-box {
   display: flex;
-  gap: 8px;
-  padding: 9px 12px;
-  position: relative;
+  align-items: center;
+  gap: 9px;
+  padding: 9px 11px;
+  border-radius: 10px;
+  background: var(--bg);
+  margin: 10px 0;
 }
 
-.pd-comment + .pd-comment::before {
-  content: "";
-  position: absolute;
-  top: 0;
-  left: 44px;
-  right: 12px;
-  height: 0.5px;
-  background: var(--separator);
+.pd-meta-line {
+  font-size: 11.5px;
+  color: var(--label-3);
+  margin-top: 8px;
+}
+
+.pd-comments-wrap {
+  padding: 12px 14px;
+}
+
+.pd-comments-count {
+  font-size: 13px;
+  color: var(--label-2);
+  font-weight: 560;
+  margin-bottom: 12px;
+}
+
+.pd-comment {
+  display: flex;
+  gap: 9px;
+  padding: 8px 0;
+}
+
+.pd-comment-body {
+  flex: 1;
+  min-width: 0;
+  padding-bottom: 10px;
+  border-bottom: 0.5px solid var(--separator);
+}
+
+.pd-comment-author {
+  font-size: 12px;
+  color: var(--label-3);
 }
 
 .pd-comment-text {
-  font-size: 13px;
+  font-size: 13.5px;
   color: var(--label);
-  line-height: 1.45;
-  margin-top: 2px;
+  line-height: 1.48;
+  margin: 3px 0 4px;
 }
 
-.pd-bar {
+/* Bottom RedNote interaction dock */
+.pd-dock {
   position: fixed;
   left: 0;
   right: 0;
   bottom: 0;
+  z-index: 90;
   display: flex;
   align-items: center;
-  gap: 8px;
-  padding: 8px 12px calc(8px + env(safe-area-inset-bottom));
-  background: rgba(255, 255, 255, 0.94);
-  backdrop-filter: blur(20px);
-  box-shadow: 0 -0.5px 0 var(--separator);
-  z-index: 90;
+  gap: 10px;
+  padding: 7px 12px calc(7px + env(safe-area-inset-bottom));
+  background: var(--surface);
+  border-top: 0.5px solid var(--separator);
 }
 
-.pd-input {
+.pd-dock-input {
   flex: 1;
   height: 34px;
   padding: 0 12px;
   border-radius: 999px;
   background: var(--fill);
   font-size: 12.5px;
+  color: var(--label);
 }
 
-.pd-act {
+.pd-dock-acts {
+  display: flex;
+  align-items: center;
+  gap: 12px;
   flex: none;
+}
+
+.pd-dock-item {
   display: inline-flex;
   align-items: center;
   gap: 3px;
-  padding: 5px 8px;
-  border-radius: 999px;
-  background: var(--fill);
-  font-size: 12px;
-  color: var(--label-2);
+  font-size: 13px;
+  color: var(--label);
 }
 
-.pd-act-on {
-  background: var(--danger-soft);
-  color: #ff2d55;
+.pd-dock-on {
+  color: #ff2442;
   font-weight: 650;
 }
 
-.pd-send {
+.pd-dock-send {
   flex: none;
-  padding: 6px 12px;
+  padding: 6px 14px;
   border-radius: 999px;
   background: var(--button-fill);
   color: #ffffff;
-  font-size: 12px;
+  font-size: 12.5px;
   font-weight: 600;
 }

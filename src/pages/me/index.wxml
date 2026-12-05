@@ -2,8 +2,8 @@
   <!-- Atmospheric Profile Header (RedNote 5 & 6) -->
   <view class="me-banner" style="padding-top: {{navTop}}px;">
     <view class="me-top-bar" style="height: {{navHeight}}px; padding-right: {{navRightPad}}px;">
-      <view class="me-top-btn" bindtap="onOpenSettings">☰</view>
-      <view class="me-edit-pill" bindtap="onOpenSettings">⚙ 设置与数据源</view>
+      <view class="me-top-btn" bindtap="onOpenSidebar">☰</view>
+      <view class="me-edit-pill" bindtap="onOpenSettingsPage">⚙ 设置</view>
     </view>
 
     <view class="me-identity" bindtap="onProfileTap">
@@ -187,59 +187,75 @@
     </view>
   </view>
 
-  <!-- Settings Bottom Sheet Drawer -->
-  <block wx:if="{{showSettings}}">
-    <view class="drawer-mask" bindtap="onCloseSettings" />
-    <view class="settings-sheet">
-      <view class="row" style="margin-bottom: 10px;">
-        <text class="section-title">设置与数据源</text>
-        <text class="section-link" bindtap="onCloseSettings">完成</text>
-      </view>
-
-      <view class="card">
-        <view class="row">
-          <text class="group-title">数据源</text>
-          <view class="seg-tabs">
-            <view class="seg-tab {{isDemo ? 'seg-tab-active' : ''}}" bindtap="onEnableDemo">演示数据</view>
-            <view class="seg-tab {{!isDemo ? 'seg-tab-active' : ''}}" bindtap="onDisableDemo">真实后端</view>
+  <!-- Exact RedNote Left Sidebar Drawer (xhs_sidebar.jpg) -->
+  <block wx:if="{{showSidebar}}">
+    <view class="drawer-mask" bindtap="onCloseSidebar" />
+    <view class="xhs-sidebar" style="padding-top: {{navTop + 10}}px;">
+      <scroll-view class="sb-scroll" scroll-y>
+        <view class="sb-card">
+          <view class="sb-row" hover-class="group-row-hover" bindtap="onOpenVerification">
+            <image class="sb-icon" src="{{sbIcons.verify}}" mode="aspectFit" />
+            <text class="sb-label">学生认证与身份</text>
+            <view wx:if="{{sessionState !== 'member'}}" class="sb-dot" />
           </view>
         </view>
-        <view class="caption" style="margin-top: 6px;">
-          {{isDemo ? '当前使用内置演示数据，免配置即开即用。' : '输入已部署的 StuHelper HTTPS 后端域名：'}}
-        </view>
-        <view wx:if="{{!isDemo}}" class="api-row">
-          <input class="input-box" style="flex: 1;" value="{{apiBase}}" placeholder="https://api.example.edu.cn" bindinput="onApiInput" />
-          <view class="api-save" bindtap="onSaveApiBase">保存</view>
-        </view>
-      </view>
 
-      <view class="card">
-        <view class="group-title" style="margin-bottom: 8px;">{{t.account.language}}</view>
-        <view class="wrap">
-          <view
-            wx:for="{{locales}}"
-            wx:key="code"
-            class="chip {{locale === item.code ? 'chip-active' : ''}}"
-            data-code="{{item.code}}"
-            bindtap="onSelectLocale"
-          >{{item.label}}</view>
+        <view class="sb-card">
+          <view class="sb-row" hover-class="group-row-hover" bindtap="onOpenSchedule">
+            <image class="sb-icon" src="{{sbIcons.calendar}}" mode="aspectFit" />
+            <text class="sb-label">我的课表</text>
+          </view>
+          <view class="sb-row" hover-class="group-row-hover" bindtap="onOpenMyReviews">
+            <image class="sb-icon" src="{{sbIcons.review}}" mode="aspectFit" />
+            <text class="sb-label">我的评课</text>
+          </view>
+          <view class="sb-row" hover-class="group-row-hover" bindtap="onOpenResources">
+            <image class="sb-icon" src="{{sbIcons.folder}}" mode="aspectFit" />
+            <text class="sb-label">学习资料库</text>
+          </view>
+          <view class="sb-row" hover-class="group-row-hover" bindtap="onOpenFavorites">
+            <image class="sb-icon" src="{{sbIcons.bookmark}}" mode="aspectFit" />
+            <text class="sb-label">我的收藏</text>
+          </view>
+          <view class="sb-row" hover-class="group-row-hover" bindtap="onOpenNotifications">
+            <image class="sb-icon" src="{{sbIcons.bell}}" mode="aspectFit" />
+            <text class="sb-label">站内通知</text>
+          </view>
         </view>
-      </view>
 
-      <view class="group">
-        <view class="group-row" bindtap="onOpenVerification">
-          <text class="group-title">{{t.account.verification}}</text>
-          <text class="chevron">›</text>
+        <view class="sb-card">
+          <view class="sb-row" hover-class="group-row-hover" bindtap="onOpenGeneralPage">
+            <image class="sb-icon" src="{{sbIcons.server}}" mode="aspectFit" />
+            <text class="sb-label">数据源模式</text>
+            <text class="tag">{{isDemo ? '演示' : '后端'}}</text>
+          </view>
+          <view class="sb-row" hover-class="group-row-hover" bindtap="onOpenLanguagePage">
+            <image class="sb-icon" src="{{sbIcons.lang}}" mode="aspectFit" />
+            <text class="sb-label">多语言切换</text>
+            <text class="caption">{{localeLabel}}</text>
+          </view>
         </view>
-        <view class="group-row" data-slug="terms" bindtap="onOpenLegal">
-          <text class="group-title">{{t.account.legalTerms}} / {{t.account.legalPrivacy}}</text>
-          <text class="chevron">›</text>
+      </scroll-view>
+
+      <!-- Pinned Bottom 3-Circle Bar (exact xhs_sidebar.jpg) -->
+      <view class="sb-bottom-bar">
+        <view class="sb-circle-item" bindtap="onOpenSchedule">
+          <view class="sb-circle-btn">
+            <image class="sb-circle-icon" src="{{sbIcons.calendar}}" mode="aspectFit" />
+          </view>
+          <text class="sb-circle-text">课表</text>
         </view>
-        <view wx:if="{{sessionState === 'member'}}" class="group-row" bindtap="onSignOut">
-          <text class="group-title" style="color: var(--danger);">{{t.auth.signOut}}</text>
+        <view class="sb-circle-item" data-slug="review-faq" bindtap="onOpenLegal">
+          <view class="sb-circle-btn">
+            <image class="sb-circle-icon" src="{{sbIcons.help}}" mode="aspectFit" />
+          </view>
+          <text class="sb-circle-text">帮助与规范</text>
         </view>
-        <view wx:if="{{sessionState === 'member'}}" class="group-row" bindtap="onUnbindWechat">
-          <text class="group-title" style="color: var(--danger);">{{t.auth.unbindWechat}}</text>
+        <view class="sb-circle-item" bindtap="onOpenSettingsPage">
+          <view class="sb-circle-btn">
+            <image class="sb-circle-icon" src="{{sbIcons.gear}}" mode="aspectFit" />
+          </view>
+          <text class="sb-circle-text">设置</text>
         </view>
       </view>
     </view>

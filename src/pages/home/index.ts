@@ -136,9 +136,7 @@ Page({
   },
 
   onToggleSearch() {
-    const next = !this.data.showSearch
-    this.setData({ showSearch: next, query: next ? this.data.query : '' })
-    if (!next) this.refreshPosts()
+    wx.navigateTo({ url: '/packages/community/search/index' })
   },
 
   onQueryInput(e: WechatMiniprogram.Input) {

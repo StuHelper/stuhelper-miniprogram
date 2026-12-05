@@ -1,32 +1,36 @@
-<view class="page-shell post-detail-shell {{rtl ? 'rtl' : ''}}">
-  <view wx:if="{{!post}}" class="card empty-state">{{t.app.empty}}</view>
+<view class="page-shell pd-shell {{rtl ? 'rtl' : ''}}">
+  <view wx:if="{{!post}}" class="empty-state">{{t.app.empty}}</view>
   <block wx:else>
-    <view class="pd-cover" style="background: {{post.coverStyle}};">
-      <view class="pd-cover-top">
-        <text class="pd-cover-tag">{{post.coverTag}}</text>
-        <text style="font-size: 11px; opacity: 0.9;">{{post.coverBadge}}</text>
+    <!-- Author Bar -->
+    <view class="pd-author-bar">
+      <view class="pd-author-left">
+        <view class="icon-tile {{post.avatarTone}}" style="border-radius: 50%;">{{post.avatarChar}}</view>
+        <text class="group-title">{{post.author}}</text>
+        <text wx:if="{{post.anonymous}}" class="tag">匿名</text>
       </view>
-      <view class="pd-cover-hl">{{post.coverHighlight}}</view>
+      <view class="pd-follow-btn {{followed ? 'pd-follow-on' : ''}}" bindtap="onToggleFollow">
+        {{followed ? '已关注' : '关注'}}
+      </view>
     </view>
 
-    <view class="card">
-      <view class="pd-author-row">
-        <view class="icon-tile {{post.avatarTone}}">{{post.avatarChar}}</view>
-        <view class="group-body">
-          <text class="group-title">{{post.author}}</text>
-          <text class="group-sub">{{post.time}} · {{post.channelLabel}}</text>
-        </view>
-        <text wx:if="{{post.anonymous}}" class="tag">匿名保护</text>
+    <!-- Full-bleed Visual Cover -->
+    <view class="pd-hero" style="background: {{post.coverStyle}};">
+      <view class="pd-hero-top">
+        <text class="pd-hero-tag">{{post.coverTag}}</text>
+        <text style="font-size: 11px; opacity: 0.9;">{{post.coverBadge}}</text>
       </view>
+      <view class="pd-hero-hl">{{post.coverHighlight}}</view>
+    </view>
+
+    <!-- Article Body + Linked Course/Resource -->
+    <view class="pd-article">
       <view class="pd-title">{{post.title}}</view>
       <view class="pd-body">{{post.body}}</view>
       <view class="wrap">
         <text wx:for="{{post.tags}}" wx:key="*this" class="tag-info">#{{item}}</text>
       </view>
-    </view>
 
-    <view wx:if="{{post.link}}" class="group">
-      <view class="group-row has-icon" hover-class="group-row-hover" bindtap="onOpenLink">
+      <view wx:if="{{post.link}}" class="pd-link-box" bindtap="onOpenLink">
         <view class="icon-tile {{post.link.kind === 'course' ? 'tile-blue' : 'tile-orange'}}">
           {{post.link.kind === 'course' ? '课' : '资'}}
         </view>
@@ -36,44 +40,53 @@
         </view>
         <text class="chevron">›</text>
       </view>
+
+      <view class="pd-meta-line">{{post.time}} · {{post.channelLabel}}</view>
     </view>
 
-    <view class="section-head">
-      <text class="section-title">全部评论</text>
-      <text class="caption">{{post.comments.length}} 条</text>
-    </view>
-    <view wx:if="{{post.comments.length === 0}}" class="card empty-state">还没有评论，来抢个沙发吧</view>
-    <view wx:else class="group">
+    <!-- Comments Section -->
+    <view class="pd-comments-wrap">
+      <view class="pd-comments-count">共 {{post.comments.length}} 条评论</view>
+      <view wx:if="{{post.comments.length === 0}}" class="empty-state" style="padding: 18px 0;">
+        爱评论的人运气都不差，来发第一条评论吧
+      </view>
       <view wx:for="{{post.comments}}" wx:key="id" class="pd-comment">
-        <view class="icon-tile icon-tile-sm {{item.avatarTone}}" style="margin-top: 2px;">{{item.avatarChar}}</view>
-        <view class="group-body">
+        <view class="icon-tile {{item.avatarTone}}" style="border-radius: 50%;">{{item.avatarChar}}</view>
+        <view class="pd-comment-body">
           <view class="row">
-            <text class="caption" style="font-weight: 600; color: var(--label-2);">{{item.author}}</text>
-            <text class="caption">{{item.time}}</text>
+            <text class="pd-comment-author">{{item.author}}</text>
+            <text class="caption">♡ {{item.likes}}</text>
           </view>
-          <text class="pd-comment-text">{{item.text}}</text>
+          <view class="pd-comment-text">{{item.text}}</view>
+          <text class="caption">{{item.time}}</text>
         </view>
       </view>
     </view>
 
-    <view class="pd-bar">
+    <!-- Bottom RedNote Dock: Pill Input + Heart + Star + Comment Count -->
+    <view class="pd-dock">
       <input
-        class="pd-input"
+        class="pd-dock-input"
         value="{{commentText}}"
-        placeholder="{{t.wall.commentPlaceholder}}"
+        placeholder="✎ {{t.wall.commentPlaceholder}}"
         confirm-type="send"
         bindinput="onCommentInput"
         bindconfirm="onSendComment"
       />
-      <view wx:if="{{commentText}}" class="pd-send" bindtap="onSendComment">{{t.wall.send}}</view>
-      <block wx:else>
-        <view class="pd-act {{post.liked ? 'pd-act-on' : ''}}" bindtap="onToggleLike">
-          {{post.liked ? '♥' : '♡'}} {{post.likes}}
+      <view wx:if="{{commentText}}" class="pd-dock-send" bindtap="onSendComment">{{t.wall.send}}</view>
+      <view wx:else class="pd-dock-acts">
+        <view class="pd-dock-item {{post.liked ? 'pd-dock-on' : ''}}" bindtap="onToggleLike">
+          <text>{{post.liked ? '♥' : '♡'}}</text>
+          <text>{{post.likes}}</text>
         </view>
-        <view class="pd-act {{post.collected ? 'pd-act-on' : ''}}" bindtap="onToggleCollect">
-          {{post.collected ? '★' : '☆'}}
+        <view class="pd-dock-item {{post.collected ? 'pd-dock-on' : ''}}" bindtap="onToggleCollect">
+          <text>{{post.collected ? '★' : '☆'}}</text>
         </view>
-      </block>
+        <view class="pd-dock-item">
+          <text>💬</text>
+          <text>{{post.comments.length}}</text>
+        </view>
+      </view>
     </view>
   </block>
 </view>

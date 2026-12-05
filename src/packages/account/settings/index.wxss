@@ -1,0 +1,85 @@
+/* Exact RedNote Settings page geometry */
+.set-shell {
+  padding: 10px 12px calc(24px + env(safe-area-inset-bottom));
+}
+
+.set-card {
+  background: var(--surface);
+  border-radius: 12px;
+  overflow: hidden;
+  margin-bottom: 10px;
+}
+
+.set-row {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 50px;
+  padding: 0 14px;
+  box-sizing: border-box;
+}
+
+.set-row + .set-row::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 46px;
+  right: 14px;
+  height: 0.5px;
+  background: var(--separator);
+}
+
+.set-icon {
+  width: 20px;
+  height: 20px;
+  flex: none;
+  opacity: 0.85;
+}
+
+.set-label {
+  flex: 1;
+  font-size: 14.5px;
+  font-weight: 460;
+  color: var(--label);
+}
+
+.set-val {
+  font-size: 13px;
+  color: var(--label-3);
+  margin-right: 2px;
+}
+
+.set-center-row {
+  position: relative;
+  height: 48px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 14.5px;
+  font-weight: 500;
+  color: var(--label);
+}
+
+.set-center-row + .set-center-row::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 14px;
+  right: 14px;
+  height: 0.5px;
+  background: var(--separator);
+}
+
+.set-legal-footer {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px 12px;
+  padding: 16px 12px 8px;
+}
+
+.set-legal-link {
+  font-size: 11.5px;
+  color: var(--accent);
+}

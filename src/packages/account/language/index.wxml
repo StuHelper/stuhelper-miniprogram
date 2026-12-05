@@ -1,0 +1,19 @@
+<view class="page-shell no-tabbar {{rtl ? 'rtl' : ''}}">
+  <view class="lang-sec">应用界面语言（全站 8 种语言，支持阿拉伯语 RTL）</view>
+  <view class="lang-card">
+    <view
+      wx:for="{{locales}}"
+      wx:key="code"
+      class="lang-row"
+      hover-class="group-row-hover"
+      data-code="{{item.code}}"
+      bindtap="onSelectLocale"
+    >
+      <text class="lang-name">{{item.label}}</text>
+      <text wx:if="{{locale === item.code}}" class="lang-check">✓</text>
+    </view>
+  </view>
+  <view class="lang-hint">
+    切换后立即同步底部导航栏、页面标题和阿拉伯语从右向左（RTL）排版。
+  </view>
+</view>
