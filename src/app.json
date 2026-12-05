@@ -56,18 +56,20 @@
       ]
     }
   ],
+  "darkmode": true,
+  "themeLocation": "theme.json",
   "window": {
-    "navigationBarTextStyle": "black",
+    "navigationBarTextStyle": "@navTxtStyle",
     "navigationBarTitleText": "StuHelper",
-    "navigationBarBackgroundColor": "#ffffff",
-    "backgroundColor": "#f5f5f7",
-    "backgroundTextStyle": "dark"
+    "navigationBarBackgroundColor": "@navBgColor",
+    "backgroundColor": "@bgColor",
+    "backgroundTextStyle": "@bgTxtStyle"
   },
   "tabBar": {
     "custom": true,
-    "color": "#86868b",
-    "selectedColor": "#1d1d1f",
-    "backgroundColor": "#ffffff",
+    "color": "@tabColor",
+    "selectedColor": "@tabSelectedColor",
+    "backgroundColor": "@tabBgColor",
     "list": [
       {
         "pagePath": "pages/home/index",

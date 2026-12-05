@@ -63,6 +63,7 @@
 }
 
 .msg-list {
+  flex: 1;
   background: var(--surface);
 }
 

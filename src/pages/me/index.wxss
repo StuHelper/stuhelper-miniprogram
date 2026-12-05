@@ -5,12 +5,20 @@
 }
 
 .me-main-wrap {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
   transition: transform 0.26s cubic-bezier(0.22, 1, 0.36, 1);
   will-change: transform;
 }
 
 .me-main-wrap.me-shifted {
   transform: translateX(78%);
+}
+
+.me-main-wrap.me-shifted .me-top-bar {
+  opacity: 0;
+  pointer-events: none;
 }
 
 .me-banner {
@@ -25,6 +33,7 @@
   align-items: center;
   justify-content: space-between;
   margin-bottom: 14px;
+  transition: opacity 0.18s ease;
 }
 
 .me-top-btn {
@@ -147,10 +156,10 @@
 /* Rounded Sheet overlapping banner slightly */
 .me-sheet {
   position: relative;
+  flex: 1;
   margin-top: -10px;
   border-radius: 16px 16px 0 0;
   background: var(--surface);
-  min-height: 360px;
 }
 
 .me-tabs {

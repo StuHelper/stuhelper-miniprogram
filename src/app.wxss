@@ -74,6 +74,14 @@ page {
     --accent: #5b82ff;
     --chip-on: #f2f2f7;
     --on-accent: #ffffff;
+    --success: #30d158;
+    --success-soft: rgba(48, 209, 88, 0.17);
+    --warning: #ffb340;
+    --warning-soft: rgba(255, 159, 10, 0.17);
+    --danger: #ff6961;
+    --danger-soft: rgba(255, 69, 58, 0.18);
+    --info: #8aa4ff;
+    --info-soft: rgba(110, 140, 255, 0.18);
     --shadow-card: 0 0 0 0.5px rgba(255, 255, 255, 0.05);
   }
 }
@@ -92,6 +100,8 @@ page {
 }
 
 .page-shell.feed-shell {
+  display: flex;
+  flex-direction: column;
   padding: 0 0 calc(50px + max(4px, env(safe-area-inset-bottom) - 16px));
 }
 
