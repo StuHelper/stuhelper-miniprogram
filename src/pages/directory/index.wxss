@@ -1,8 +1,21 @@
+.study-schedule-pill {
+  height: 24px;
+  padding: 0 9px;
+  border-radius: 999px;
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-size: 11.5px;
+  font-weight: 620;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+}
+
 .study-search-row {
   display: flex;
   align-items: center;
-  gap: 8px;
-  padding: 6px 12px;
+  padding: 5px 12px 6px;
   background: var(--surface);
 }
 
@@ -11,11 +24,16 @@
   display: flex;
   align-items: center;
   gap: 6px;
-  height: 32px;
+  height: 31px;
   padding: 0 11px;
   border-radius: 999px;
   background: var(--fill);
   box-sizing: border-box;
+}
+
+.study-search-icon {
+  font-size: 12px;
+  color: var(--label-3);
 }
 
 .study-search-input {
@@ -24,14 +42,327 @@
   color: var(--label);
 }
 
+.study-clear-btn {
+  padding: 0 4px;
+  font-size: 14px;
+  color: var(--label-3);
+}
+
+.study-filter-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  height: 34px;
+  padding: 0 12px;
+  background: var(--surface);
+  border-bottom: 0.5px solid var(--separator);
+}
+
+.study-filter-scroll {
+  flex: 1;
+  min-width: 0;
+  white-space: nowrap;
+}
+
+.study-filter-chip {
+  display: inline-flex;
+  align-items: center;
+  height: 24px;
+  padding: 0 9px;
+  margin-right: 6px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--label-3);
+  background: transparent;
+}
+
+.study-filter-chip-active {
+  background: var(--fill);
+  color: var(--label);
+  font-weight: 650;
+}
+
+.study-count-hint {
+  flex: none;
+  font-size: 11px;
+  color: var(--label-3);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Compact Course List */
 .study-list {
   flex: 1;
   background: var(--surface);
+}
+
+.course-row {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 12px;
+  min-height: 46px;
+  box-sizing: border-box;
+}
+
+.course-row::after {
+  content: "";
+  position: absolute;
+  left: 12px;
+  right: 12px;
+  bottom: 0;
+  height: 0.5px;
+  background: var(--separator);
+}
+
+.course-row:last-child::after {
+  display: none;
+}
+
+.course-rank {
+  width: 15px;
+  flex: none;
+  text-align: center;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--label-3);
+  font-variant-numeric: tabular-nums;
+}
+
+.course-rank-top {
+  color: var(--accent);
+}
+
+.course-body {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.course-head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.course-name {
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--label);
+  line-height: 1.3;
+  min-width: 0;
+}
+
+.course-cat {
+  flex: none;
+  padding: 1px 5px;
+  border-radius: 4px;
+  background: var(--fill);
+  color: var(--label-3);
+  font-size: 9.5px;
+  font-weight: 560;
+  line-height: 1.4;
+}
+
+.course-meta {
+  font-size: 11px;
+  color: var(--label-3);
+  line-height: 1.3;
+  font-variant-numeric: tabular-nums;
+}
+
+.course-score {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  min-width: 36px;
+}
+
+.course-pct {
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1.1;
+  color: var(--label-2);
+  font-variant-numeric: tabular-nums;
+}
+
+.course-pct-high {
+  color: var(--accent);
+}
+
+.course-pct-sub {
+  font-size: 9.5px;
+  color: var(--label-3);
+  margin-top: 1px;
+}
+
+/* 3-Column Teacher Avatar Grid */
+.teacher-grid-wrap {
+  flex: 1;
+  background: var(--bg);
+  padding: 10px 10px 16px;
+  box-sizing: border-box;
+}
+
+.teacher-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+
+.teacher-tile {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  padding: 13px 6px 10px;
+  border-radius: 12px;
+  background: var(--surface);
+  box-shadow: var(--shadow-card);
+  box-sizing: border-box;
+  min-width: 0;
+}
+
+.teacher-tile-hover {
+  opacity: 0.86;
+}
+
+.teacher-avatar {
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.12);
+}
+
+.teacher-avatar-char {
+  color: #ffffff;
+  font-size: 18px;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.teacher-name {
+  width: 100%;
+  margin-top: 8px;
+  font-size: 13.5px;
+  font-weight: 650;
+  color: var(--label);
+  line-height: 1.25;
+}
+
+.teacher-dept {
+  width: 100%;
+  margin-top: 2px;
+  font-size: 10.5px;
+  color: var(--label-3);
+  line-height: 1.3;
+}
+
+.teacher-stat-pill {
+  margin-top: 7px;
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: var(--fill);
+  font-size: 10px;
+  font-variant-numeric: tabular-nums;
+}
+
+.teacher-stat-pct {
+  font-weight: 650;
+  color: var(--label-2);
+}
+
+.teacher-stat-high {
+  color: var(--accent);
+}
+
+.teacher-stat-sep,
+.teacher-stat-cnt {
+  color: var(--label-3);
+}
+
+/* Compact Refined Resources List */
+.res-row {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 12px;
+  box-sizing: border-box;
+}
+
+.res-row::after {
+  content: "";
+  position: absolute;
+  left: 56px;
+  right: 12px;
+  bottom: 0;
+  height: 0.5px;
+  background: var(--separator);
+}
+
+.res-row:last-child::after {
+  display: none;
+}
+
+.res-thumb {
+  flex: none;
+  width: 34px;
+  height: 38px;
+  border-radius: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #ffffff;
+  font-size: 10px;
+  font-weight: 750;
+  letter-spacing: 0.2px;
+}
+
+.res-body {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.res-title {
+  font-size: 13px;
+  font-weight: 580;
+  color: var(--label);
+  line-height: 1.35;
+}
+
+.res-meta {
+  font-size: 11px;
+  color: var(--label-3);
+  font-variant-numeric: tabular-nums;
 }
 
 .study-tags {
   display: flex;
   gap: 4px;
   flex-wrap: wrap;
-  margin-top: 3px;
+  margin-top: 1px;
+}
+
+.res-tag {
+  padding: 1px 5px;
+  border-radius: 4px;
+  background: var(--fill);
+  color: var(--label-3);
+  font-size: 10px;
 }

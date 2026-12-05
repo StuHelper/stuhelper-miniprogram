@@ -1,6 +1,10 @@
-/* Exact RedNote Group Chat room polish (04_group_chat.jpg) */
+/* Exact RedNote Group Chat room + smooth bottom [+] / [emoji] expansion drawer */
 .chat-shell {
-  padding: 8px 12px calc(62px + max(4px, env(safe-area-inset-bottom) - 12px));
+  padding: 8px 12px calc(68px + max(4px, env(safe-area-inset-bottom) - 12px));
+}
+
+.chat-shell.tray-open {
+  padding-bottom: calc(286px + max(4px, env(safe-area-inset-bottom) - 12px));
 }
 
 .chat-notice {
@@ -110,45 +114,49 @@
   min-width: 210px;
 }
 
-/* Single-pill RedNote bottom chat composer */
-.chat-bar {
+/* RedNote Bottom Dock + Animated [+] & [Emoji] Panel (seamless bg matching chat canvas) */
+.chat-bottom-dock {
   position: fixed;
   left: 0;
   right: 0;
   bottom: 0;
-  padding: 7px 12px calc(7px + max(4px, env(safe-area-inset-bottom) - 12px));
-  background: var(--bg);
   z-index: 90;
+  background: var(--bg);
+  padding-bottom: max(4px, calc(env(safe-area-inset-bottom) - 12px));
+}
+
+.chat-input-wrap {
+  padding: 6px 12px 8px;
 }
 
 .chat-pill-box {
   display: flex;
   align-items: center;
-  gap: 6px;
-  height: 38px;
-  padding: 0 6px 0 12px;
+  gap: 10px;
+  height: 40px;
+  padding: 0 10px 0 11px;
   border-radius: 999px;
   background: var(--surface);
-  box-shadow: var(--shadow-card);
   box-sizing: border-box;
+}
+
+.chat-tool-icon {
+  width: 22px;
+  height: 22px;
+  flex: none;
+  opacity: 0.92;
+  transition: transform 0.22s ease;
+}
+
+.chat-plus-rotated {
+  transform: rotate(45deg);
 }
 
 .chat-input {
   flex: 1;
-  font-size: 13px;
+  min-width: 0;
+  font-size: 13.5px;
   color: var(--label);
-}
-
-.chat-plus-circle {
-  width: 26px;
-  height: 26px;
-  border-radius: 50%;
-  border: 1px solid var(--label-3);
-  color: var(--label-2);
-  font-size: 16px;
-  line-height: 24px;
-  text-align: center;
-  flex: none;
 }
 
 .chat-send-btn {
@@ -161,4 +169,88 @@
   font-size: 12px;
   font-weight: 600;
   line-height: 28px;
+}
+
+/* Expandable RedNote [+] 4-Column Action Tray */
+.chat-tray {
+  height: 0;
+  overflow: hidden;
+  transition: height 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+  background: var(--bg);
+}
+
+.chat-tray-plus {
+  height: 214px;
+}
+
+.chat-tray-emoji {
+  height: 156px;
+}
+
+.tray-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 14px 8px;
+  padding: 10px 18px 10px;
+}
+
+.tray-item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+}
+
+.tray-tile {
+  width: 54px;
+  height: 54px;
+  border-radius: 14px;
+  background: var(--surface);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.tray-svg {
+  width: 24px;
+  height: 24px;
+}
+
+.tray-label {
+  font-size: 11px;
+  color: var(--label-3);
+}
+
+.tray-dots {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 2px 0 6px;
+}
+
+.tray-dot {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--label-3);
+  opacity: 0.35;
+}
+
+.tray-dot-active {
+  background: var(--label);
+  opacity: 0.9;
+}
+
+.emoji-grid {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 10px 4px;
+  padding: 12px 14px;
+}
+
+.emoji-cell {
+  text-align: center;
+  font-size: 22px;
+  line-height: 34px;
 }

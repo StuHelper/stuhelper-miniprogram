@@ -6,6 +6,26 @@ import { getRuntime } from '../../services/runtime'
 
 type StudyTab = DirectoryKind | 'resource'
 
+interface CourseViewItem {
+  id: string
+  name: string
+  category: string
+  metaLine: string
+  recommendPercent: number
+  highScore: boolean
+}
+
+interface TeacherViewItem {
+  id: string
+  name: string
+  department: string
+  avatarChar: string
+  avatarStyle: string
+  recommendPercent: number
+  reviewCount: number
+  highScore: boolean
+}
+
 interface ResourceRow {
   id: string
   title: string
@@ -13,6 +33,59 @@ interface ResourceRow {
   extClass: string
   meta: string
   tags: string[]
+}
+
+const teacherGradients = [
+  'linear-gradient(135deg, #2d5bff 0%, #5b8cff 100%)',
+  'linear-gradient(135deg, #4f46e5 0%, #818cf8 100%)',
+  'linear-gradient(135deg, #0d9488 0%, #2dd4bf 100%)',
+  'linear-gradient(135deg, #ea580c 0%, #fb923c 100%)',
+  'linear-gradient(135deg, #db2777 0%, #f472b6 100%)',
+  'linear-gradient(135deg, #2563eb 0%, #38bdf8 100%)',
+]
+
+function hashIndex(text: string, mod: number): number {
+  let hash = 0
+  for (let i = 0; i < text.length; i += 1) {
+    hash = (hash * 31 + text.charCodeAt(i)) >>> 0
+  }
+  return hash % mod
+}
+
+function mapCourse(item: DirectoryItem, reviewsSuffix: string): CourseViewItem {
+  const raw = item as Record<string, unknown>
+  const credits = typeof raw.credits === 'number' ? `${raw.credits}学分` : ''
+  const category = typeof raw.category === 'string' ? raw.category : ''
+  const parts = [
+    item.code || '',
+    credits,
+    item.department_name || '',
+    `${item.review_count || 0}${reviewsSuffix}`,
+  ].filter(Boolean)
+  const pct = typeof item.recommend_percent === 'number' ? item.recommend_percent : 0
+  return {
+    id: item.id,
+    name: item.name,
+    category,
+    metaLine: parts.join(' · '),
+    recommendPercent: pct,
+    highScore: pct >= 90,
+  }
+}
+
+function mapTeacher(item: DirectoryItem): TeacherViewItem {
+  const trimmed = (item.name || '').trim()
+  const pct = typeof item.recommend_percent === 'number' ? item.recommend_percent : 0
+  return {
+    id: item.id,
+    name: trimmed || item.id,
+    department: item.department_name || '校内教师',
+    avatarChar: trimmed.slice(0, 1).toUpperCase() || '师',
+    avatarStyle: teacherGradients[hashIndex(item.id || trimmed, teacherGradients.length)] ?? 'linear-gradient(135deg, #2d5bff 0%, #5b8cff 100%)',
+    recommendPercent: pct,
+    reviewCount: item.review_count || 0,
+    highScore: pct >= 90,
+  }
 }
 
 function extClassOf(ext: string): string {
@@ -53,7 +126,8 @@ Page({
     sorts: [] as Array<{ id: DirectorySort; label: string }>,
     categories: [] as Array<{ id: string; label: string }>,
     selectedCategory: '',
-    items: [] as DirectoryItem[],
+    courses: [] as CourseViewItem[],
+    teachers: [] as TeacherViewItem[],
     resources: [] as ResourceRow[],
     loading: false,
     error: '',
@@ -141,14 +215,23 @@ Page({
           patch.categories = cats.map((c) => ({ id: c.id, label: localCategoryName(c.names, this.data.locale) }))
         }
         this.setData(patch)
-      } else {
+      } else if (this.data.tab === 'teacher') {
         const res = await rt.academic.directory({
-          kind: this.data.tab,
+          kind: 'teacher',
           q: this.data.query.trim() || undefined,
           sort: this.data.sort,
           limit: 30,
         })
-        this.setData({ items: res.items })
+        this.setData({ teachers: res.items.map((item) => mapTeacher(item)) })
+      } else {
+        const res = await rt.academic.directory({
+          kind: 'course',
+          q: this.data.query.trim() || undefined,
+          sort: this.data.sort,
+          limit: 30,
+        })
+        const suffix = this.data.t.directory.reviewsCount
+        this.setData({ courses: res.items.map((item) => mapCourse(item, suffix)) })
       }
     } catch {
       this.setData({ error: this.data.t.app.unavailable })

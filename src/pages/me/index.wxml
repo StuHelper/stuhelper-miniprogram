@@ -1,5 +1,5 @@
 <view class="page-shell feed-shell me-root {{rtl ? 'rtl' : ''}}">
-  <view class="me-main-wrap {{showSidebar ? 'me-shifted' : ''}}">
+  <view class="me-main-wrap">
   <!-- Atmospheric Profile Header (RedNote 5 & 6: ☰ left, 编辑资料 right, NO 设置 on top-right) -->
   <view class="me-banner" style="padding-top: {{navTop}}px;">
     <view class="me-top-bar" style="height: {{navHeight}}px; padding-right: {{navRightPad}}px;">
@@ -66,7 +66,7 @@
     <view class="me-tab-content">
       <!-- 笔记 -->
       <block wx:if="{{subTab === 'notes'}}">
-        <view wx:if="{{myPosts.length > 0}}" class="me-grid-2" style="margin-bottom: 10px;">
+        <view wx:if="{{myPosts.length > 0}}" class="me-grid-2">
           <view class="me-grid-col">
             <view
               wx:for="{{myPosts}}"
@@ -107,17 +107,20 @@
           </view>
         </view>
 
-        <view class="me-prompt-card">
-          <view class="me-prompt-top">
-            <view>
-              <view class="section-title">分享选课避雷或校园攻略</view>
-              <view class="caption" style="margin-top: 2px;">发布你的校园墙笔记，帮同学少走弯路</view>
+        <view wx:else class="me-empty-prompt">
+          <view class="me-empty-heading">发布你的第一篇笔记</view>
+          <view class="me-prompt-card">
+            <view class="me-prompt-top">
+              <view>
+                <view class="section-title">分享选课避雷或校园攻略</view>
+                <view class="caption" style="margin-top: 2px;">发布你的校园墙笔记，帮同学少走弯路</view>
+              </view>
+              <view class="icon-tile tile-blue">笔</view>
             </view>
-            <view class="icon-tile tile-blue">笔</view>
-          </view>
-          <view class="me-prompt-actions">
-            <view class="btn-fill" bindtap="onOpenCourses">逛课程库</view>
-            <view class="btn-primary" bindtap="onCompose">去发布</view>
+            <view class="me-prompt-actions">
+              <view class="btn-fill" bindtap="onOpenCourses">逛课程库</view>
+              <view class="btn-primary" bindtap="onCompose">去发布</view>
+            </view>
           </view>
         </view>
       </block>

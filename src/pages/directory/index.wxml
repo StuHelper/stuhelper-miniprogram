@@ -2,9 +2,7 @@
   <!-- Top Bar aligned flush with WeChat capsule -->
   <view class="xhs-nav" style="padding-top: {{navTop}}px;">
     <view class="xhs-nav-row" style="height: {{navHeight}}px; padding-right: {{navRightPad}}px;">
-      <view class="xhs-icon-btn" bindtap="onOpenSchedule">
-        <text style="font-size: 12px; font-weight: 600; color: var(--accent);">课表</text>
-      </view>
+      <view class="study-schedule-pill" bindtap="onOpenSchedule">课表</view>
       <view class="xhs-nav-tabs">
         <view
           class="xhs-nav-tab {{tab === 'course' ? 'xhs-nav-tab-active' : ''}}"
@@ -28,44 +26,49 @@
 
   <view class="study-search-row">
     <view class="study-search-pill">
-      <text class="caption">⌕</text>
+      <text class="study-search-icon">⌕</text>
       <input
         class="study-search-input"
         value="{{query}}"
-        placeholder="{{tab === 'resource' ? '搜索课件、历年真题、笔记或标签' : t.directory.searchPlaceholder}}"
+        placeholder="{{tab === 'resource' ? '搜索课件、历年真题、笔记或标签' : tab === 'teacher' ? '搜索教师姓名或所属学院' : t.directory.searchPlaceholder}}"
         confirm-type="search"
         bindinput="onQueryInput"
         bindconfirm="onSearchConfirm"
       />
-      <text wx:if="{{query}}" class="caption" bindtap="onClearQuery">×</text>
+      <text wx:if="{{query}}" class="study-clear-btn" bindtap="onClearQuery">×</text>
     </view>
   </view>
 
-  <scroll-view wx:if="{{tab !== 'resource'}}" class="xhs-subtabs" scroll-x show-scrollbar="{{false}}">
-    <view
-      wx:for="{{sorts}}"
-      wx:key="id"
-      class="xhs-subtab {{sort === item.id ? 'xhs-subtab-active' : ''}}"
-      data-sort="{{item.id}}"
-      bindtap="onSelectSort"
-    >{{item.label}}</view>
-  </scroll-view>
-  <scroll-view wx:else class="xhs-subtabs" scroll-x show-scrollbar="{{false}}">
-    <view
-      class="xhs-subtab {{selectedCategory === '' ? 'xhs-subtab-active' : ''}}"
-      data-cat=""
-      bindtap="onSelectCategory"
-    >{{t.resources.allCategories}}</view>
-    <view
-      wx:for="{{categories}}"
-      wx:key="id"
-      class="xhs-subtab {{selectedCategory === item.id ? 'xhs-subtab-active' : ''}}"
-      data-cat="{{item.id}}"
-      bindtap="onSelectCategory"
-    >{{item.label}}</view>
-  </scroll-view>
+  <view class="study-filter-bar">
+    <scroll-view wx:if="{{tab !== 'resource'}}" class="study-filter-scroll" scroll-x show-scrollbar="{{false}}">
+      <view
+        wx:for="{{sorts}}"
+        wx:key="id"
+        class="study-filter-chip {{sort === item.id ? 'study-filter-chip-active' : ''}}"
+        data-sort="{{item.id}}"
+        bindtap="onSelectSort"
+      >{{item.label}}</view>
+    </scroll-view>
+    <scroll-view wx:else class="study-filter-scroll" scroll-x show-scrollbar="{{false}}">
+      <view
+        class="study-filter-chip {{selectedCategory === '' ? 'study-filter-chip-active' : ''}}"
+        data-cat=""
+        bindtap="onSelectCategory"
+      >{{t.resources.allCategories}}</view>
+      <view
+        wx:for="{{categories}}"
+        wx:key="id"
+        class="study-filter-chip {{selectedCategory === item.id ? 'study-filter-chip-active' : ''}}"
+        data-cat="{{item.id}}"
+        bindtap="onSelectCategory"
+      >{{item.label}}</view>
+    </scroll-view>
+    <text class="study-count-hint">
+      {{tab === 'course' ? courses.length + ' 门' : tab === 'teacher' ? teachers.length + ' 位' : resources.length + ' 份'}}
+    </text>
+  </view>
 
-  <view wx:if="{{loading && items.length === 0 && resources.length === 0}}" class="empty-state">{{t.app.loading}}</view>
+  <view wx:if="{{loading && courses.length === 0 && teachers.length === 0 && resources.length === 0}}" class="empty-state">{{t.app.loading}}</view>
   <view wx:elif="{{error}}" class="empty-state">
     <view class="muted">{{error}}</view>
     <view style="margin-top: 8px;">
@@ -73,46 +76,81 @@
     </view>
   </view>
 
-  <block wx:elif="{{tab !== 'resource'}}">
-    <view wx:if="{{items.length === 0}}" class="empty-state">{{t.app.empty}}</view>
+  <!-- Tab 1: Compact Course List -->
+  <block wx:elif="{{tab === 'course'}}">
+    <view wx:if="{{courses.length === 0}}" class="empty-state">{{t.app.empty}}</view>
     <view wx:else class="study-list">
       <view
-        wx:for="{{items}}"
+        wx:for="{{courses}}"
         wx:key="id"
-        class="group-row"
+        class="course-row"
         hover-class="group-row-hover"
         data-id="{{item.id}}"
         bindtap="onOpenItem"
       >
-        <view class="group-body">
-          <text class="group-title truncate">{{item.name}}</text>
-          <text class="group-sub truncate">
-            {{item.code ? item.code + ' · ' : ''}}{{item.department_name || ''}} · {{item.review_count || 0}}{{t.directory.reviewsCount}}
-          </text>
+        <text wx:if="{{sort === 'hot'}}" class="course-rank {{index < 3 ? 'course-rank-top' : ''}}">{{index + 1}}</text>
+        <view class="course-body">
+          <view class="course-head">
+            <text class="course-name truncate">{{item.name}}</text>
+            <text wx:if="{{item.category}}" class="course-cat">{{item.category}}</text>
+          </view>
+          <text class="course-meta truncate">{{item.metaLine}}</text>
         </view>
-        <view wx:if="{{item.recommend_percent}}" class="tag-success">{{item.recommend_percent}}%</view>
+        <view wx:if="{{item.recommendPercent}}" class="course-score">
+          <text class="course-pct {{item.highScore ? 'course-pct-high' : ''}}">{{item.recommendPercent}}%</text>
+          <text class="course-pct-sub">推荐</text>
+        </view>
         <text class="chevron">›</text>
       </view>
     </view>
   </block>
 
+  <!-- Tab 2: 3-Column Portrait Avatar Teacher Grid -->
+  <block wx:elif="{{tab === 'teacher'}}">
+    <view wx:if="{{teachers.length === 0}}" class="empty-state">{{t.app.empty}}</view>
+    <view wx:else class="teacher-grid-wrap">
+      <view class="teacher-grid">
+        <view
+          wx:for="{{teachers}}"
+          wx:key="id"
+          class="teacher-tile"
+          hover-class="teacher-tile-hover"
+          data-id="{{item.id}}"
+          bindtap="onOpenItem"
+        >
+          <view class="teacher-avatar" style="background: {{item.avatarStyle}};">
+            <text class="teacher-avatar-char">{{item.avatarChar}}</text>
+          </view>
+          <text class="teacher-name truncate">{{item.name}}</text>
+          <text class="teacher-dept truncate">{{item.department}}</text>
+          <view class="teacher-stat-pill">
+            <text class="teacher-stat-pct {{item.highScore ? 'teacher-stat-high' : ''}}">{{item.recommendPercent}}%</text>
+            <text class="teacher-stat-sep">·</text>
+            <text class="teacher-stat-cnt">{{item.reviewCount}}评</text>
+          </view>
+        </view>
+      </view>
+    </view>
+  </block>
+
+  <!-- Tab 3: Compact Refined Resources List -->
   <block wx:else>
     <view wx:if="{{resources.length === 0}}" class="empty-state">{{t.resources.empty}}</view>
     <view wx:else class="study-list">
       <view
         wx:for="{{resources}}"
         wx:key="id"
-        class="group-row"
+        class="res-row"
         hover-class="group-row-hover"
         data-id="{{item.id}}"
         bindtap="onOpenResource"
       >
-        <view class="file-thumb {{item.extClass}}">{{item.ext}}</view>
-        <view class="group-body">
-          <text class="group-title clamp-2">{{item.title}}</text>
-          <text class="group-sub truncate">{{item.meta}}</text>
+        <view class="res-thumb {{item.extClass}}">{{item.ext}}</view>
+        <view class="res-body">
+          <text class="res-title clamp-2">{{item.title}}</text>
+          <text class="res-meta truncate">{{item.meta}}</text>
           <view wx:if="{{item.tags.length > 0}}" class="study-tags">
-            <text wx:for="{{item.tags}}" wx:for-item="tg" wx:key="*this" class="tag">{{tg}}</text>
+            <text wx:for="{{item.tags}}" wx:for-item="tg" wx:key="*this" class="res-tag">{{tg}}</text>
           </view>
         </view>
         <text class="chevron">›</text>

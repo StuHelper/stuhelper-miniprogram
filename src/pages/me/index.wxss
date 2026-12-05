@@ -1,4 +1,4 @@
-/* Exact RedNote Screenshots 5 & 6: Push-drawer physics + Atmospheric Banner */
+/* Exact RedNote Screenshots 5 & 6: Overlay drawer (page stays put) + Atmospheric Banner */
 .me-root {
   position: relative;
   overflow-x: hidden;
@@ -8,17 +8,6 @@
   display: flex;
   flex-direction: column;
   flex: 1;
-  transition: transform 0.26s cubic-bezier(0.22, 1, 0.36, 1);
-  will-change: transform;
-}
-
-.me-main-wrap.me-shifted {
-  transform: translateX(78%);
-}
-
-.me-main-wrap.me-shifted .me-top-bar {
-  opacity: 0;
-  pointer-events: none;
 }
 
 .me-banner {
@@ -202,10 +191,21 @@
   padding: 10px 8px 16px;
 }
 
-/* RedNote-style Post Prompt Card */
+/* RedNote-style Empty State Post Prompt Card (shown only when myPosts.length === 0) */
+.me-empty-prompt {
+  padding-top: 8px;
+}
+
+.me-empty-heading {
+  text-align: center;
+  font-size: 12px;
+  color: var(--label-3);
+  margin-bottom: 10px;
+}
+
 .me-prompt-card {
-  margin: 6px 6px 0;
-  padding: 14px;
+  margin: 0 6px;
+  padding: 16px 14px;
   border-radius: 14px;
   background: var(--bg);
 }
@@ -260,19 +260,19 @@
   padding: 7px 8px;
 }
 
-/* Exact RedNote Left Sidebar Drawer: smooth slide-in + push animation, zero tabbar overlap, zero touch blocking when closed */
+/* Exact RedNote Left Sidebar Drawer: direct overlay slide-in over stationary page */
 .drawer-mask {
   position: fixed;
   top: 0;
   left: 0;
   width: 0;
   height: 0;
-  background: rgba(0, 0, 0, 0.48);
+  background: rgba(0, 0, 0, 0.56);
   z-index: 1000;
   opacity: 0;
   visibility: hidden;
   pointer-events: none;
-  transition: opacity 0.24s ease;
+  transition: opacity 0.22s ease;
 }
 
 .drawer-mask.open {
@@ -288,8 +288,8 @@
   top: 0;
   left: 0;
   bottom: 0;
-  width: 78%;
-  max-width: 312px;
+  width: 80%;
+  max-width: 316px;
   background: var(--bg);
   z-index: 1001;
   display: flex;
@@ -299,7 +299,7 @@
   visibility: hidden;
   pointer-events: none;
   transform: translateX(-100%);
-  transition: transform 0.26s cubic-bezier(0.22, 1, 0.36, 1), visibility 0.26s ease;
+  transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1), visibility 0.24s ease;
   will-change: transform;
 }
 
