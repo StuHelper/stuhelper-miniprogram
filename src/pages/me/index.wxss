@@ -251,19 +251,26 @@
   padding: 7px 8px;
 }
 
-/* Exact RedNote Left Sidebar Drawer: smooth slide-in + push animation, zero tabbar overlap */
+/* Exact RedNote Left Sidebar Drawer: smooth slide-in + push animation, zero tabbar overlap, zero touch blocking when closed */
 .drawer-mask {
   position: fixed;
-  inset: 0;
+  top: 0;
+  left: 0;
+  width: 0;
+  height: 0;
   background: rgba(0, 0, 0, 0.48);
   z-index: 1000;
   opacity: 0;
+  visibility: hidden;
   pointer-events: none;
   transition: opacity 0.24s ease;
 }
 
 .drawer-mask.open {
+  width: 100vw;
+  height: 100vh;
   opacity: 1;
+  visibility: visible;
   pointer-events: auto;
 }
 
@@ -280,12 +287,16 @@
   flex-direction: column;
   padding: 0 12px calc(18px + env(safe-area-inset-bottom));
   box-sizing: border-box;
+  visibility: hidden;
+  pointer-events: none;
   transform: translateX(-100%);
-  transition: transform 0.26s cubic-bezier(0.22, 1, 0.36, 1);
+  transition: transform 0.26s cubic-bezier(0.22, 1, 0.36, 1), visibility 0.26s ease;
   will-change: transform;
 }
 
 .xhs-sidebar.open {
+  visibility: visible;
+  pointer-events: auto;
   transform: translateX(0);
 }
 

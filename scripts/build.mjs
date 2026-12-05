@@ -60,7 +60,7 @@ async function bundleSdkVendors() {
     format: 'cjs',
     platform: 'neutral',
     mainFields: ['module', 'main'],
-    target: 'es2020',
+    target: 'es2017',
     minify: true,
     sourcemap: false,
     logLevel: 'warning',
@@ -99,7 +99,7 @@ async function compileSources() {
     bundle: true,
     format: 'cjs',
     platform: 'neutral',
-    target: 'es2020',
+    target: 'es2017',
     sourcemap: false,
     define: {
       __STUHELPER_API_BASE__: JSON.stringify(process.env.STUHELPER_API_BASE || 'https://stuhelper.example.edu.cn'),
