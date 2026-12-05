@@ -1,9 +1,10 @@
-<view class="page-shell feed-shell {{rtl ? 'rtl' : ''}}">
-  <!-- Atmospheric Profile Header (RedNote 5 & 6) -->
+<view class="page-shell feed-shell me-root {{rtl ? 'rtl' : ''}}">
+  <view class="me-main-wrap {{showSidebar ? 'me-shifted' : ''}}">
+  <!-- Atmospheric Profile Header (RedNote 5 & 6: ☰ left, 编辑资料 right, NO 设置 on top-right) -->
   <view class="me-banner" style="padding-top: {{navTop}}px;">
     <view class="me-top-bar" style="height: {{navHeight}}px; padding-right: {{navRightPad}}px;">
       <view class="me-top-btn" bindtap="onOpenSidebar">☰</view>
-      <view class="me-edit-pill" bindtap="onOpenSettingsPage">⚙ 设置</view>
+      <view class="me-edit-pill" bindtap="onOpenEditProfile">✎ 编辑资料</view>
     </view>
 
     <view class="me-identity" bindtap="onProfileTap">
@@ -186,11 +187,11 @@
       </block>
     </view>
   </view>
+  </view>
 
-  <!-- Exact RedNote Left Sidebar Drawer (xhs_sidebar.jpg) -->
-  <block wx:if="{{showSidebar}}">
-    <view class="drawer-mask" bindtap="onCloseSidebar" />
-    <view class="xhs-sidebar" style="padding-top: {{navTop + 10}}px;">
+  <!-- Always-mounted animated RedNote Left Sidebar Drawer (slides smoothly & hides TabBar) -->
+  <view class="drawer-mask {{showSidebar ? 'open' : ''}}" bindtap="onCloseSidebar" />
+  <view class="xhs-sidebar {{showSidebar ? 'open' : ''}}" style="padding-top: {{navTop + 10}}px;">
       <scroll-view class="sb-scroll" scroll-y>
         <view class="sb-card">
           <view class="sb-row" hover-class="group-row-hover" bindtap="onOpenVerification">
@@ -237,7 +238,7 @@
         </view>
       </scroll-view>
 
-      <!-- Pinned Bottom 3-Circle Bar (exact xhs_sidebar.jpg) -->
+      <!-- Pinned Bottom 3-Circle Bar (100% unobstructed because TabBar hides smoothly) -->
       <view class="sb-bottom-bar">
         <view class="sb-circle-item" bindtap="onOpenSchedule">
           <view class="sb-circle-btn">
@@ -258,6 +259,5 @@
           <text class="sb-circle-text">设置</text>
         </view>
       </view>
-    </view>
-  </block>
+  </view>
 </view>

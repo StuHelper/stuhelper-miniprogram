@@ -49,7 +49,10 @@
         "legal/index",
         "settings/index",
         "general/index",
-        "language/index"
+        "language/index",
+        "profile-edit/index",
+        "about/index",
+        "notify-settings/index"
       ]
     }
   ],

@@ -1,0 +1,37 @@
+/* Exact RedNote Notification Settings (02_notify_settings.jpg) */
+.ns-sec {
+  font-size: 12px;
+  color: var(--label-3);
+  padding: 6px 6px 6px;
+}
+
+.ns-card {
+  background: var(--surface);
+  border-radius: 12px;
+  overflow: hidden;
+  margin-bottom: 10px;
+}
+
+.ns-row {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 48px;
+  padding: 0 14px;
+}
+
+.ns-row + .ns-row::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 14px;
+  right: 14px;
+  height: 0.5px;
+  background: var(--separator);
+}
+
+.ns-label {
+  font-size: 14.5px;
+  color: var(--label);
+}

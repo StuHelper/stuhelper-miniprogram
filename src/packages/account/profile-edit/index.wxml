@@ -1,0 +1,52 @@
+<view class="page-shell no-tabbar {{rtl ? 'rtl' : ''}}">
+  <view class="pe-avatar-wrap">
+    <view class="pe-avatar-box" bindtap="onChangeAvatar">
+      <view class="pe-avatar">{{avatarLetter}}</view>
+      <view class="pe-cam-badge">📷</view>
+    </view>
+  </view>
+
+  <view class="pe-card">
+    <view class="pe-row" hover-class="group-row-hover" bindtap="onEditNickname">
+      <text class="pe-label">名字</text>
+      <text class="pe-value truncate">{{nickname}}</text>
+      <text class="chevron">›</text>
+    </view>
+    <view class="pe-row">
+      <text class="pe-label">StuHelper号</text>
+      <text class="pe-value truncate">{{userId}}</text>
+      <text class="chevron">›</text>
+    </view>
+    <view class="pe-row" hover-class="group-row-hover" bindtap="onOpenVerification">
+      <text class="pe-label">实名认证</text>
+      <text class="pe-value">{{verified ? '已认证 · 不展示实名信息' : '未认证'}}</text>
+      <text class="chevron">›</text>
+    </view>
+    <view class="pe-row">
+      <text class="pe-label">背景图</text>
+      <view class="pe-value"><view class="pe-bg-thumb" /></view>
+      <text class="chevron">›</text>
+    </view>
+  </view>
+
+  <view class="pe-card">
+    <view class="pe-row" hover-class="group-row-hover" bindtap="onEditBio">
+      <text class="pe-label">简介</text>
+      <text class="pe-value {{bio ? '' : 'pe-placeholder'}} truncate">{{bio || '介绍一下自己'}}</text>
+      <text class="chevron">›</text>
+    </view>
+  </view>
+
+  <view class="pe-card">
+    <view class="pe-row" hover-class="group-row-hover" bindtap="onOpenVerification">
+      <text class="pe-label">学校</text>
+      <text class="pe-value">已关联高校学籍</text>
+      <text class="chevron">›</text>
+    </view>
+    <view class="pe-row" hover-class="group-row-hover" bindtap="onOpenVerification">
+      <text class="pe-label">学生资格</text>
+      <text class="pe-value">{{verified ? '在读本科 / 有效' : '前往认证'}}</text>
+      <text class="chevron">›</text>
+    </view>
+  </view>
+</view>

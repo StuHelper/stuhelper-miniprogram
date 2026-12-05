@@ -34,6 +34,7 @@ const iconSet = {
 Component({
   data: {
     selected: 0,
+    hidden: false,
     msgBadge: 0,
     icons: iconSet,
     labels: {
@@ -51,6 +52,12 @@ Component({
   },
 
   methods: {
+    setHidden(hidden: boolean) {
+      if (this.data.hidden !== hidden) {
+        this.setData({ hidden })
+      }
+    },
+
     syncLocale(selected?: number) {
       const { t } = pageLocaleData()
       const tabs = t.tabs as Record<string, string>

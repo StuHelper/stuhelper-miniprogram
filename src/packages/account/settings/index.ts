@@ -57,7 +57,7 @@ Page({
   },
 
   onOpenNotifications() {
-    wx.navigateTo({ url: '/packages/account/notifications/index' })
+    wx.navigateTo({ url: '/packages/account/notify-settings/index' })
   },
 
   onOpenLanguage() {
@@ -75,11 +75,7 @@ Page({
   },
 
   onAbout() {
-    wx.showModal({
-      title: '关于 StuHelper',
-      content: 'StuHelper 微信小程序 v0.1.0\n开源协议：AGPL-3.0-only\n共享 SDK：@stuhelper/sdk',
-      showCancel: false,
-    })
+    wx.navigateTo({ url: '/packages/account/about/index' })
   },
 
   onSwitchAccount() {

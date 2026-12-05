@@ -47,10 +47,19 @@ Page({
 
   onShow() {
     const loc = pageLocaleData()
-    this.setData({ ...loc, localeLabel: localeLabels[loc.locale], ...getNavMetrics() })
-    const tabBar = this.getTabBar?.() as { syncLocale?: (selected: number) => void } | undefined
+    this.setData({ ...loc, localeLabel: localeLabels[loc.locale], ...getNavMetrics(), showSidebar: false })
+    const tabBar = this.getTabBar?.() as { syncLocale?: (selected: number) => void; setHidden?: (h: boolean) => void } | undefined
+    tabBar?.setHidden?.(false)
     tabBar?.syncLocale?.(3)
     void this.refresh()
+  },
+
+  onHide() {
+    if (this.data.showSidebar) {
+      this.setData({ showSidebar: false })
+      const tabBar = this.getTabBar?.() as { setHidden?: (h: boolean) => void } | undefined
+      tabBar?.setHidden?.(false)
+    }
   },
 
   async refresh() {
@@ -98,26 +107,37 @@ Page({
     if (tab) this.setData({ subTab: tab })
   },
 
+  setSidebar(open: boolean) {
+    this.setData({ showSidebar: open })
+    const tabBar = this.getTabBar?.() as { setHidden?: (h: boolean) => void } | undefined
+    tabBar?.setHidden?.(open)
+  },
+
   onOpenSidebar() {
-    this.setData({ showSidebar: true })
+    this.setSidebar(true)
   },
 
   onCloseSidebar() {
-    this.setData({ showSidebar: false })
+    this.setSidebar(false)
+  },
+
+  onOpenEditProfile() {
+    this.setSidebar(false)
+    wx.navigateTo({ url: '/packages/account/profile-edit/index' })
   },
 
   onOpenSettingsPage() {
-    this.setData({ showSidebar: false })
+    this.setSidebar(false)
     wx.navigateTo({ url: '/packages/account/settings/index' })
   },
 
   onOpenGeneralPage() {
-    this.setData({ showSidebar: false })
+    this.setSidebar(false)
     wx.navigateTo({ url: '/packages/account/general/index' })
   },
 
   onOpenLanguagePage() {
-    this.setData({ showSidebar: false })
+    this.setSidebar(false)
     wx.navigateTo({ url: '/packages/account/language/index' })
   },
 
@@ -126,7 +146,7 @@ Page({
       wx.navigateTo({ url: '/pages/auth/login/index' })
       return
     }
-    wx.navigateTo({ url: '/packages/account/settings/index' })
+    wx.navigateTo({ url: '/packages/account/profile-edit/index' })
   },
 
   onOpenSchedule() {

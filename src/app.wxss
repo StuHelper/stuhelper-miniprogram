@@ -78,11 +78,11 @@ page {
   }
 }
 
-/* Base Page Container — exact bottom reserve for 48px docked tabbar + safe area */
+/* Base Page Container — tight bottom reserve matching slim 44px dock + reduced iPhone safe area */
 .page-shell {
   position: relative;
   min-height: 100vh;
-  padding: 8px 12px calc(56px + env(safe-area-inset-bottom));
+  padding: 8px 12px calc(52px + max(4px, env(safe-area-inset-bottom) - 16px));
   box-sizing: border-box;
   background-color: var(--bg);
 }
@@ -92,7 +92,7 @@ page {
 }
 
 .page-shell.feed-shell {
-  padding: 0 0 calc(54px + env(safe-area-inset-bottom));
+  padding: 0 0 calc(50px + max(4px, env(safe-area-inset-bottom) - 16px));
 }
 
 .page-shell.no-tabbar {

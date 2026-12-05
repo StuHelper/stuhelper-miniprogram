@@ -1,0 +1,92 @@
+/* Exact RedNote Edit Profile (03_edit_profile.jpg) */
+.pe-avatar-wrap {
+  display: flex;
+  justify-content: center;
+  padding: 20px 0 18px;
+}
+
+.pe-avatar-box {
+  position: relative;
+  width: 76px;
+  height: 76px;
+}
+
+.pe-avatar {
+  width: 76px;
+  height: 76px;
+  border-radius: 50%;
+  background: linear-gradient(145deg, #5e9cff, var(--c-blue));
+  color: #ffffff;
+  font-size: 28px;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.pe-cam-badge {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: var(--label);
+  color: var(--surface);
+  font-size: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 2px solid var(--bg);
+}
+
+.pe-card {
+  background: var(--surface);
+  border-radius: 12px;
+  overflow: hidden;
+  margin-bottom: 10px;
+}
+
+.pe-row {
+  position: relative;
+  display: flex;
+  align-items: center;
+  min-height: 48px;
+  padding: 0 14px;
+  gap: 12px;
+}
+
+.pe-row + .pe-row::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 14px;
+  right: 14px;
+  height: 0.5px;
+  background: var(--separator);
+}
+
+.pe-label {
+  width: 76px;
+  flex: none;
+  font-size: 14px;
+  color: var(--label-3);
+}
+
+.pe-value {
+  flex: 1;
+  min-width: 0;
+  font-size: 14px;
+  color: var(--label);
+}
+
+.pe-placeholder {
+  color: var(--label-3);
+}
+
+.pe-bg-thumb {
+  width: 44px;
+  height: 30px;
+  border-radius: 6px;
+  background: linear-gradient(155deg, #1b2448, #243678);
+}

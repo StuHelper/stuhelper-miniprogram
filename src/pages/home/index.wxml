@@ -246,10 +246,9 @@
     </view>
   </view>
 
-  <!-- Quick Left Drawer -->
-  <block wx:if="{{showDrawer}}">
-    <view class="drawer-mask" bindtap="onToggleDrawer" />
-    <view class="drawer-panel">
+  <!-- Always-mounted animated Quick Left Drawer -->
+  <view class="drawer-mask {{showDrawer ? 'open' : ''}}" bindtap="onToggleDrawer" />
+  <view class="drawer-panel {{showDrawer ? 'open' : ''}}" style="padding-top: {{navTop + 10}}px;">
       <view class="drawer-brand">
         <image class="drawer-logo" src="/assets/brand.png" mode="aspectFit" />
         <view class="group-body">
@@ -275,6 +274,5 @@
           <text class="group-title">{{t.account.verification}}</text>
         </view>
       </view>
-    </view>
-  </block>
+  </view>
 </view>

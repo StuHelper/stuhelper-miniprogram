@@ -153,12 +153,20 @@
   font-weight: 560;
 }
 
-/* Quick Left Drawer (matches RedNote top-left menu) */
+/* Quick Left Drawer with smooth slide animation */
 .drawer-mask {
   position: fixed;
   inset: 0;
-  background: rgba(0, 0, 0, 0.42);
+  background: rgba(0, 0, 0, 0.45);
   z-index: 1000;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.24s ease;
+}
+
+.drawer-mask.open {
+  opacity: 1;
+  pointer-events: auto;
 }
 
 .drawer-panel {
@@ -166,14 +174,22 @@
   top: 0;
   left: 0;
   bottom: 0;
-  width: 248px;
-  background: var(--surface);
+  width: 76%;
+  max-width: 280px;
+  background: var(--bg);
   z-index: 1001;
-  padding: 58px 14px 24px;
+  padding: 58px 12px calc(20px + env(safe-area-inset-bottom));
   box-sizing: border-box;
   display: flex;
   flex-direction: column;
   gap: 10px;
+  transform: translateX(-100%);
+  transition: transform 0.26s cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: transform;
+}
+
+.drawer-panel.open {
+  transform: translateX(0);
 }
 
 .drawer-brand {

@@ -69,10 +69,19 @@ Page({
   },
 
   onShow() {
-    this.setData({ ...pageLocaleData(), ...getNavMetrics() })
-    const tabBar = this.getTabBar?.() as { syncLocale?: (selected: number) => void } | undefined
+    this.setData({ ...pageLocaleData(), ...getNavMetrics(), showDrawer: false })
+    const tabBar = this.getTabBar?.() as { syncLocale?: (selected: number) => void; setHidden?: (h: boolean) => void } | undefined
+    tabBar?.setHidden?.(false)
     tabBar?.syncLocale?.(0)
     void this.refresh()
+  },
+
+  onHide() {
+    if (this.data.showDrawer) {
+      this.setData({ showDrawer: false })
+      const tabBar = this.getTabBar?.() as { setHidden?: (h: boolean) => void } | undefined
+      tabBar?.setHidden?.(false)
+    }
   },
 
   refreshPosts() {
@@ -149,7 +158,10 @@ Page({
   },
 
   onToggleDrawer() {
-    this.setData({ showDrawer: !this.data.showDrawer })
+    const next = !this.data.showDrawer
+    this.setData({ showDrawer: next })
+    const tabBar = this.getTabBar?.() as { setHidden?: (h: boolean) => void } | undefined
+    tabBar?.setHidden?.(next)
   },
 
   onToggleLike(e: WechatMiniprogram.TouchEvent) {
