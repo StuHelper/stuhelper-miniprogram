@@ -1,24 +1,16 @@
 .profile-card {
   display: flex;
   align-items: center;
-  justify-content: space-between;
+  gap: 24rpx;
 }
 
-.nickname {
-  font-size: 34rpx;
+.profile-name {
+  font-size: 36rpx;
   font-weight: 700;
+  color: var(--label);
 }
 
-.menu-row {
-  padding: 22rpx 0;
-  border-bottom: 1rpx solid var(--separator);
-}
-
-.menu-row:last-child {
-  border-bottom: none;
-}
-
-.actions-col {
+.actions-stack {
   display: flex;
   flex-direction: column;
   gap: 16rpx;

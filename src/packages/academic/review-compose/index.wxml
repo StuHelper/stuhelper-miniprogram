@@ -1,4 +1,4 @@
-<view class="page-shell {{rtl ? 'rtl' : ''}}">
+<view class="page-shell no-tabbar {{rtl ? 'rtl' : ''}}">
   <view class="card">
     <view wx:if="{{faqRequired}}" class="badge-warning" style="margin-bottom: 20rpx;" bindtap="onReadFaq">
       {{t.academic.faqRequired}} · {{t.academic.readFaq}}

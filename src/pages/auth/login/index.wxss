@@ -1,7 +1,16 @@
 .auth-box {
-  margin-top: 48rpx;
+  margin-top: 64rpx;
+  text-align: center;
+  padding: 48rpx 36rpx 40rpx;
+}
+
+.auth-logo {
+  width: 112rpx;
+  height: 112rpx;
+  border-radius: 28rpx;
+  margin-bottom: 24rpx;
 }
 
 .auth-desc {
-  margin: 16rpx 0 32rpx;
+  margin: 16rpx 0 36rpx;
 }

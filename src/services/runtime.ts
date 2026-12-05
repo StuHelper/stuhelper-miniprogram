@@ -7,10 +7,20 @@ import { SessionApi, SessionMachine } from '@stuhelper/sdk/session'
 import { HttpClient, type Transport } from '@stuhelper/sdk/transport'
 import { createWechatTransport, type WechatRequestFn, type WechatTokenStore } from '@stuhelper/sdk/transport/wechat'
 import { VerificationClient } from '@stuhelper/sdk/verification'
-import { createWxStorage, PENDING_BIND_KEY, resolveApiBase, TOKEN_KEY, type KeyValueStore } from './storage'
+import { createDemoTransport } from './demo'
+import {
+  createWxStorage,
+  DEMO_MODE_KEY,
+  PENDING_BIND_KEY,
+  PLACEHOLDER_API_BASE,
+  resolveApiBase,
+  TOKEN_KEY,
+  type KeyValueStore,
+} from './storage'
 
 export interface Runtime {
   readonly baseUrl: string
+  readonly isDemo: boolean
   readonly storage: KeyValueStore
   readonly tokens: Required<WechatTokenStore>
   readonly http: HttpClient
@@ -25,6 +35,7 @@ export interface Runtime {
 
 export interface CreateRuntimeOptions {
   baseUrl?: string
+  demo?: boolean
   storage?: KeyValueStore
   request?: WechatRequestFn
   transport?: Transport
@@ -33,6 +44,12 @@ export interface CreateRuntimeOptions {
 export function createRuntime(options: CreateRuntimeOptions = {}): Runtime {
   const storage = options.storage ?? createWxStorage()
   const baseUrl = (options.baseUrl ?? resolveApiBase(storage)).replace(/\/+$/, '')
+  const savedDemo = storage.get(DEMO_MODE_KEY)
+  // Explicit transport/request (tests) always uses real transport; otherwise default to demo
+  // mode until a real API base URL is configured.
+  const isDemo = options.transport || options.request
+    ? false
+    : (options.demo ?? (savedDemo === '1' || (savedDemo !== '0' && baseUrl === PLACEHOLDER_API_BASE)))
 
   const tokens: Required<WechatTokenStore> = {
     getToken: () => storage.get(TOKEN_KEY),
@@ -52,11 +69,13 @@ export function createRuntime(options: CreateRuntimeOptions = {}): Runtime {
     fail: (err) => opts.fail({ errMsg: err.errMsg }),
   }))
 
-  const transport = options.transport ?? createWechatTransport({
-    baseUrl,
-    tokenStore: tokens,
-    request: requestFn,
-  })
+  const transport = options.transport ?? (isDemo
+    ? createDemoTransport()
+    : createWechatTransport({
+        baseUrl,
+        tokenStore: tokens,
+        request: requestFn,
+      }))
 
   const ref: { session?: SessionMachine } = {}
   const http = new HttpClient(transport, {
@@ -81,6 +100,7 @@ export function createRuntime(options: CreateRuntimeOptions = {}): Runtime {
 
   return {
     baseUrl,
+    isDemo,
     storage,
     tokens,
     http,

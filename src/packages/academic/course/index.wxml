@@ -1,4 +1,4 @@
-<view class="page-shell {{rtl ? 'rtl' : ''}}">
+<view class="page-shell no-tabbar {{rtl ? 'rtl' : ''}}">
   <view wx:if="{{loading && !course}}" class="empty-state">{{t.app.loading}}</view>
   <view wx:elif="{{error}}" class="card">
     <view class="muted">{{error}}</view>
@@ -9,28 +9,47 @@
 
   <block wx:elif="{{course}}">
     <view class="card">
-      <view class="card-title">{{course.name}}</view>
-      <view class="muted">
-        <text wx:if="{{course.code}}">{{course.code}} · </text>
-        <text>{{course.department_name || ''}}</text>
+      <view class="wrap" style="margin-bottom: 12rpx;">
+        <view wx:if="{{course.department_name}}" class="tag-info">{{course.department_name}}</view>
+        <view wx:if="{{course.code}}" class="tag">{{course.code}}</view>
       </view>
+      <view class="hero-title">{{course.name}}</view>
+
+      <view wx:if="{{recommendPercent !== null}}" class="stat-row">
+        <text class="stat-big">{{recommendPercent}}%</text>
+        <text class="muted">推荐 · {{reviewCount}} {{t.directory.reviewsCount}}</text>
+      </view>
+
+      <view wx:if="{{dimBars.length > 0}}" class="dim-list">
+        <view wx:for="{{dimBars}}" wx:key="key" class="dim-row">
+          <text class="dim-label">{{item.label}}</text>
+          <view class="progress-track">
+            <view class="progress-fill" style="width: {{item.pct}}%;" />
+          </view>
+          <text class="dim-val">{{item.val}}</text>
+        </view>
+      </view>
+
       <view class="actions-row">
         <button class="btn-primary" bindtap="onWriteReview">{{t.academic.writeReview}}</button>
-        <button class="btn-secondary" bindtap="onToggleFavorite">
+        <button class="btn-fill" bindtap="onToggleFavorite">
           {{favorite ? t.academic.favorited : t.academic.favorite}}
         </button>
       </view>
     </view>
 
-    <view class="card-title" style="margin: 8rpx 4rpx 16rpx;">{{t.academic.reviews}}</view>
+    <view class="section-head">
+      <text class="section-title">{{t.academic.reviews}}</text>
+      <text class="caption">{{reviews.length}} 条</text>
+    </view>
     <view wx:if="{{reviews.length === 0}}" class="card empty-state">{{t.app.empty}}</view>
     <view wx:for="{{reviews}}" wx:key="id" class="card">
       <view wx:if="{{item.title}}" class="card-title">{{item.title}}</view>
       <view class="review-body">{{item.body}}</view>
-      <view class="row" style="margin-top: 16rpx;">
-        <text class="caption">{{item.created_at || ''}}</text>
+      <view class="row" style="margin-top: 20rpx;">
+        <text class="caption">{{item.author_label || ''}} {{item.created_at || ''}}</text>
         <view class="chip" data-id="{{item.id}}" bindtap="onUpvote">
-          {{t.academic.upvote}} {{item.upvotes || 0}}
+          {{t.academic.upvote}} · {{item.upvotes || 0}}
         </view>
       </view>
     </view>

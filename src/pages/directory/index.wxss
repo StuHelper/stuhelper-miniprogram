@@ -1,25 +1,39 @@
-.toolbar {
-  margin-bottom: 20rpx;
-}
-
-.search-row {
-  margin: 16rpx 0;
-}
-
-.item-card {
+.dir-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
   margin-bottom: 18rpx;
 }
 
-.item-title {
-  font-size: 30rpx;
-  font-weight: 600;
+.search-wrap {
+  margin-bottom: 18rpx;
+}
+
+.search-input {
+  flex: 1;
+  font-size: 28rpx;
   color: var(--label);
 }
 
-.item-meta {
-  margin-top: 8rpx;
-  display: flex;
-  flex-wrap: wrap;
-  gap: 12rpx;
-  align-items: center;
+.sort-scroll {
+  white-space: nowrap;
+  margin: 0 -28rpx 22rpx;
+  padding: 2rpx 28rpx;
+  box-sizing: border-box;
+}
+
+.sort-scroll .chip {
+  margin-right: 12rpx;
+}
+
+.cat-dot {
+  width: 14rpx;
+  height: 14rpx;
+  border-radius: 50%;
+  flex: none;
+  background: var(--c-blue);
+}
+
+.cat-dot-teacher {
+  background: var(--c-purple);
 }

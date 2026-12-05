@@ -1,43 +1,117 @@
 <view class="page-shell {{rtl ? 'rtl' : ''}}">
-  <view class="hero">
-    <view class="hero-title">{{t.home.welcome}}</view>
-    <view class="hero-sub">{{t.home.subtitle}}</view>
-    <view class="hero-search" bindtap="onOpenSearch">{{t.home.searchPlaceholder}}</view>
+  <view class="brand-header">
+    <view class="brand-mark">
+      <image class="brand-logo" src="/assets/brand.png" mode="aspectFit" />
+      <text class="section-title">StuHelper</text>
+    </view>
+    <view wx:if="{{isDemo}}" class="tag-info" bindtap="onOpenMe">演示数据</view>
+    <view wx:elif="{{sessionState !== 'member'}}" class="tag" bindtap="onOpenLogin">{{t.account.guest}}</view>
   </view>
+
+  <view class="greeting">{{greeting}}</view>
+
+  <view class="search-pill" bindtap="onOpenSearch">
+    <text class="search-icon">⌕</text>
+    <text>{{t.home.searchPlaceholder}}</text>
+  </view>
+
+  <scroll-view class="shortcuts-scroll" scroll-x enable-flex show-scrollbar="{{false}}">
+    <view class="shortcut-pill" bindtap="onOpenDirectory">
+      <view class="icon-tile icon-tile-round tile-blue">课</view>
+      <text>{{t.directory.courses}}</text>
+    </view>
+    <view class="shortcut-pill" bindtap="onOpenTeachers">
+      <view class="icon-tile icon-tile-round tile-purple">师</view>
+      <text>{{t.directory.teachers}}</text>
+    </view>
+    <view class="shortcut-pill" bindtap="onOpenSchedule">
+      <view class="icon-tile icon-tile-round tile-orange">表</view>
+      <text>{{t.tabs.schedule}}</text>
+    </view>
+    <view wx:if="{{canFavorites}}" class="shortcut-pill" bindtap="onOpenFavorites">
+      <view class="icon-tile icon-tile-round tile-pink">藏</view>
+      <text>{{t.home.openFavorites}}</text>
+    </view>
+    <view class="shortcut-pill" bindtap="onOpenVerification">
+      <view class="icon-tile icon-tile-round tile-green">证</view>
+      <text>{{t.home.openVerification}}</text>
+    </view>
+  </scroll-view>
 
   <view wx:if="{{sessionState === 'consent'}}" class="consent-banner row" bindtap="onOpenConsent">
     <text>{{t.home.consentBanner}}</text>
+    <text class="chevron">›</text>
   </view>
 
-  <view wx:if="{{sessionState === 'member'}}" class="card">
-    <view class="card-title">{{t.home.nextClass}}</view>
-    <view wx:if="{{nextClassText}}" class="muted">{{nextClassText}}</view>
-    <view wx:else class="caption">{{t.home.noNextClass}}</view>
-  </view>
-
-  <view wx:if="{{recentCourses.length > 0}}" class="card">
-    <view class="card-title">{{t.home.recentCourses}}</view>
+  <view wx:if="{{nextClasses.length > 0}}" class="card">
+    <view class="row">
+      <text class="section-title">{{t.home.nextClass}}</text>
+      <text class="section-link" bindtap="onOpenSchedule">{{t.schedule.title}} ›</text>
+    </view>
+    <view class="day-subtitle">{{nextClassDate}}</view>
     <view
-      wx:for="{{recentCourses}}"
-      wx:key="id"
-      class="recent-row row"
-      data-id="{{item.id}}"
+      wx:for="{{nextClasses}}"
+      wx:key="course_id"
+      class="lesson-card {{item.tone === 'orange' ? 'tone-orange' : ''}}"
+      data-id="{{item.course_id}}"
       bindtap="onOpenCourse"
     >
-      <text>{{item.name}}</text>
-      <text class="caption">{{item.code || ''}}</text>
+      <view class="lesson-time">
+        <text class="lesson-clock">{{item.start_time}}</text>
+        <text class="lesson-period">{{item.period_label}}</text>
+      </view>
+      <view class="group-body">
+        <text class="group-title truncate">{{item.course_name}}</text>
+        <text class="group-sub truncate">{{item.location}} · {{item.teacher}}</text>
+      </view>
     </view>
   </view>
 
-  <view class="card">
-    <view class="card-title">{{t.home.quickLinks}}</view>
-    <view class="quick-grid">
-      <view class="quick-item" bindtap="onOpenDirectory">{{t.home.openDirectory}}</view>
-      <view wx:if="{{canFavorites}}" class="quick-item" bindtap="onOpenFavorites">{{t.home.openFavorites}}</view>
-      <view class="quick-item" bindtap="onOpenVerification">{{t.home.openVerification}}</view>
-      <view wx:if="{{canNotifications}}" class="quick-item" bindtap="onOpenNotifications">
-        <text>{{t.home.openNotifications}}</text>
-        <text wx:if="{{unreadCount > 0}}" class="badge-danger"> {{unreadCount}}</text>
+  <view wx:if="{{hotCourses.length > 0}}">
+    <view class="section-head">
+      <text class="section-title">大家都在看</text>
+      <text class="section-link" bindtap="onOpenDirectory">全部课程 ›</text>
+    </view>
+    <view class="group">
+      <view
+        wx:for="{{hotCourses}}"
+        wx:key="id"
+        class="group-row"
+        hover-class="group-row-hover"
+        data-id="{{item.id}}"
+        bindtap="onOpenCourse"
+      >
+        <text class="rank {{index < 3 ? 'rank-top' : ''}}">{{index + 1}}</text>
+        <view class="group-body">
+          <text class="group-title truncate">{{item.name}}</text>
+          <text class="group-sub truncate">{{item.code}} · {{item.department_name}} · {{item.review_count || 0}} {{t.directory.reviewsCount}}</text>
+        </view>
+        <view wx:if="{{item.recommend_percent}}" class="tag-success">{{item.recommend_percent}}% 推荐</view>
+      </view>
+    </view>
+  </view>
+
+  <view wx:if="{{sessionState === 'member'}}">
+    <view class="section-head">
+      <text class="section-title">待办与动态</text>
+    </view>
+    <view class="group">
+      <view class="group-row has-icon" hover-class="group-row-hover" bindtap="onOpenMyReviews">
+        <view class="icon-tile tile-indigo">评</view>
+        <view class="group-body">
+          <text class="group-title">{{t.academic.myReviews}}</text>
+          <text class="group-sub">查看已发布评课与待评价课程</text>
+        </view>
+        <text class="chevron">›</text>
+      </view>
+      <view wx:if="{{canNotifications}}" class="group-row has-icon" hover-class="group-row-hover" bindtap="onOpenNotifications">
+        <view class="icon-tile tile-green">信</view>
+        <view class="group-body">
+          <text class="group-title">{{t.home.openNotifications}}</text>
+          <text class="group-sub">互动赞同、审核与认证进度</text>
+        </view>
+        <view wx:if="{{unreadCount > 0}}" class="badge-count">{{unreadCount}}</view>
+        <text class="chevron">›</text>
       </view>
     </view>
   </view>

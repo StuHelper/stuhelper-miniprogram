@@ -1,5 +1,6 @@
-<view class="page-shell {{rtl ? 'rtl' : ''}}">
+<view class="page-shell no-tabbar {{rtl ? 'rtl' : ''}}">
   <view class="card auth-box">
+    <image class="auth-logo" src="/assets/brand.png" mode="aspectFit" />
     <view class="card-title">{{t.auth.title}}</view>
     <view class="muted auth-desc">{{t.auth.desc}}</view>
     <view wx:if="{{error}}" class="badge-danger" style="margin-bottom: 20rpx;">{{error}}</view>

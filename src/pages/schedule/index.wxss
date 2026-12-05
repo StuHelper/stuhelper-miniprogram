@@ -1,12 +1,10 @@
-.term-bar {
-  margin-bottom: 20rpx;
+.day-strip {
+  white-space: nowrap;
+  margin: 16rpx -28rpx 22rpx;
+  padding: 2rpx 28rpx;
+  box-sizing: border-box;
 }
 
-.meeting-row {
-  padding: 16rpx 0;
-  border-bottom: 1rpx solid var(--separator);
-}
-
-.meeting-row:last-child {
-  border-bottom: none;
+.day-strip .chip {
+  margin-right: 12rpx;
 }

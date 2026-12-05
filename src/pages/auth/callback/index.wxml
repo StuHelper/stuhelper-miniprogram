@@ -1,4 +1,4 @@
-<view class="page-shell {{rtl ? 'rtl' : ''}}">
+<view class="page-shell no-tabbar {{rtl ? 'rtl' : ''}}">
   <view class="card status-card">
     <view class="card-title">{{t.auth.bindingTitle}}</view>
     <view wx:if="{{loading}}" class="muted">{{t.app.loading}}</view>

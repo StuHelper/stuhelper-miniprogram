@@ -5,15 +5,28 @@
   </view>
 
   <block wx:else>
-    <view wx:if="{{terms.length > 0}}" class="term-bar wrap">
-      <view
-        wx:for="{{terms}}"
-        wx:key="id"
-        class="chip {{item.id === selectedTermId ? 'chip-active' : ''}}"
-        data-id="{{item.id}}"
-        bindtap="onSelectTerm"
-      >{{item.name}}</view>
+    <view wx:if="{{terms.length > 0}}" class="row" style="margin-bottom: 14rpx;">
+      <view class="seg-tabs">
+        <view
+          wx:for="{{terms}}"
+          wx:key="id"
+          class="seg-tab {{item.id === selectedTermId ? 'seg-tab-active' : ''}}"
+          data-id="{{item.id}}"
+          bindtap="onSelectTerm"
+        >{{item.name}}</view>
+      </view>
     </view>
+
+    <scroll-view class="day-strip" scroll-x enable-flex show-scrollbar="{{false}}">
+      <view class="chip {{selectedDay === 0 ? 'chip-active' : ''}}" data-day="0" bindtap="onSelectDay">全部</view>
+      <view
+        wx:for="{{weekdays}}"
+        wx:key="day"
+        class="chip {{selectedDay === item.day ? 'chip-active' : ''}}"
+        data-day="{{item.day}}"
+        bindtap="onSelectDay"
+      >{{item.label}}</view>
+    </scroll-view>
 
     <view wx:if="{{loading}}" class="empty-state">{{t.app.loading}}</view>
     <view wx:elif="{{error}}" class="card">
@@ -22,13 +35,24 @@
         <button class="btn-secondary" bindtap="onReload">{{t.app.retry}}</button>
       </view>
     </view>
-    <view wx:elif="{{entries.length === 0}}" class="card empty-state">{{t.schedule.empty}}</view>
+    <view wx:elif="{{visibleLessons.length === 0}}" class="card empty-state">{{t.schedule.empty}}</view>
 
-    <view wx:for="{{entries}}" wx:key="id" class="card">
-      <view class="card-title">{{item.course_name}}</view>
-      <view wx:for="{{item.meetings}}" wx:for-item="m" wx:key="index" class="meeting-row row">
-        <text>{{t.schedule.weekday}}{{m.weekday}} · {{m.start_section || ''}}-{{m.end_section || ''}}{{t.schedule.section}}</text>
-        <text class="caption">{{m.location || ''}}</text>
+    <view wx:else class="card">
+      <view
+        wx:for="{{visibleLessons}}"
+        wx:key="key"
+        class="lesson-card {{item.toneClass}}"
+        data-id="{{item.courseId}}"
+        bindtap="onOpenCourse"
+      >
+        <view class="lesson-time">
+          <text class="lesson-clock">{{item.startTime}}</text>
+          <text class="lesson-period">{{item.dayLabel}} · {{item.sectionLabel}}</text>
+        </view>
+        <view class="group-body">
+          <text class="group-title truncate">{{item.courseName}}</text>
+          <text class="group-sub truncate">{{item.location}}{{item.teacher ? ' · ' + item.teacher : ''}}</text>
+        </view>
       </view>
     </view>
   </block>

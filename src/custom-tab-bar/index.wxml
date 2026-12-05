@@ -1,0 +1,15 @@
+<view class="tabbar-wrap">
+  <view class="tabbar-capsule">
+    <view
+      wx:for="{{items}}"
+      wx:key="pagePath"
+      class="tab-item {{selected === index ? 'tab-item-active' : ''}}"
+      data-path="{{item.pagePath}}"
+      data-index="{{index}}"
+      bindtap="onSwitch"
+    >
+      <image class="tab-svg" src="{{selected === index ? item.activeIcon : item.icon}}" mode="aspectFit" />
+      <text class="tab-label">{{item.text}}</text>
+    </view>
+  </view>
+</view>

@@ -1,13 +1,17 @@
 <view class="page-shell {{rtl ? 'rtl' : ''}}">
-  <view class="toolbar">
-    <view class="wrap">
-      <view class="chip {{kind === 'course' ? 'chip-active' : ''}}" data-kind="course" bindtap="onSelectKind">{{t.directory.courses}}</view>
-      <view class="chip {{kind === 'teacher' ? 'chip-active' : ''}}" data-kind="teacher" bindtap="onSelectKind">{{t.directory.teachers}}</view>
+  <view class="dir-head">
+    <view class="seg-tabs">
+      <view class="seg-tab {{kind === 'course' ? 'seg-tab-active' : ''}}" data-kind="course" bindtap="onSelectKind">{{t.directory.courses}}</view>
+      <view class="seg-tab {{kind === 'teacher' ? 'seg-tab-active' : ''}}" data-kind="teacher" bindtap="onSelectKind">{{t.directory.teachers}}</view>
     </view>
+    <text class="caption">{{items.length}} 项</text>
+  </view>
 
-    <view class="search-row">
+  <view class="search-wrap">
+    <view class="search-pill">
+      <text class="caption">⌕</text>
       <input
-        class="input-box"
+        class="search-input"
         value="{{q}}"
         placeholder="{{t.directory.searchPlaceholder}}"
         confirm-type="search"
@@ -15,37 +19,44 @@
         bindconfirm="onSearch"
       />
     </view>
-
-    <view class="wrap">
-      <view class="chip {{sort === 'hot' ? 'chip-active' : ''}}" data-sort="hot" bindtap="onSelectSort">{{t.directory.sortHot}}</view>
-      <view class="chip {{sort === 'recommend' ? 'chip-active' : ''}}" data-sort="recommend" bindtap="onSelectSort">{{t.directory.sortRecommend}}</view>
-      <view class="chip {{sort === 'reviews' ? 'chip-active' : ''}}" data-sort="reviews" bindtap="onSelectSort">{{t.directory.sortReviews}}</view>
-      <view class="chip {{sort === 'name' ? 'chip-active' : ''}}" data-sort="name" bindtap="onSelectSort">{{t.directory.sortName}}</view>
-    </view>
   </view>
+
+  <scroll-view class="sort-scroll" scroll-x enable-flex show-scrollbar="{{false}}">
+    <view class="chip {{sort === 'hot' ? 'chip-active' : ''}}" data-sort="hot" bindtap="onSelectSort">{{t.directory.sortHot}}</view>
+    <view class="chip {{sort === 'recommend' ? 'chip-active' : ''}}" data-sort="recommend" bindtap="onSelectSort">{{t.directory.sortRecommend}}</view>
+    <view class="chip {{sort === 'reviews' ? 'chip-active' : ''}}" data-sort="reviews" bindtap="onSelectSort">{{t.directory.sortReviews}}</view>
+    <view class="chip {{sort === 'name' ? 'chip-active' : ''}}" data-sort="name" bindtap="onSelectSort">{{t.directory.sortName}}</view>
+  </scroll-view>
 
   <view wx:if="{{error}}" class="card">
     <view class="muted">{{error}}</view>
-    <view style="margin-top: 16rpx;">
+    <view style="margin-top: 18rpx;">
       <button class="btn-secondary" bindtap="onSearch">{{t.app.retry}}</button>
     </view>
   </view>
 
-  <view
-    wx:for="{{items}}"
-    wx:key="id"
-    class="card item-card"
-    data-id="{{item.id}}"
-    bindtap="onOpenItem"
-  >
-    <view class="row">
-      <text class="item-title">{{item.name}}</text>
-      <text wx:if="{{item.recommend_percent !== null && item.recommend_percent !== undefined}}" class="badge-success">{{item.recommend_percent}}%</text>
-    </view>
-    <view class="item-meta">
-      <text wx:if="{{item.code}}" class="caption">{{item.code}}</text>
-      <text wx:if="{{item.department_name}}" class="caption">{{item.department_name}}</text>
-      <text class="caption">{{item.review_count || 0}} {{t.directory.reviewsCount}}</text>
+  <view wx:if="{{items.length > 0}}" class="group">
+    <view
+      wx:for="{{items}}"
+      wx:key="id"
+      class="group-row"
+      hover-class="group-row-hover"
+      data-id="{{item.id}}"
+      bindtap="onOpenItem"
+    >
+      <view class="cat-dot {{kind === 'teacher' ? 'cat-dot-teacher' : ''}}" />
+      <view class="group-body">
+        <text class="group-title truncate">{{item.name}}</text>
+        <text class="group-sub truncate">
+          <text wx:if="{{item.code}}">{{item.code}} · </text>
+          <text wx:if="{{item.department_name}}">{{item.department_name}} · </text>
+          <text>{{item.review_count || 0}} {{t.directory.reviewsCount}}</text>
+        </text>
+      </view>
+      <view wx:if="{{item.recommend_percent !== null && item.recommend_percent !== undefined}}" class="tag-success">
+        {{item.recommend_percent}}%
+      </view>
+      <text class="chevron">›</text>
     </view>
   </view>
 
@@ -58,6 +69,6 @@
   </view>
 
   <view wx:if="{{!loading && next}}" style="margin-top: 16rpx;">
-    <button class="btn-secondary" bindtap="onLoadMore">{{t.directory.loadMore}}</button>
+    <button class="btn-fill" bindtap="onLoadMore">{{t.directory.loadMore}}</button>
   </view>
 </view>

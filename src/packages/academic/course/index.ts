@@ -9,6 +9,9 @@ Page({
     ...pageLocaleData(),
     courseId: '',
     course: null as CatalogObject | null,
+    recommendPercent: null as number | null,
+    reviewCount: 0,
+    dimBars: [] as Array<{ key: string; label: string; val: string; pct: number }>,
     reviews: [] as ReviewView[],
     favorite: null as Favorite | null,
     loading: false,
@@ -40,7 +43,30 @@ Page({
         rt.academic.object(id),
         rt.academic.reviews({ kind: 'course', target_id: id, limit: 20 }),
       ])
-      this.setData({ course, reviews: reviewPage.items })
+      const rawDims = (course.dimensions ?? {}) as Record<string, number>
+      const t = this.data.t
+      const dimLabels: Array<[string, string]> = [
+        ['recommendation', t.academic.dimRecommendation],
+        ['quality', t.academic.dimQuality],
+        ['difficulty', t.academic.dimDifficulty],
+        ['workload', t.academic.dimWorkload],
+        ['grading', t.academic.dimGrading],
+      ]
+      const dimBars = dimLabels
+        .filter(([k]) => typeof rawDims[k] === 'number')
+        .map(([k, label]) => ({
+          key: k,
+          label,
+          val: Number(rawDims[k]).toFixed(1),
+          pct: Math.min(100, Math.max(0, Math.round((Number(rawDims[k]) / 5) * 100))),
+        }))
+      this.setData({
+        course,
+        recommendPercent: typeof course.recommend_percent === 'number' ? course.recommend_percent : null,
+        reviewCount: typeof course.review_count === 'number' ? course.review_count : reviewPage.items.length,
+        dimBars,
+        reviews: reviewPage.items,
+      })
       if (rt.session.state.state === 'member') {
         void rt.academic.recordRecentCourse(id).catch(() => {})
         const favMap = await rt.favorites.lookup('course', [id]).catch(() => new Map<string, Favorite>())

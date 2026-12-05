@@ -1,0 +1,54 @@
+/* iOS 26 Floating Liquid Glass Capsule TabBar (matches AppLayout.vue .tabbar) */
+.tabbar-wrap {
+  position: fixed;
+  left: 28rpx;
+  right: 28rpx;
+  bottom: calc(18rpx + env(safe-area-inset-bottom));
+  z-index: 999;
+}
+
+.tabbar-capsule {
+  display: flex;
+  align-items: center;
+  height: 112rpx;
+  padding: 8rpx;
+  border-radius: 999rpx;
+  background: rgba(255, 255, 255, 0.84);
+  backdrop-filter: saturate(190%) blur(28px);
+  -webkit-backdrop-filter: saturate(190%) blur(28px);
+  box-shadow:
+    inset 0 1rpx 0 rgba(255, 255, 255, 0.88),
+    inset 0 0 0 1rpx rgba(255, 255, 255, 0.62),
+    0 4rpx 14rpx rgba(0, 0, 0, 0.06),
+    0 24rpx 52rpx -18rpx rgba(0, 0, 0, 0.22);
+  box-sizing: border-box;
+}
+
+.tab-item {
+  flex: 1;
+  height: 96rpx;
+  border-radius: 999rpx;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4rpx;
+  color: #5f5f64;
+  transition: background-color 0.2s ease, color 0.2s ease;
+}
+
+.tab-item-active {
+  background: rgba(120, 120, 128, 0.12);
+  color: #1f47e0;
+}
+
+.tab-svg {
+  width: 42rpx;
+  height: 42rpx;
+}
+
+.tab-label {
+  font-size: 21rpx;
+  font-weight: 600;
+  line-height: 1.15;
+}

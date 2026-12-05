@@ -4,6 +4,8 @@ export const TOKEN_KEY = 'stuhelper.bearer_token'
 export const PENDING_BIND_KEY = 'stuhelper.pending_bind_token'
 export const LOCALE_KEY = 'stuhelper.locale'
 export const API_BASE_OVERRIDE_KEY = 'stuhelper.api_base'
+export const DEMO_MODE_KEY = 'stuhelper.demo_mode'
+export const PLACEHOLDER_API_BASE = 'https://stuhelper.example.edu.cn'
 
 export interface KeyValueStore {
   get(key: string): string | null

@@ -39,14 +39,14 @@
     "backgroundTextStyle": "dark"
   },
   "tabBar": {
-    "color": "#6e6e73",
+    "custom": true,
+    "color": "#5f5f64",
     "selectedColor": "#1f47e0",
     "backgroundColor": "#ffffff",
-    "borderStyle": "black",
     "list": [
       {
         "pagePath": "pages/home/index",
-        "text": "首页"
+        "text": "发现"
       },
       {
         "pagePath": "pages/directory/index",

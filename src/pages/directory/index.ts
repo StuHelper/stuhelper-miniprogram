@@ -19,6 +19,8 @@ Page({
     const loc = pageLocaleData()
     this.setData(loc)
     wx.setNavigationBarTitle({ title: loc.t.tabs.directory })
+    const tabBar = this.getTabBar?.() as { syncLocale?: (selected: number) => void } | undefined
+    tabBar?.syncLocale?.(1)
     if (this.data.items.length === 0 && !this.data.loading) {
       void this.loadPage(true)
     }

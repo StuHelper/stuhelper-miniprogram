@@ -1,4 +1,4 @@
-<view class="page-shell {{rtl ? 'rtl' : ''}}">
+<view class="page-shell no-tabbar {{rtl ? 'rtl' : ''}}">
   <view wx:if="{{items.length > 0}}" class="row" style="margin-bottom: 18rpx;">
     <text class="muted">{{t.account.notifications}}</text>
     <view class="chip" bindtap="onMarkAllRead">{{t.account.markAllRead}}</view>

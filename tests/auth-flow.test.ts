@@ -177,4 +177,24 @@ describe('Mini Program native client scenarios (CLIENT-01..CLIENT-05)', () => {
     expect(rt.capabilities.has(feature.favorites)).toBe(false)
     expect(rt.capabilities.has(feature.wallet)).toBe(false)
   })
+
+  it('serves built-in demo data when no real backend URL is configured', async () => {
+    const rt = createRuntime({
+      baseUrl: 'https://stuhelper.example.edu.cn',
+      storage: createMemoryStorage(),
+    })
+    expect(rt.isDemo).toBe(true)
+    await rt.session.reload()
+    expect(rt.session.state.state).toBe('member')
+    const dir = await rt.academic.directory({ kind: 'course', sort: 'hot', limit: 5 })
+    expect(dir.items.length).toBeGreaterThan(0)
+    const first = dir.items[0]
+    expect(first).toBeDefined()
+    const [course, reviews] = await Promise.all([
+      rt.academic.object(first!.id),
+      rt.academic.reviews({ kind: 'course', target_id: first!.id, limit: 20 }),
+    ])
+    expect(course.name).toBeTruthy()
+    expect(reviews.items.length).toBeGreaterThan(0)
+  })
 })
