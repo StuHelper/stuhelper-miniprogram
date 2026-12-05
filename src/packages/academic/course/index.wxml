@@ -2,22 +2,26 @@
   <view wx:if="{{loading && !course}}" class="empty-state">{{t.app.loading}}</view>
   <view wx:elif="{{error}}" class="card">
     <view class="muted">{{error}}</view>
-    <view style="margin-top: 16rpx;">
+    <view style="margin-top: 8px;">
       <button class="btn-secondary" bindtap="onReload">{{t.app.retry}}</button>
     </view>
   </view>
 
   <block wx:elif="{{course}}">
-    <view class="card">
-      <view class="wrap" style="margin-bottom: 12rpx;">
-        <view wx:if="{{course.department_name}}" class="tag-info">{{course.department_name}}</view>
-        <view wx:if="{{course.code}}" class="tag">{{course.code}}</view>
+    <view class="card course-hero">
+      <view class="course-tags">
+        <text wx:if="{{course.code}}" class="tag-info">{{course.code}}</text>
+        <text wx:if="{{course.department_name}}" class="tag">{{course.department_name}}</text>
+        <text wx:if="{{course.credits}}" class="tag">{{course.credits}} 学分</text>
       </view>
-      <view class="hero-title">{{course.name}}</view>
+      <view class="course-title">{{course.name}}</view>
 
-      <view wx:if="{{recommendPercent !== null}}" class="stat-row">
-        <text class="stat-big">{{recommendPercent}}%</text>
-        <text class="muted">推荐 · {{reviewCount}} {{t.directory.reviewsCount}}</text>
+      <view wx:if="{{recommendPercent !== null}}" class="course-score-row">
+        <view>
+          <text class="score-big">{{recommendPercent}}%</text>
+          <text class="score-sub">推荐度</text>
+        </view>
+        <text class="caption">{{reviewCount}} {{t.directory.reviewsCount}}</text>
       </view>
 
       <view wx:if="{{dimBars.length > 0}}" class="dim-list">
@@ -30,11 +34,35 @@
         </view>
       </view>
 
-      <view class="actions-row">
+      <view class="action-bar">
         <button class="btn-primary" bindtap="onWriteReview">{{t.academic.writeReview}}</button>
-        <button class="btn-fill" bindtap="onToggleFavorite">
+        <button class="{{favorite ? 'btn-fill' : 'btn-secondary'}}" bindtap="onToggleFavorite">
           {{favorite ? t.academic.favorited : t.academic.favorite}}
         </button>
+      </view>
+    </view>
+
+    <view wx:if="{{resources.length > 0}}">
+      <view class="section-head">
+        <text class="section-title">课程资料</text>
+        <text class="caption">{{resources.length}} 份</text>
+      </view>
+      <view class="group">
+        <view
+          wx:for="{{resources}}"
+          wx:key="id"
+          class="group-row"
+          hover-class="group-row-hover"
+          data-id="{{item.id}}"
+          bindtap="onOpenResource"
+        >
+          <view class="file-thumb {{item.extClass}}">{{item.ext}}</view>
+          <view class="group-body">
+            <text class="group-title truncate">{{item.title}}</text>
+            <text class="group-sub truncate">{{item.meta}}</text>
+          </view>
+          <text class="chevron">›</text>
+        </view>
       </view>
     </view>
 
@@ -43,14 +71,16 @@
       <text class="caption">{{reviews.length}} 条</text>
     </view>
     <view wx:if="{{reviews.length === 0}}" class="card empty-state">{{t.app.empty}}</view>
-    <view wx:for="{{reviews}}" wx:key="id" class="card">
-      <view wx:if="{{item.title}}" class="card-title">{{item.title}}</view>
+    <view wx:for="{{reviews}}" wx:key="id" class="card review-card">
+      <view class="review-head">
+        <text class="review-author">{{item.author_label || '匿名同学'}}</text>
+        <text class="caption">{{item.created_at || ''}}</text>
+      </view>
+      <view wx:if="{{item.title}}" class="review-title">{{item.title}}</view>
       <view class="review-body">{{item.body}}</view>
-      <view class="row" style="margin-top: 20rpx;">
-        <text class="caption">{{item.author_label || ''}} {{item.created_at || ''}}</text>
-        <view class="chip" data-id="{{item.id}}" bindtap="onUpvote">
-          {{t.academic.upvote}} · {{item.upvotes || 0}}
-        </view>
+      <view class="row">
+        <text class="caption">已通过内容核验</text>
+        <view class="chip" data-id="{{item.id}}" bindtap="onUpvote">👍 {{t.academic.upvote}} {{item.upvotes || 0}}</view>
       </view>
     </view>
   </block>

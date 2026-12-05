@@ -2,8 +2,10 @@
   "pages": [
     "pages/home/index",
     "pages/directory/index",
-    "pages/schedule/index",
+    "pages/wall/index",
+    "pages/messages/index",
     "pages/me/index",
+    "pages/schedule/index",
     "pages/auth/login/index",
     "pages/auth/bind-webview/index",
     "pages/auth/callback/index",
@@ -18,6 +20,22 @@
         "teacher/index",
         "review-compose/index",
         "my-reviews/index"
+      ]
+    },
+    {
+      "root": "packages/resources",
+      "name": "resources",
+      "pages": [
+        "detail/index"
+      ]
+    },
+    {
+      "root": "packages/community",
+      "name": "community",
+      "pages": [
+        "post/index",
+        "compose/index",
+        "chat/index"
       ]
     },
     {
@@ -46,15 +64,19 @@
     "list": [
       {
         "pagePath": "pages/home/index",
-        "text": "发现"
+        "text": "首页"
       },
       {
         "pagePath": "pages/directory/index",
-        "text": "目录"
+        "text": "学业"
       },
       {
-        "pagePath": "pages/schedule/index",
-        "text": "课表"
+        "pagePath": "pages/wall/index",
+        "text": "校园墙"
+      },
+      {
+        "pagePath": "pages/messages/index",
+        "text": "消息"
       },
       {
         "pagePath": "pages/me/index",

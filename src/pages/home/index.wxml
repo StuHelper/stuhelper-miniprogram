@@ -1,54 +1,61 @@
-<view class="page-shell {{rtl ? 'rtl' : ''}}">
-  <view class="brand-header">
-    <view class="brand-mark">
-      <image class="brand-logo" src="/assets/brand.png" mode="aspectFit" />
-      <text class="section-title">StuHelper</text>
+<view class="page-shell custom-nav {{rtl ? 'rtl' : ''}}">
+  <view class="nav-sticky" style="padding-top: {{navTop}}px; padding-right: {{navRightPad}}px;">
+    <view class="nav-row" style="height: {{navHeight}}px;">
+      <view class="nav-brand">
+        <image class="nav-logo" src="/assets/brand.png" mode="aspectFit" />
+        <text class="nav-title">StuHelper</text>
+      </view>
+      <text class="home-top-greet truncate">{{greeting}}</text>
+      <view wx:if="{{isDemo}}" class="tag-info" bindtap="onOpenMe">演示</view>
+      <view wx:elif="{{sessionState !== 'member'}}" class="tag" bindtap="onOpenLogin">{{t.account.guest}}</view>
     </view>
-    <view wx:if="{{isDemo}}" class="tag-info" bindtap="onOpenMe">演示数据</view>
-    <view wx:elif="{{sessionState !== 'member'}}" class="tag" bindtap="onOpenLogin">{{t.account.guest}}</view>
   </view>
 
-  <view class="greeting">{{greeting}}</view>
-
-  <view class="search-pill" bindtap="onOpenSearch">
-    <text class="search-icon">⌕</text>
-    <text>{{t.home.searchPlaceholder}}</text>
+  <view class="home-search-wrap">
+    <view class="search-pill" bindtap="onOpenSearch">
+      <text>⌕</text>
+      <text class="truncate">{{t.home.searchPlaceholder}}、资料或帖子</text>
+    </view>
   </view>
 
-  <scroll-view class="shortcuts-scroll" scroll-x enable-flex show-scrollbar="{{false}}">
-    <view class="shortcut-pill" bindtap="onOpenDirectory">
-      <view class="icon-tile icon-tile-round tile-blue">课</view>
+  <scroll-view class="shortcuts-strip" scroll-x show-scrollbar="{{false}}">
+    <view class="shortcut-pill" bindtap="onOpenCourses">
+      <view class="icon-tile icon-tile-sm tile-blue">课</view>
       <text>{{t.directory.courses}}</text>
     </view>
-    <view class="shortcut-pill" bindtap="onOpenTeachers">
-      <view class="icon-tile icon-tile-round tile-purple">师</view>
-      <text>{{t.directory.teachers}}</text>
+    <view class="shortcut-pill" bindtap="onOpenResources">
+      <view class="icon-tile icon-tile-sm tile-orange">资</view>
+      <text>{{t.directory.resources}}</text>
     </view>
     <view class="shortcut-pill" bindtap="onOpenSchedule">
-      <view class="icon-tile icon-tile-round tile-orange">表</view>
+      <view class="icon-tile icon-tile-sm tile-purple">表</view>
       <text>{{t.tabs.schedule}}</text>
     </view>
-    <view wx:if="{{canFavorites}}" class="shortcut-pill" bindtap="onOpenFavorites">
-      <view class="icon-tile icon-tile-round tile-pink">藏</view>
-      <text>{{t.home.openFavorites}}</text>
+    <view class="shortcut-pill" bindtap="onOpenWall">
+      <view class="icon-tile icon-tile-sm tile-pink">墙</view>
+      <text>{{t.tabs.wall}}</text>
+    </view>
+    <view class="shortcut-pill" bindtap="onOpenMessages">
+      <view class="icon-tile icon-tile-sm tile-green">群</view>
+      <text>{{t.chat.groups}}</text>
     </view>
     <view class="shortcut-pill" bindtap="onOpenVerification">
-      <view class="icon-tile icon-tile-round tile-green">证</view>
+      <view class="icon-tile icon-tile-sm tile-cyan">证</view>
       <text>{{t.home.openVerification}}</text>
     </view>
   </scroll-view>
 
   <view wx:if="{{sessionState === 'consent'}}" class="consent-banner row" bindtap="onOpenConsent">
-    <text>{{t.home.consentBanner}}</text>
+    <text class="truncate">{{t.home.consentBanner}}</text>
     <text class="chevron">›</text>
   </view>
 
   <view wx:if="{{nextClasses.length > 0}}" class="card">
     <view class="row">
       <text class="section-title">{{t.home.nextClass}}</text>
-      <text class="section-link" bindtap="onOpenSchedule">{{t.schedule.title}} ›</text>
+      <text class="section-link" bindtap="onOpenSchedule">完整课表 ›</text>
     </view>
-    <view class="day-subtitle">{{nextClassDate}}</view>
+    <view class="day-sub">{{nextClassDate}}</view>
     <view
       wx:for="{{nextClasses}}"
       wx:key="course_id"
@@ -67,10 +74,34 @@
     </view>
   </view>
 
+  <view wx:if="{{latestResources.length > 0}}">
+    <view class="section-head">
+      <text class="section-title">{{t.home.latestResources}}</text>
+      <text class="section-link" bindtap="onOpenResources">全部资料 ›</text>
+    </view>
+    <view class="group">
+      <view
+        wx:for="{{latestResources}}"
+        wx:key="id"
+        class="group-row"
+        hover-class="group-row-hover"
+        data-id="{{item.id}}"
+        bindtap="onOpenResourceDetail"
+      >
+        <view class="file-thumb {{item.extClass}}">{{item.ext}}</view>
+        <view class="group-body">
+          <text class="group-title truncate">{{item.title}}</text>
+          <text class="group-sub truncate">{{item.meta}}</text>
+        </view>
+        <text class="chevron">›</text>
+      </view>
+    </view>
+  </view>
+
   <view wx:if="{{hotCourses.length > 0}}">
     <view class="section-head">
-      <text class="section-title">大家都在看</text>
-      <text class="section-link" bindtap="onOpenDirectory">全部课程 ›</text>
+      <text class="section-title">热门课程</text>
+      <text class="section-link" bindtap="onOpenCourses">全部课程 ›</text>
     </view>
     <view class="group">
       <view
@@ -84,34 +115,37 @@
         <text class="rank {{index < 3 ? 'rank-top' : ''}}">{{index + 1}}</text>
         <view class="group-body">
           <text class="group-title truncate">{{item.name}}</text>
-          <text class="group-sub truncate">{{item.code}} · {{item.department_name}} · {{item.review_count || 0}} {{t.directory.reviewsCount}}</text>
+          <text class="group-sub truncate">{{item.code}} · {{item.department_name}} · {{item.review_count || 0}}{{t.directory.reviewsCount}}</text>
         </view>
-        <view wx:if="{{item.recommend_percent}}" class="tag-success">{{item.recommend_percent}}% 推荐</view>
+        <view wx:if="{{item.recommend_percent}}" class="tag-success">{{item.recommend_percent}}%</view>
       </view>
     </view>
   </view>
 
-  <view wx:if="{{sessionState === 'member'}}">
+  <view wx:if="{{wallPreview.length > 0}}">
     <view class="section-head">
-      <text class="section-title">待办与动态</text>
+      <text class="section-title">{{t.home.wallHot}}</text>
+      <text class="section-link" bindtap="onOpenWall">逛广场 ›</text>
     </view>
-    <view class="group">
-      <view class="group-row has-icon" hover-class="group-row-hover" bindtap="onOpenMyReviews">
-        <view class="icon-tile tile-indigo">评</view>
-        <view class="group-body">
-          <text class="group-title">{{t.academic.myReviews}}</text>
-          <text class="group-sub">查看已发布评课与待评价课程</text>
+    <view class="wall-mini-grid">
+      <view
+        wx:for="{{wallPreview}}"
+        wx:key="id"
+        class="wall-mini-card"
+        data-id="{{item.id}}"
+        bindtap="onOpenPost"
+      >
+        <view class="wall-mini-cover" style="background: {{item.coverStyle}};">
+          <text class="wall-mini-tag">{{item.coverTag}}</text>
+          <text class="wall-mini-hl clamp-2">{{item.coverHighlight}}</text>
         </view>
-        <text class="chevron">›</text>
-      </view>
-      <view wx:if="{{canNotifications}}" class="group-row has-icon" hover-class="group-row-hover" bindtap="onOpenNotifications">
-        <view class="icon-tile tile-green">信</view>
-        <view class="group-body">
-          <text class="group-title">{{t.home.openNotifications}}</text>
-          <text class="group-sub">互动赞同、审核与认证进度</text>
+        <view class="wall-mini-body">
+          <view class="wall-mini-title clamp-2">{{item.title}}</view>
+          <view class="wall-mini-meta">
+            <text class="truncate">{{item.author}}</text>
+            <text>♥ {{item.likes}}</text>
+          </view>
         </view>
-        <view wx:if="{{unreadCount > 0}}" class="badge-count">{{unreadCount}}</view>
-        <text class="chevron">›</text>
       </view>
     </view>
   </view>

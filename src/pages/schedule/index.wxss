@@ -1,10 +1,16 @@
-.day-strip {
-  white-space: nowrap;
-  margin: 16rpx -28rpx 22rpx;
-  padding: 2rpx 28rpx;
-  box-sizing: border-box;
+.sch-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 8px;
 }
 
-.day-strip .chip {
-  margin-right: 12rpx;
+.sch-days {
+  margin-bottom: 10px;
+}
+
+.sch-day-tag {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--accent);
 }

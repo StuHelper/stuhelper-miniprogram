@@ -1,0 +1,74 @@
+<view class="page-shell custom-nav {{rtl ? 'rtl' : ''}}">
+  <view class="nav-sticky" style="padding-top: {{navTop}}px; padding-right: {{navRightPad}}px;">
+    <view class="nav-row" style="height: {{navHeight}}px;">
+      <view class="seg-tabs">
+        <view
+          class="seg-tab {{tab === 'groups' ? 'seg-tab-active' : ''}}"
+          data-tab="groups"
+          bindtap="onSwitchTab"
+        >{{t.chat.groups}}{{chatUnread > 0 ? ' (' + chatUnread + ')' : ''}}</view>
+        <view
+          class="seg-tab {{tab === 'notifications' ? 'seg-tab-active' : ''}}"
+          data-tab="notifications"
+          bindtap="onSwitchTab"
+        >{{t.chat.notifications}}{{notifyUnread > 0 ? ' (' + notifyUnread + ')' : ''}}</view>
+      </view>
+    </view>
+  </view>
+
+  <block wx:if="{{tab === 'groups'}}">
+    <view class="group">
+      <view
+        wx:for="{{groups}}"
+        wx:key="id"
+        class="group-row"
+        hover-class="group-row-hover"
+        data-id="{{item.id}}"
+        bindtap="onOpenGroup"
+      >
+        <view class="icon-tile icon-tile-lg {{item.avatarTone}}">{{item.avatarChar}}</view>
+        <view class="group-body">
+          <view class="msg-row-top">
+            <view class="msg-title-wrap">
+              <text class="group-title truncate">{{item.name}}</text>
+              <text class="tag">{{item.category}}</text>
+            </view>
+            <text class="msg-time">{{item.lastTime}}</text>
+          </view>
+          <view class="msg-row-bottom">
+            <text class="group-sub truncate">{{item.lastText}}</text>
+            <view wx:if="{{item.unread > 0}}" class="badge-count">{{item.unread}}</view>
+          </view>
+        </view>
+      </view>
+    </view>
+    <view class="caption" style="padding: 2px 6px;">
+      群聊当前运行在演示数据中；接入后端实时聊天模块后将自动同步真实课程群与院系群消息。
+    </view>
+  </block>
+
+  <block wx:else>
+    <view wx:if="{{notifications.length > 0}}" class="msg-toolbar">
+      <text class="caption">共 {{notifications.length}} 条站内通知</text>
+      <text class="section-link" bindtap="onMarkAllRead">{{t.account.markAllRead}}</text>
+    </view>
+    <view wx:if="{{notifications.length === 0}}" class="card empty-state">{{t.app.empty}}</view>
+    <view wx:else class="group">
+      <view
+        wx:for="{{notifications}}"
+        wx:key="id"
+        class="group-row"
+        hover-class="group-row-hover"
+        data-id="{{item.id}}"
+        bindtap="onMarkRead"
+      >
+        <view wx:if="{{!item.read}}" class="unread-dot" />
+        <view class="group-body">
+          <text class="group-title">{{item.title_key}}</text>
+          <text class="group-sub">{{item.created_at}}</text>
+        </view>
+        <text wx:if="{{!item.read}}" class="tag-danger">{{t.account.unread}}</text>
+      </view>
+    </view>
+  </block>
+</view>

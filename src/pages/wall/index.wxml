@@ -1,0 +1,105 @@
+<view class="page-shell custom-nav {{rtl ? 'rtl' : ''}}">
+  <view class="nav-sticky" style="padding-top: {{navTop}}px; padding-right: {{navRightPad}}px;">
+    <view class="nav-row" style="height: {{navHeight}}px;">
+      <text class="nav-title">{{t.wall.title}}</text>
+      <view class="wall-search-inline">
+        <text class="caption">⌕</text>
+        <input
+          class="wall-search-input"
+          value="{{query}}"
+          placeholder="{{t.wall.placeholder}}"
+          confirm-type="search"
+          bindinput="onQueryInput"
+          bindconfirm="onSearch"
+        />
+      </view>
+    </view>
+  </view>
+
+  <view class="wall-channels">
+    <scroll-view class="chip-strip" scroll-x show-scrollbar="{{false}}">
+      <view
+        wx:for="{{channels}}"
+        wx:key="id"
+        class="chip {{channel === item.id ? 'chip-active' : ''}}"
+        data-ch="{{item.id}}"
+        bindtap="onSelectChannel"
+      >{{item.label}}</view>
+    </scroll-view>
+  </view>
+
+  <view wx:if="{{leftPosts.length === 0 && rightPosts.length === 0}}" class="card empty-state">{{t.app.empty}}</view>
+  <view wx:else class="masonry-grid">
+    <view class="masonry-col">
+      <view
+        wx:for="{{leftPosts}}"
+        wx:key="id"
+        class="post-card"
+        data-id="{{item.id}}"
+        bindtap="onOpenPost"
+      >
+        <view class="post-cover cover-{{item.coverRatio}}" style="background: {{item.coverStyle}};">
+          <view class="cover-top-row">
+            <text class="cover-tag">{{item.coverTag}}</text>
+            <text class="cover-badge truncate">{{item.coverBadge}}</text>
+          </view>
+          <text class="cover-hl clamp-2">{{item.coverHighlight}}</text>
+        </view>
+        <view class="post-body">
+          <view class="post-title clamp-2">{{item.title}}</view>
+          <view wx:if="{{item.link}}" class="post-link-pill">
+            <text class="truncate">{{item.link.kind === 'course' ? '课程 · ' : '资料 · '}}{{item.link.title}}</text>
+          </view>
+          <view class="post-footer">
+            <view class="post-author">
+              <view class="avatar-xs {{item.avatarTone}}">{{item.avatarChar}}</view>
+              <text class="post-author-name truncate">{{item.author}}</text>
+            </view>
+            <view
+              class="post-like {{item.liked ? 'post-like-on' : ''}}"
+              data-id="{{item.id}}"
+              catchtap="onToggleLike"
+            >{{item.liked ? '♥' : '♡'}} {{item.likes}}</view>
+          </view>
+        </view>
+      </view>
+    </view>
+
+    <view class="masonry-col">
+      <view
+        wx:for="{{rightPosts}}"
+        wx:key="id"
+        class="post-card"
+        data-id="{{item.id}}"
+        bindtap="onOpenPost"
+      >
+        <view class="post-cover cover-{{item.coverRatio}}" style="background: {{item.coverStyle}};">
+          <view class="cover-top-row">
+            <text class="cover-tag">{{item.coverTag}}</text>
+            <text class="cover-badge truncate">{{item.coverBadge}}</text>
+          </view>
+          <text class="cover-hl clamp-2">{{item.coverHighlight}}</text>
+        </view>
+        <view class="post-body">
+          <view class="post-title clamp-2">{{item.title}}</view>
+          <view wx:if="{{item.link}}" class="post-link-pill">
+            <text class="truncate">{{item.link.kind === 'course' ? '课程 · ' : '资料 · '}}{{item.link.title}}</text>
+          </view>
+          <view class="post-footer">
+            <view class="post-author">
+              <view class="avatar-xs {{item.avatarTone}}">{{item.avatarChar}}</view>
+              <text class="post-author-name truncate">{{item.author}}</text>
+            </view>
+            <view
+              class="post-like {{item.liked ? 'post-like-on' : ''}}"
+              data-id="{{item.id}}"
+              catchtap="onToggleLike"
+            >{{item.liked ? '♥' : '♡'}} {{item.likes}}</view>
+          </view>
+        </view>
+      </view>
+    </view>
+  </view>
+
+  <view class="fab-compose" bindtap="onCompose">＋ {{t.wall.compose}}</view>
+</view>

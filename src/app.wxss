@@ -1,6 +1,7 @@
 /*
- * StuHelper design tokens and shared primitives for WeChat Mini Program,
- * aligned with stuhelper-web (base.css, components.css, browse.css).
+ * StuHelper compact high-density design tokens for WeChat Mini Program.
+ * Uses logical CSS px (matching stuhelper-web and iOS 26 HIG) so fonts and
+ * controls stay crisp and never bloat on wider phones (402px–430px).
  */
 page {
   --c-blue: #2d5bff;
@@ -14,18 +15,17 @@ page {
   --c-flame: #ff6a00;
   --c-gray: #8e8e93;
 
-  --bg: #f5f5f7;
+  --bg: #f4f5f7;
   --surface: #ffffff;
   --surface-raised: #ffffff;
-  --glass: rgba(255, 255, 255, 0.84);
-  --glass-strong: rgba(255, 255, 255, 0.92);
+  --glass: rgba(255, 255, 255, 0.86);
   --fill: rgba(120, 120, 128, 0.1);
-  --fill-strong: rgba(120, 120, 128, 0.18);
+  --fill-strong: rgba(120, 120, 128, 0.17);
 
   --label: #1d1d1f;
-  --label-2: #5f5f64;
-  --label-3: #6e6e73;
-  --separator: rgba(60, 60, 67, 0.14);
+  --label-2: #55555b;
+  --label-3: #86868b;
+  --separator: rgba(60, 60, 67, 0.11);
 
   --accent: #1f47e0;
   --accent-fill: #2d5bff;
@@ -33,49 +33,51 @@ page {
   --accent-soft: rgba(45, 91, 255, 0.1);
   --on-accent: #ffffff;
   --chip-on: #2448d8;
-  --badge-fill: #d70015;
+  --badge-fill: #e0182d;
 
   --success: #176b2f;
-  --success-soft: rgba(52, 199, 89, 0.14);
+  --success-soft: rgba(52, 199, 89, 0.13);
   --warning: #a84a00;
-  --warning-soft: rgba(255, 149, 0, 0.15);
+  --warning-soft: rgba(255, 149, 0, 0.14);
   --danger: #d70015;
   --danger-soft: rgba(255, 59, 48, 0.11);
   --info: #1f47e0;
   --info-soft: rgba(45, 91, 255, 0.09);
 
-  --shadow-card: 0 0 0 1rpx rgba(0, 0, 0, 0.04), 0 2rpx 4rpx rgba(0, 0, 0, 0.03), 0 16rpx 40rpx -20rpx rgba(0, 0, 0, 0.1);
-  --shadow-glass: inset 0 1rpx 0 rgba(255, 255, 255, 0.85), inset 0 0 0 1rpx rgba(255, 255, 255, 0.6), 0 4rpx 12rpx rgba(0, 0, 0, 0.06), 0 20rpx 48rpx -16rpx rgba(0, 0, 0, 0.18);
+  --shadow-card: 0 0 0 0.5px rgba(0, 0, 0, 0.045), 0 1px 2px rgba(0, 0, 0, 0.025), 0 6px 18px -10px rgba(0, 0, 0, 0.08);
 
-  --radius-xl: 56rpx;
-  --radius-lg: 44rpx;
-  --radius: 32rpx;
-  --radius-sm: 24rpx;
-  --pill: 999rpx;
+  --radius-lg: 16px;
+  --radius: 12px;
+  --radius-sm: 10px;
+  --pill: 999px;
 
   background-color: var(--bg);
   color: var(--label);
   font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", "PingFang SC", "Hiragino Sans GB", "Noto Sans Arabic", sans-serif;
-  font-size: 30rpx;
-  line-height: 1.48;
+  font-size: 13.5px;
+  line-height: 1.42;
   box-sizing: border-box;
 }
 
-/* Soft 3-point ambient glow behind surfaces (matches stuhelper-web base.css) */
+/* Soft ambient backdrop matching stuhelper-web base.css */
 .page-shell {
   position: relative;
   min-height: 100vh;
-  padding: 20rpx 28rpx calc(176rpx + env(safe-area-inset-bottom));
+  padding: 8px 12px calc(76px + max(0px, env(safe-area-inset-bottom) - 18px));
   box-sizing: border-box;
   background-color: var(--bg);
   background-image:
-    radial-gradient(640rpx 420rpx at 8% -4%, rgba(45, 91, 255, 0.1), transparent 70%),
-    radial-gradient(560rpx 380rpx at 96% 2%, rgba(122, 77, 232, 0.09), transparent 70%),
-    radial-gradient(520rpx 360rpx at 50% 102%, rgba(13, 148, 103, 0.07), transparent 70%);
+    radial-gradient(280px 180px at 8% -2%, rgba(45, 91, 255, 0.08), transparent 70%),
+    radial-gradient(240px 160px at 96% 2%, rgba(122, 77, 232, 0.07), transparent 70%),
+    radial-gradient(240px 160px at 50% 102%, rgba(13, 148, 103, 0.05), transparent 70%);
+}
+
+.page-shell.custom-nav {
+  padding-top: 0;
 }
 
 .page-shell.no-tabbar {
-  padding-bottom: calc(56rpx + env(safe-area-inset-bottom));
+  padding-bottom: calc(20px + env(safe-area-inset-bottom));
 }
 
 .page-shell.rtl {
@@ -83,12 +85,53 @@ page {
   text-align: right;
 }
 
-/* Surfaces & Inset Grouped Lists (matches components.css) */
+/* Sticky Custom Top Header aligned flush with the WeChat capsule button */
+.nav-sticky {
+  position: sticky;
+  top: 0;
+  z-index: 60;
+  margin: 0 -12px 8px;
+  padding-left: 12px;
+  padding-bottom: 8px;
+  background: rgba(244, 245, 247, 0.88);
+  backdrop-filter: saturate(180%) blur(20px);
+  -webkit-backdrop-filter: saturate(180%) blur(20px);
+  box-sizing: border-box;
+}
+
+.nav-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  box-sizing: border-box;
+}
+
+.nav-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.nav-logo {
+  width: 22px;
+  height: 22px;
+  border-radius: 6px;
+  flex: none;
+}
+
+.nav-title {
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--label);
+  letter-spacing: -0.02em;
+}
+
+/* Compact Surfaces & Inset Grouped Lists */
 .card {
   background: var(--surface);
   border-radius: var(--radius-lg);
-  padding: 28rpx 30rpx;
-  margin-bottom: 24rpx;
+  padding: 12px 14px;
+  margin-bottom: 10px;
   box-shadow: var(--shadow-card);
 }
 
@@ -97,18 +140,17 @@ page {
   border-radius: var(--radius-lg);
   background: var(--surface);
   box-shadow: var(--shadow-card);
-  margin-bottom: 24rpx;
+  margin-bottom: 10px;
 }
 
 .group-row {
   position: relative;
   display: flex;
   align-items: center;
-  gap: 22rpx;
-  min-height: 104rpx;
-  padding: 20rpx 28rpx;
+  gap: 10px;
+  min-height: 46px;
+  padding: 9px 12px;
   box-sizing: border-box;
-  transition: background-color 0.15s ease;
 }
 
 .group-row-hover {
@@ -119,14 +161,14 @@ page {
   content: "";
   position: absolute;
   top: 0;
-  left: 28rpx;
-  right: 28rpx;
-  height: 1rpx;
+  left: 12px;
+  right: 12px;
+  height: 0.5px;
   background: var(--separator);
 }
 
 .group-row.has-icon + .group-row.has-icon::before {
-  left: 112rpx;
+  left: 50px;
 }
 
 .group-body {
@@ -134,20 +176,20 @@ page {
   min-width: 0;
   display: flex;
   flex-direction: column;
-  gap: 4rpx;
+  gap: 2px;
 }
 
 .group-title {
-  font-size: 30rpx;
-  font-weight: 560;
+  font-size: 13.5px;
+  font-weight: 600;
   color: var(--label);
-  line-height: 1.32;
+  line-height: 1.3;
 }
 
 .group-sub {
-  font-size: 24rpx;
+  font-size: 11.5px;
   color: var(--label-3);
-  line-height: 1.35;
+  line-height: 1.32;
 }
 
 .truncate {
@@ -156,90 +198,102 @@ page {
   white-space: nowrap;
 }
 
+.clamp-2 {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
 .section-head {
   display: flex;
   align-items: baseline;
   justify-content: space-between;
-  padding: 4rpx 8rpx 14rpx;
+  padding: 2px 4px 6px;
 }
 
 .section-title {
-  font-size: 32rpx;
-  font-weight: 680;
+  font-size: 14.5px;
+  font-weight: 700;
   color: var(--label);
-  letter-spacing: -0.01em;
+  letter-spacing: -0.015em;
 }
 
 .section-link {
-  font-size: 26rpx;
+  font-size: 12px;
   font-weight: 500;
   color: var(--accent);
 }
 
 .card-title {
-  font-size: 32rpx;
-  font-weight: 650;
+  font-size: 15px;
+  font-weight: 660;
   color: var(--label);
   line-height: 1.3;
 }
 
 .muted {
   color: var(--label-2);
-  font-size: 26rpx;
+  font-size: 12.5px;
 }
 
 .caption {
   color: var(--label-3);
-  font-size: 24rpx;
-  font-weight: 500;
+  font-size: 11.5px;
 }
 
 .row {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 16rpx;
+  gap: 8px;
 }
 
 .row-start {
   display: flex;
   align-items: center;
-  gap: 14rpx;
+  gap: 8px;
 }
 
 .wrap {
   display: flex;
   flex-wrap: wrap;
-  gap: 12rpx;
+  gap: 6px;
 }
 
 .chevron {
   flex: none;
   color: var(--label-3);
-  font-size: 32rpx;
-  font-weight: 400;
+  font-size: 16px;
   opacity: 0.55;
 }
 
-/* Colored iOS-style Icon Tiles */
+/* Compact Colored Icon Tiles */
 .icon-tile {
   flex: none;
-  width: 60rpx;
-  height: 60rpx;
-  border-radius: 16rpx;
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
   display: flex;
   align-items: center;
   justify-content: center;
   color: #ffffff;
-  font-size: 28rpx;
+  font-size: 12.5px;
   font-weight: 700;
 }
 
-.icon-tile-round {
-  width: 52rpx;
-  height: 52rpx;
+.icon-tile-sm {
+  width: 20px;
+  height: 20px;
   border-radius: 50%;
-  font-size: 24rpx;
+  font-size: 10.5px;
+}
+
+.icon-tile-lg {
+  width: 38px;
+  height: 38px;
+  border-radius: 11px;
+  font-size: 15px;
 }
 
 .tile-blue { background: var(--c-blue); }
@@ -251,32 +305,66 @@ page {
 .tile-red { background: var(--c-red); }
 .tile-cyan { background: var(--c-cyan); }
 
-/* Avatar */
-.avatar-circle {
+/* File Extension Thumb (aligned with stuhelper-web FileThumb) */
+.file-thumb {
   flex: none;
-  width: 96rpx;
-  height: 96rpx;
-  border-radius: 50%;
-  background: linear-gradient(145deg, #5e9cff, var(--c-blue));
-  color: #ffffff;
-  font-size: 38rpx;
-  font-weight: 650;
+  width: 34px;
+  height: 34px;
+  border-radius: 9px;
   display: flex;
   align-items: center;
   justify-content: center;
-  box-shadow: 0 8rpx 20rpx -6rpx rgba(45, 91, 255, 0.45);
+  font-size: 9.5px;
+  font-weight: 750;
+  letter-spacing: 0.02em;
+  color: #ffffff;
 }
 
-/* Pill Buttons (matches components.css .btn) */
+.file-pdf { background: linear-gradient(145deg, #ff5e3a, #ff3b30); }
+.file-pptx { background: linear-gradient(145deg, #ff9f0a, #ff6a00); }
+.file-zip { background: linear-gradient(145deg, #5856d6, #2d5bff); }
+.file-docx { background: linear-gradient(145deg, #32ade6, #2d5bff); }
+.file-other { background: linear-gradient(145deg, #34c759, #0d9467); }
+
+/* Avatar */
+.avatar-circle {
+  flex: none;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: linear-gradient(145deg, #5e9cff, var(--c-blue));
+  color: #ffffff;
+  font-size: 17px;
+  font-weight: 680;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 4px 12px -4px rgba(45, 91, 255, 0.42);
+}
+
+.avatar-xs {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  font-size: 9.5px;
+  font-weight: 700;
+  color: #ffffff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* Compact Pill Buttons */
 .btn-primary {
-  background: linear-gradient(180deg, rgba(255, 255, 255, 0.09), transparent 62%), var(--button-fill);
-  box-shadow: inset 0 1rpx 0 rgba(255, 255, 255, 0.28), 0 8rpx 20rpx -8rpx rgba(36, 72, 216, 0.48);
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.09), transparent 60%), var(--button-fill);
+  box-shadow: inset 0 0.5px 0 rgba(255, 255, 255, 0.28), 0 4px 12px -4px rgba(36, 72, 216, 0.45);
   color: var(--on-accent);
   border-radius: var(--pill);
-  font-size: 28rpx;
+  font-size: 13.5px;
   font-weight: 600;
   line-height: 1.2;
-  padding: 22rpx 36rpx;
+  padding: 10px 18px;
   text-align: center;
   border: none;
 }
@@ -292,10 +380,10 @@ page {
   background: var(--accent-soft);
   color: var(--accent);
   border-radius: var(--pill);
-  font-size: 28rpx;
+  font-size: 13px;
   font-weight: 600;
   line-height: 1.2;
-  padding: 20rpx 32rpx;
+  padding: 9px 16px;
   text-align: center;
   border: none;
 }
@@ -304,10 +392,10 @@ page {
   background: var(--fill);
   color: var(--label);
   border-radius: var(--pill);
-  font-size: 28rpx;
+  font-size: 13px;
   font-weight: 560;
   line-height: 1.2;
-  padding: 20rpx 32rpx;
+  padding: 9px 16px;
   text-align: center;
   border: none;
 }
@@ -316,49 +404,60 @@ page {
   background: var(--danger-soft);
   color: var(--danger);
   border-radius: var(--pill);
-  font-size: 28rpx;
+  font-size: 13px;
   font-weight: 600;
   line-height: 1.2;
-  padding: 20rpx 32rpx;
+  padding: 9px 16px;
   text-align: center;
   border: none;
 }
 
-/* Segmented Control (matches components.css .tabs) */
+/* Compact Segmented Control */
 .seg-tabs {
   display: inline-flex;
-  padding: 6rpx;
+  padding: 2.5px;
   border-radius: var(--pill);
   background: var(--fill);
 }
 
 .seg-tab {
-  padding: 12rpx 32rpx;
+  padding: 4px 13px;
   border-radius: var(--pill);
-  font-size: 26rpx;
-  font-weight: 500;
+  font-size: 12.5px;
+  font-weight: 550;
   color: var(--label-2);
-  transition: all 0.2s ease;
+  line-height: 1.35;
 }
 
 .seg-tab-active {
   background: var(--surface-raised);
   color: var(--label);
-  font-weight: 640;
-  box-shadow: 0 2rpx 8rpx rgba(0, 0, 0, 0.08);
+  font-weight: 660;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.08);
 }
 
-/* Chips (matches browse.css .d-chip) */
+/* Tight Horizontal Chip Strip (explicit height prevents WeChat 150px scroll-view bloat) */
+.chip-strip {
+  width: 100%;
+  height: 30px;
+  white-space: nowrap;
+  box-sizing: border-box;
+}
+
 .chip {
   display: inline-flex;
   align-items: center;
-  flex-shrink: 0;
-  padding: 12rpx 26rpx;
+  justify-content: center;
+  height: 26px;
+  padding: 0 11px;
+  margin-right: 6px;
   border-radius: var(--pill);
   background: var(--fill);
-  color: var(--label);
-  font-size: 25rpx;
-  font-weight: 500;
+  color: var(--label-2);
+  font-size: 12px;
+  font-weight: 550;
+  box-sizing: border-box;
+  vertical-align: top;
 }
 
 .chip-active {
@@ -367,16 +466,16 @@ page {
   font-weight: 600;
 }
 
-/* Status & Verdict Capsules (matches components.css .tag & browse.css .d-level) */
+/* Status & Verdict Tags */
 .tag {
   display: inline-flex;
   align-items: center;
-  gap: 6rpx;
-  padding: 6rpx 18rpx;
+  gap: 3px;
+  padding: 2px 7px;
   border-radius: var(--pill);
   background: var(--fill);
   color: var(--label-2);
-  font-size: 22rpx;
+  font-size: 10.5px;
   font-weight: 600;
   white-space: nowrap;
 }
@@ -384,11 +483,11 @@ page {
 .badge-success, .tag-success {
   display: inline-flex;
   align-items: center;
-  padding: 6rpx 18rpx;
+  padding: 2px 7px;
   border-radius: var(--pill);
   background: var(--success-soft);
   color: var(--success);
-  font-size: 22rpx;
+  font-size: 10.5px;
   font-weight: 620;
   white-space: nowrap;
 }
@@ -396,11 +495,11 @@ page {
 .badge-warning, .tag-warning {
   display: inline-flex;
   align-items: center;
-  padding: 6rpx 18rpx;
+  padding: 2px 7px;
   border-radius: var(--pill);
   background: var(--warning-soft);
   color: var(--warning);
-  font-size: 22rpx;
+  font-size: 10.5px;
   font-weight: 620;
   white-space: nowrap;
 }
@@ -408,11 +507,11 @@ page {
 .badge-danger, .tag-danger {
   display: inline-flex;
   align-items: center;
-  padding: 6rpx 18rpx;
+  padding: 2px 7px;
   border-radius: var(--pill);
   background: var(--danger-soft);
   color: var(--danger);
-  font-size: 22rpx;
+  font-size: 10.5px;
   font-weight: 620;
   white-space: nowrap;
 }
@@ -420,61 +519,63 @@ page {
 .tag-info {
   display: inline-flex;
   align-items: center;
-  padding: 6rpx 18rpx;
+  padding: 2px 7px;
   border-radius: var(--pill);
   background: var(--info-soft);
   color: var(--info);
-  font-size: 22rpx;
+  font-size: 10.5px;
   font-weight: 620;
   white-space: nowrap;
 }
 
 .badge-count {
-  min-width: 34rpx;
-  height: 34rpx;
-  padding: 0 10rpx;
+  min-width: 17px;
+  height: 17px;
+  padding: 0 5px;
   border-radius: var(--pill);
   background: var(--badge-fill);
   color: #ffffff;
-  font-size: 20rpx;
+  font-size: 10px;
   font-weight: 700;
-  line-height: 34rpx;
+  line-height: 17px;
   text-align: center;
+  box-sizing: border-box;
 }
 
-/* Filled Search & Form Inputs (matches components.css .input) */
+/* Compact Search Pill & Inputs */
 .search-pill {
   display: flex;
   align-items: center;
-  gap: 14rpx;
-  height: 82rpx;
-  padding: 0 28rpx;
+  gap: 6px;
+  height: 34px;
+  padding: 0 12px;
   border-radius: var(--pill);
   background: var(--surface);
   box-shadow: var(--shadow-card);
   color: var(--label-3);
-  font-size: 27rpx;
+  font-size: 12.5px;
+  box-sizing: border-box;
 }
 
 .input-box {
   background: var(--fill);
   border-radius: var(--radius-sm);
-  padding: 20rpx 24rpx;
-  font-size: 28rpx;
+  padding: 9px 11px;
+  font-size: 13.5px;
   color: var(--label);
   box-sizing: border-box;
 }
 
-/* Colored Left-Bar Lesson Timeline (matches HomeView.vue .lesson) */
+/* Compact Colored Left-Bar Lesson Timeline */
 .lesson-card {
   display: flex;
   align-items: center;
-  gap: 24rpx;
-  padding: 20rpx 24rpx;
+  gap: 10px;
+  padding: 8px 10px;
   border-radius: var(--radius-sm);
-  border-left: 8rpx solid var(--c-blue);
-  background: rgba(45, 91, 255, 0.08);
-  margin-bottom: 14rpx;
+  border-left: 3.5px solid var(--c-blue);
+  background: rgba(45, 91, 255, 0.075);
+  margin-bottom: 6px;
 }
 
 .lesson-card:last-child {
@@ -483,47 +584,47 @@ page {
 
 .lesson-card.tone-orange {
   border-left-color: var(--c-orange);
-  background: rgba(255, 149, 0, 0.09);
+  background: rgba(255, 149, 0, 0.085);
 }
 
 .lesson-card.tone-purple {
   border-left-color: var(--c-purple);
-  background: rgba(175, 82, 222, 0.09);
+  background: rgba(175, 82, 222, 0.085);
 }
 
 .lesson-card.tone-green {
   border-left-color: var(--c-green);
-  background: rgba(52, 199, 89, 0.09);
+  background: rgba(52, 199, 89, 0.085);
 }
 
 .lesson-card.tone-pink {
   border-left-color: var(--c-pink);
-  background: rgba(255, 45, 85, 0.09);
+  background: rgba(255, 45, 85, 0.085);
 }
 
 .lesson-time {
   flex: none;
-  width: 132rpx;
+  width: 52px;
   display: flex;
   flex-direction: column;
-  gap: 2rpx;
+  gap: 1px;
 }
 
 .lesson-clock {
-  font-size: 30rpx;
-  font-weight: 660;
+  font-size: 13px;
+  font-weight: 700;
   color: var(--label);
   font-variant-numeric: tabular-nums;
 }
 
 .lesson-period {
-  font-size: 22rpx;
+  font-size: 10.5px;
   color: var(--label-2);
 }
 
-/* Progress Bar (matches browse.css .d-progress) */
+/* Progress Bar */
 .progress-track {
-  height: 12rpx;
+  height: 6px;
   border-radius: var(--pill);
   background: var(--fill);
   overflow: hidden;
@@ -538,9 +639,9 @@ page {
 
 .rank {
   flex: none;
-  width: 40rpx;
+  width: 18px;
   text-align: center;
-  font-size: 28rpx;
+  font-size: 13px;
   font-weight: 700;
   color: var(--label-3);
   font-variant-numeric: tabular-nums;
@@ -551,14 +652,14 @@ page {
 }
 
 .divider {
-  height: 1rpx;
+  height: 0.5px;
   background: var(--separator);
-  margin: 22rpx 0;
+  margin: 10px 0;
 }
 
 .empty-state {
   text-align: center;
-  padding: 72rpx 32rpx;
+  padding: 28px 16px;
   color: var(--label-3);
-  font-size: 26rpx;
+  font-size: 12.5px;
 }

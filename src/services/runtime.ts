@@ -3,10 +3,12 @@ import { CapabilitiesStore, PlatformApi } from '@stuhelper/sdk/capabilities'
 import { FavoritesClient } from '@stuhelper/sdk/favorites'
 import { LegalClient } from '@stuhelper/sdk/legal'
 import { NotificationsClient } from '@stuhelper/sdk/notifications'
+import { ResourcesClient } from '@stuhelper/sdk/resources'
 import { SessionApi, SessionMachine } from '@stuhelper/sdk/session'
 import { HttpClient, type Transport } from '@stuhelper/sdk/transport'
 import { createWechatTransport, type WechatRequestFn, type WechatTokenStore } from '@stuhelper/sdk/transport/wechat'
 import { VerificationClient } from '@stuhelper/sdk/verification'
+import { CommunityStore } from './community'
 import { createDemoTransport } from './demo'
 import {
   createWxStorage,
@@ -30,7 +32,9 @@ export interface Runtime {
   readonly favorites: FavoritesClient
   readonly legal: LegalClient
   readonly notifications: NotificationsClient
+  readonly resources: ResourcesClient
   readonly verification: VerificationClient
+  readonly community: CommunityStore
 }
 
 export interface CreateRuntimeOptions {
@@ -110,7 +114,9 @@ export function createRuntime(options: CreateRuntimeOptions = {}): Runtime {
     favorites: new FavoritesClient(http),
     legal: new LegalClient(http),
     notifications: new NotificationsClient(http),
+    resources: new ResourcesClient(http),
     verification: new VerificationClient(http),
+    community: new CommunityStore(),
   }
 }
 

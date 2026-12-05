@@ -43,6 +43,8 @@ Page({
       wx.navigateTo({ url: `/packages/academic/course/index?id=${encodeURIComponent(target)}` })
     } else if (kind === 'teacher') {
       wx.navigateTo({ url: `/packages/academic/teacher/index?id=${encodeURIComponent(target)}` })
+    } else if (kind === 'resource') {
+      wx.navigateTo({ url: `/packages/resources/detail/index?id=${encodeURIComponent(target)}` })
     }
   },
 

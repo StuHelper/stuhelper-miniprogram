@@ -10,9 +10,11 @@
   },
   "tabs": {
     "home": "Inicio",
-    "directory": "Catálogo",
+    "directory": "Estudios",
     "schedule": "Horario",
-    "me": "Perfil"
+    "me": "Perfil",
+    "wall": "Campus",
+    "messages": "Mensajes"
   },
   "home": {
     "welcome": "Asistente académico",
@@ -26,7 +28,9 @@
     "openFavorites": "Mis favoritos",
     "openVerification": "Verificación estudiantil",
     "openNotifications": "Notificaciones",
-    "consentBanner": "Revisa y acepta los términos y la política de privacidad vigentes."
+    "consentBanner": "Revisa y acepta los términos y la política de privacidad vigentes.",
+    "latestResources": "Últimos apuntes",
+    "wallHot": "Muro del campus"
   },
   "directory": {
     "courses": "Cursos",
@@ -38,7 +42,8 @@
     "sortName": "Nombre",
     "reviewsCount": "reseñas",
     "loadMore": "Cargar más",
-    "noMore": "Fin de la lista"
+    "noMore": "Fin de la lista",
+    "resources": "Apuntes"
   },
   "schedule": {
     "title": "Mi horario",
@@ -103,5 +108,31 @@
     "markAllRead": "Marcar todo leído",
     "unread": "Sin leer",
     "removeFavorite": "Quitar"
+  },
+  "resources": {
+    "title": "Recursos",
+    "allCategories": "Todo",
+    "downloads": "descargas",
+    "preview": "Vista previa",
+    "download": "Abrir / Guardar",
+    "relatedCourse": "Curso relacionado",
+    "empty": "No hay recursos"
+  },
+  "wall": {
+    "title": "Muro del campus",
+    "compose": "Publicar",
+    "publish": "Publicar",
+    "placeholder": "Buscar publicaciones o temas",
+    "anonymous": "Publicar en anónimo",
+    "commentPlaceholder": "Escribe un comentario…",
+    "send": "Enviar"
+  },
+  "chat": {
+    "groups": "Grupos",
+    "notifications": "Avisos",
+    "members": "miembros",
+    "online": "en línea",
+    "inputPlaceholder": "Escribe un mensaje…",
+    "send": "Enviar"
   }
 }

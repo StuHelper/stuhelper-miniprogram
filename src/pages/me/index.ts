@@ -1,121 +1,142 @@
-import { Mutation } from '@stuhelper/sdk/mutation'
-import { localeLabels, pageLocaleData, setLocale, supportedLocales } from '../../i18n/index'
-import { signOutMiniProgram } from '../../services/auth'
+import { createIdempotencyKey } from '@stuhelper/sdk/mutation'
+import { localeLabels, pageLocaleData, setLocale, supportedLocales, type Locale } from '../../i18n/index'
+import { getNavMetrics } from '../../services/layout'
 import { bootstrapRuntime, getRuntime } from '../../services/runtime'
-import { DEMO_MODE_KEY } from '../../services/storage'
+import { API_BASE_OVERRIDE_KEY, createWxStorage, DEMO_MODE_KEY, PLACEHOLDER_API_BASE } from '../../services/storage'
 
-const unbindMutation = new Mutation()
+const localeOptions = supportedLocales.map((code) => ({ code, label: localeLabels[code] }))
 
 Page({
   data: {
     ...pageLocaleData(),
-    isDemo: false,
-    baseUrl: '',
-    sessionState: 'guest',
+    ...getNavMetrics(),
+    locales: localeOptions,
+    sessionState: 'loading',
+    isDemo: true,
     nickname: '',
-    bio: '',
-    avatarInitial: 'S',
-    localeNames: supportedLocales.map((code) => localeLabels[code]),
-    localeIndex: 0,
+    bio: 'StuHelper 校园成员',
+    avatarLetter: 'S',
+    apiBase: '',
   },
 
   onShow() {
-    const loc = pageLocaleData()
-    const idx = supportedLocales.indexOf(loc.locale)
+    this.setData({ ...pageLocaleData(), ...getNavMetrics() })
+    const tabBar = this.getTabBar?.() as { syncLocale?: (selected: number) => void } | undefined
+    tabBar?.syncLocale?.(4)
+    void this.refresh()
+  },
+
+  async refresh() {
     const rt = getRuntime()
+    if (rt.session.state.state === 'loading') {
+      await rt.session.reload()
+    }
     const snap = rt.session.state
-    const nickname = snap.session?.profile.nickname ?? ''
-    const bio = typeof snap.session?.profile.bio === 'string' ? snap.session.profile.bio : ''
+    const nickname = snap.session?.profile.nickname || this.data.t.account.guest
+    const rawBio = (snap.session?.profile as Record<string, unknown> | undefined)?.bio
     this.setData({
-      ...loc,
       isDemo: rt.isDemo,
-      baseUrl: rt.baseUrl,
-      localeIndex: idx >= 0 ? idx : 0,
       sessionState: snap.state,
       nickname,
-      bio,
-      avatarInitial: nickname ? nickname.slice(0, 1) : 'S',
+      bio: typeof rawBio === 'string' && rawBio ? rawBio : 'StuHelper 校园成员',
+      avatarLetter: nickname.slice(0, 1).toUpperCase() || 'S',
+      apiBase: rt.baseUrl === PLACEHOLDER_API_BASE ? '' : rt.baseUrl,
     })
-    wx.setNavigationBarTitle({ title: loc.t.tabs.me })
-    const tabBar = this.getTabBar?.() as { syncLocale?: (selected: number) => void } | undefined
-    tabBar?.syncLocale?.(3)
   },
 
   onProfileTap() {
-    const state = getRuntime().session.state.state
-    if (state === 'consent') {
-      wx.navigateTo({ url: '/pages/auth/consent/index' })
+    if (this.data.sessionState !== 'member') {
+      wx.navigateTo({ url: '/pages/auth/login/index' })
       return
     }
-    if (state !== 'member') {
-      wx.navigateTo({ url: '/pages/auth/login/index' })
+    wx.navigateTo({ url: '/packages/account/verification/index' })
+  },
+
+  onOpenSchedule() {
+    wx.navigateTo({ url: '/pages/schedule/index' })
+  },
+
+  onOpenResources() {
+    wx.setStorageSync('stuhelper.dir_tab', 'resource')
+    wx.switchTab({ url: '/pages/directory/index' })
+  },
+
+  onOpenFavorites() {
+    wx.navigateTo({ url: '/packages/account/favorites/index' })
+  },
+
+  onOpenMyReviews() {
+    wx.navigateTo({ url: '/packages/academic/my-reviews/index' })
+  },
+
+  onOpenVerification() {
+    wx.navigateTo({ url: '/packages/account/verification/index' })
+  },
+
+  onOpenNotifications() {
+    wx.navigateTo({ url: '/packages/account/notifications/index' })
+  },
+
+  onOpenLegal(e: WechatMiniprogram.TouchEvent) {
+    const slug = (e.currentTarget.dataset.slug as string) || 'terms'
+    wx.navigateTo({ url: `/packages/account/legal/index?slug=${encodeURIComponent(slug)}` })
+  },
+
+  onEnableDemo() {
+    const storage = createWxStorage()
+    storage.set(DEMO_MODE_KEY, '1')
+    bootstrapRuntime()
+    wx.showToast({ title: '已切换演示数据', icon: 'none' })
+    void this.refresh()
+  },
+
+  onDisableDemo() {
+    const storage = createWxStorage()
+    storage.set(DEMO_MODE_KEY, '0')
+    bootstrapRuntime()
+    this.setData({ isDemo: false })
+  },
+
+  onApiInput(e: WechatMiniprogram.Input) {
+    this.setData({ apiBase: e.detail.value })
+  },
+
+  onSaveApiBase() {
+    const url = this.data.apiBase.trim().replace(/\/+$/, '')
+    if (!url.startsWith('https://') && !url.startsWith('http://')) {
+      wx.showToast({ title: '请填写 http(s):// 域名', icon: 'none' })
+      return
     }
+    const storage = createWxStorage()
+    storage.set(API_BASE_OVERRIDE_KEY, url)
+    storage.set(DEMO_MODE_KEY, '0')
+    bootstrapRuntime({ baseUrl: url, demo: false })
+    wx.showToast({ title: '后端地址已保存', icon: 'success' })
+    void this.refresh()
   },
 
-  onNavigate(e: WechatMiniprogram.TouchEvent) {
-    const url = e.currentTarget.dataset.url as string | undefined
-    if (url) wx.navigateTo({ url })
-  },
-
-  onLocaleChange(e: WechatMiniprogram.PickerChange) {
-    const idx = Number(e.detail.value)
-    const next = supportedLocales[idx]
-    if (!next) return
-    setLocale(next)
-    const loc = pageLocaleData()
-    this.setData({ ...loc, localeIndex: idx })
-    wx.setNavigationBarTitle({ title: loc.t.tabs.me })
+  onSelectLocale(e: WechatMiniprogram.TouchEvent) {
+    const code = e.currentTarget.dataset.code as Locale | undefined
+    if (!code) return
+    setLocale(code)
+    this.setData(pageLocaleData())
     const tabBar = this.getTabBar?.() as { syncLocale?: (selected: number) => void } | undefined
-    tabBar?.syncLocale?.(3)
-  },
-
-  async onToggleDemoMode() {
-    const rt = getRuntime()
-    const nextDemo = !rt.isDemo
-    rt.storage.set(DEMO_MODE_KEY, nextDemo ? '1' : '0')
-    const nextRt = bootstrapRuntime({ demo: nextDemo })
-    await Promise.allSettled([nextRt.capabilities.load(), nextRt.session.reload()])
-    const snap = nextRt.session.state
-    const nickname = snap.session?.profile.nickname ?? ''
-    this.setData({
-      isDemo: nextRt.isDemo,
-      baseUrl: nextRt.baseUrl,
-      sessionState: snap.state,
-      nickname,
-      bio: typeof snap.session?.profile.bio === 'string' ? snap.session.profile.bio : '',
-      avatarInitial: nickname ? nickname.slice(0, 1) : 'S',
-    })
-    wx.showToast({ title: nextDemo ? '已切换至演示数据' : '已切换至真实后端', icon: 'none' })
+    tabBar?.syncLocale?.(4)
   },
 
   async onSignOut() {
-    try {
-      await signOutMiniProgram(getRuntime(), false)
-      this.setData({ sessionState: 'guest', nickname: '', bio: '', avatarInitial: 'S' })
-    } catch {
-      wx.showToast({ title: this.data.t.app.unavailable, icon: 'none' })
-    }
-  },
-
-  async onSignOutAll() {
-    try {
-      await signOutMiniProgram(getRuntime(), true)
-      this.setData({ sessionState: 'guest', nickname: '', bio: '', avatarInitial: 'S' })
-    } catch {
-      wx.showToast({ title: this.data.t.app.unavailable, icon: 'none' })
-    }
+    const rt = getRuntime()
+    await rt.session.api.signOut(false).catch(() => {})
+    rt.tokens.clearToken()
+    rt.session.invalidate()
+    void this.refresh()
   },
 
   async onUnbindWechat() {
     const rt = getRuntime()
-    try {
-      await unbindMutation.run('DELETE /api/v1/auth/wechat/miniprogram/binding', undefined, (_b, key) =>
-        rt.session.api.unbindWechatMiniProgram(key),
-      )
-      await signOutMiniProgram(rt, false)
-      this.setData({ sessionState: 'guest', nickname: '', bio: '', avatarInitial: 'S' })
-    } catch {
-      wx.showToast({ title: this.data.t.app.unavailable, icon: 'none' })
-    }
+    await rt.session.api.unbindWechatMiniProgram(createIdempotencyKey()).catch(() => {})
+    rt.tokens.clearToken()
+    rt.session.invalidate()
+    void this.refresh()
   },
 })

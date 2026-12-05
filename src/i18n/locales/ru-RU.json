@@ -10,9 +10,11 @@
   },
   "tabs": {
     "home": "Главная",
-    "directory": "Каталог",
+    "directory": "Учёба",
     "schedule": "Расписание",
-    "me": "Профиль"
+    "me": "Профиль",
+    "wall": "Стена",
+    "messages": "Чаты"
   },
   "home": {
     "welcome": "Учебный помощник",
@@ -26,7 +28,9 @@
     "openFavorites": "Избранное",
     "openVerification": "Верификация студента",
     "openNotifications": "Уведомления",
-    "consentBanner": "Прочитайте и примите актуальные условия и политику конфиденциальности."
+    "consentBanner": "Прочитайте и примите актуальные условия и политику конфиденциальности.",
+    "latestResources": "Новые материалы",
+    "wallHot": "Стена кампуса"
   },
   "directory": {
     "courses": "Курсы",
@@ -38,7 +42,8 @@
     "sortName": "По имени",
     "reviewsCount": "отзывов",
     "loadMore": "Загрузить ещё",
-    "noMore": "Конец списка"
+    "noMore": "Конец списка",
+    "resources": "Материалы"
   },
   "schedule": {
     "title": "Моё расписание",
@@ -103,5 +108,31 @@
     "markAllRead": "Отметить все прочитанными",
     "unread": "Непрочитано",
     "removeFavorite": "Удалить"
+  },
+  "resources": {
+    "title": "Учебные материалы",
+    "allCategories": "Все",
+    "downloads": "скач.",
+    "preview": "Просмотр",
+    "download": "Открыть",
+    "relatedCourse": "Связанный курс",
+    "empty": "Материалы не найдены"
+  },
+  "wall": {
+    "title": "Стена кампуса",
+    "compose": "Пост",
+    "publish": "Опубликовать",
+    "placeholder": "Поиск постов и тем",
+    "anonymous": "Анонимно",
+    "commentPlaceholder": "Написать комментарий…",
+    "send": "Отправить"
+  },
+  "chat": {
+    "groups": "Группы",
+    "notifications": "Уведомления",
+    "members": "уч.",
+    "online": "онлайн",
+    "inputPlaceholder": "Написать сообщение…",
+    "send": "Отправить"
   }
 }

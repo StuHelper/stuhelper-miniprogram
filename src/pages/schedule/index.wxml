@@ -1,23 +1,19 @@
-<view class="page-shell {{rtl ? 'rtl' : ''}}">
-  <view wx:if="{{sessionState !== 'member'}}" class="card empty-state">
-    <view class="muted" style="margin-bottom: 24rpx;">{{t.app.loginRequired}}</view>
-    <button class="btn-primary" bindtap="onSignIn">{{t.auth.wechatLogin}}</button>
+<view class="page-shell no-tabbar {{rtl ? 'rtl' : ''}}">
+  <view class="sch-header">
+    <view wx:if="{{terms.length > 0}}" class="seg-tabs">
+      <view
+        wx:for="{{terms}}"
+        wx:key="id"
+        class="seg-tab {{selectedTermId === item.id ? 'seg-tab-active' : ''}}"
+        data-term="{{item.id}}"
+        bindtap="onSelectTerm"
+      >{{item.name}}</view>
+    </view>
+    <text class="caption">{{visibleLessons.length}} 节</text>
   </view>
 
-  <block wx:else>
-    <view wx:if="{{terms.length > 0}}" class="row" style="margin-bottom: 14rpx;">
-      <view class="seg-tabs">
-        <view
-          wx:for="{{terms}}"
-          wx:key="id"
-          class="seg-tab {{item.id === selectedTermId ? 'seg-tab-active' : ''}}"
-          data-id="{{item.id}}"
-          bindtap="onSelectTerm"
-        >{{item.name}}</view>
-      </view>
-    </view>
-
-    <scroll-view class="day-strip" scroll-x enable-flex show-scrollbar="{{false}}">
+  <view class="sch-days">
+    <scroll-view class="chip-strip" scroll-x show-scrollbar="{{false}}">
       <view class="chip {{selectedDay === 0 ? 'chip-active' : ''}}" data-day="0" bindtap="onSelectDay">全部</view>
       <view
         wx:for="{{weekdays}}"
@@ -27,33 +23,31 @@
         bindtap="onSelectDay"
       >{{item.label}}</view>
     </scroll-view>
+  </view>
 
-    <view wx:if="{{loading}}" class="empty-state">{{t.app.loading}}</view>
-    <view wx:elif="{{error}}" class="card">
-      <view class="muted">{{error}}</view>
-      <view style="margin-top: 16rpx;">
-        <button class="btn-secondary" bindtap="onReload">{{t.app.retry}}</button>
+  <view wx:if="{{loading}}" class="empty-state">{{t.app.loading}}</view>
+  <view wx:elif="{{error}}" class="card">
+    <view class="muted">{{error}}</view>
+  </view>
+  <view wx:elif="{{visibleLessons.length === 0}}" class="card empty-state">{{t.schedule.empty}}</view>
+  <view wx:else class="card">
+    <view
+      wx:for="{{visibleLessons}}"
+      wx:key="key"
+      class="lesson-card {{item.toneClass}}"
+      data-id="{{item.courseId}}"
+      bindtap="onOpenCourse"
+    >
+      <view class="lesson-time">
+        <text class="sch-day-tag">{{item.dayLabel}}</text>
+        <text class="lesson-clock">{{item.startTime}}</text>
+        <text class="lesson-period">{{item.sectionLabel}}</text>
       </view>
-    </view>
-    <view wx:elif="{{visibleLessons.length === 0}}" class="card empty-state">{{t.schedule.empty}}</view>
-
-    <view wx:else class="card">
-      <view
-        wx:for="{{visibleLessons}}"
-        wx:key="key"
-        class="lesson-card {{item.toneClass}}"
-        data-id="{{item.courseId}}"
-        bindtap="onOpenCourse"
-      >
-        <view class="lesson-time">
-          <text class="lesson-clock">{{item.startTime}}</text>
-          <text class="lesson-period">{{item.dayLabel}} · {{item.sectionLabel}}</text>
-        </view>
-        <view class="group-body">
-          <text class="group-title truncate">{{item.courseName}}</text>
-          <text class="group-sub truncate">{{item.location}}{{item.teacher ? ' · ' + item.teacher : ''}}</text>
-        </view>
+      <view class="group-body">
+        <text class="group-title truncate">{{item.courseName}}</text>
+        <text class="group-sub truncate">{{item.location}}{{item.teacher ? ' · ' + item.teacher : ''}}</text>
       </view>
+      <text class="chevron">›</text>
     </view>
-  </block>
+  </view>
 </view>

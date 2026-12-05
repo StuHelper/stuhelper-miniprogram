@@ -1,0 +1,52 @@
+<view class="page-shell no-tabbar {{rtl ? 'rtl' : ''}}">
+  <view wx:if="{{loading && !item}}" class="empty-state">{{t.app.loading}}</view>
+  <view wx:elif="{{error}}" class="card">
+    <view class="muted">{{error}}</view>
+  </view>
+
+  <block wx:elif="{{item}}">
+    <view class="card">
+      <view class="res-head">
+        <view class="file-thumb {{extClass}}">{{ext}}</view>
+        <view class="group-body">
+          <text class="res-title">{{title}}</text>
+          <text class="caption" style="margin-top: 3px;">{{categoryName}} · {{fileSize}} · {{downloads}} {{t.resources.downloads}}</text>
+        </view>
+      </view>
+
+      <view wx:if="{{tags.length > 0}}" class="wrap" style="margin-bottom: 8px;">
+        <text wx:for="{{tags}}" wx:key="*this" class="tag">{{item}}</text>
+      </view>
+
+      <view wx:if="{{description}}" class="res-desc">{{description}}</view>
+
+      <view class="res-file-box">
+        <view class="group-body">
+          <text class="group-title truncate">{{filename}}</text>
+          <text class="group-sub">支持微信原生文档预览（PDF / PPTX / DOCX）</text>
+        </view>
+        <text class="tag-info">{{ext}}</text>
+      </view>
+
+      <view class="res-actions">
+        <button class="btn-primary" loading="{{downloading}}" bindtap="onPreviewOrDownload">
+          {{t.resources.download}}
+        </button>
+        <button class="{{favorite ? 'btn-fill' : 'btn-secondary'}}" bindtap="onToggleFavorite">
+          {{favorite ? t.academic.favorited : t.academic.favorite}}
+        </button>
+      </view>
+    </view>
+
+    <view wx:if="{{courseId}}" class="group">
+      <view class="group-row has-icon" hover-class="group-row-hover" bindtap="onOpenCourse">
+        <view class="icon-tile tile-blue">课</view>
+        <view class="group-body">
+          <text class="group-title">{{courseName || courseId}}</text>
+          <text class="group-sub">{{t.resources.relatedCourse}} · 查看课程评分与全部评价</text>
+        </view>
+        <text class="chevron">›</text>
+      </view>
+    </view>
+  </block>
+</view>

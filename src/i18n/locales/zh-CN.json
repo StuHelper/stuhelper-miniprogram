@@ -10,9 +10,11 @@
   },
   "tabs": {
     "home": "首页",
-    "directory": "目录",
+    "directory": "学业",
     "schedule": "课表",
-    "me": "我的"
+    "me": "我的",
+    "wall": "校园墙",
+    "messages": "消息"
   },
   "home": {
     "welcome": "校园学习助手",
@@ -26,7 +28,9 @@
     "openFavorites": "我的收藏",
     "openVerification": "学生认证",
     "openNotifications": "站内通知",
-    "consentBanner": "请先阅读并同意最新的用户服务协议与隐私政策"
+    "consentBanner": "请先阅读并同意最新的用户服务协议与隐私政策",
+    "latestResources": "最新资料",
+    "wallHot": "校园墙热议"
   },
   "directory": {
     "courses": "课程",
@@ -38,7 +42,8 @@
     "sortName": "名称",
     "reviewsCount": "条评价",
     "loadMore": "加载更多",
-    "noMore": "没有更多了"
+    "noMore": "没有更多了",
+    "resources": "资料"
   },
   "schedule": {
     "title": "我的课表",
@@ -103,5 +108,31 @@
     "markAllRead": "全部标为已读",
     "unread": "未读",
     "removeFavorite": "取消收藏"
+  },
+  "resources": {
+    "title": "学习资料",
+    "allCategories": "全部",
+    "downloads": "次下载",
+    "preview": "预览文档",
+    "download": "保存 / 打开",
+    "relatedCourse": "关联课程",
+    "empty": "暂无符合条件的资料"
+  },
+  "wall": {
+    "title": "校园墙",
+    "compose": "发帖",
+    "publish": "发布帖子",
+    "placeholder": "搜索帖子、话题或课程",
+    "anonymous": "匿名发布",
+    "commentPlaceholder": "说点什么…",
+    "send": "发送"
+  },
+  "chat": {
+    "groups": "群聊",
+    "notifications": "通知",
+    "members": "人",
+    "online": "在线",
+    "inputPlaceholder": "发消息，或分享课程/资料…",
+    "send": "发送"
   }
 }

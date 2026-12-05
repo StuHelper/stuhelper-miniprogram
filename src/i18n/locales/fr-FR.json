@@ -10,9 +10,11 @@
   },
   "tabs": {
     "home": "Accueil",
-    "directory": "Catalogue",
+    "directory": "Études",
     "schedule": "Emploi du temps",
-    "me": "Moi"
+    "me": "Moi",
+    "wall": "Campus",
+    "messages": "Messages"
   },
   "home": {
     "welcome": "Assistant universitaire",
@@ -26,7 +28,9 @@
     "openFavorites": "Mes favoris",
     "openVerification": "Vérification étudiante",
     "openNotifications": "Notifications",
-    "consentBanner": "Veuillez lire et accepter les conditions et la politique de confidentialité."
+    "consentBanner": "Veuillez lire et accepter les conditions et la politique de confidentialité.",
+    "latestResources": "Nouvelles ressources",
+    "wallHot": "Mur du campus"
   },
   "directory": {
     "courses": "Cours",
@@ -38,7 +42,8 @@
     "sortName": "Nom",
     "reviewsCount": "avis",
     "loadMore": "Charger plus",
-    "noMore": "Fin de la liste"
+    "noMore": "Fin de la liste",
+    "resources": "Ressources"
   },
   "schedule": {
     "title": "Mon emploi du temps",
@@ -103,5 +108,31 @@
     "markAllRead": "Tout marquer comme lu",
     "unread": "Non lu",
     "removeFavorite": "Retirer"
+  },
+  "resources": {
+    "title": "Ressources",
+    "allCategories": "Tout",
+    "downloads": "téléch.",
+    "preview": "Aperçu",
+    "download": "Ouvrir / Enregistrer",
+    "relatedCourse": "Cours associé",
+    "empty": "Aucune ressource trouvée"
+  },
+  "wall": {
+    "title": "Mur du campus",
+    "compose": "Publier",
+    "publish": "Publier",
+    "placeholder": "Rechercher posts ou sujets",
+    "anonymous": "Publier anonymement",
+    "commentPlaceholder": "Écrire un commentaire…",
+    "send": "Envoyer"
+  },
+  "chat": {
+    "groups": "Groupes",
+    "notifications": "Alertes",
+    "members": "membres",
+    "online": "en ligne",
+    "inputPlaceholder": "Écrire un message…",
+    "send": "Envoyer"
   }
 }

@@ -10,9 +10,11 @@
   },
   "tabs": {
     "home": "ホーム",
-    "directory": "一覧",
+    "directory": "学業",
     "schedule": "時間割",
-    "me": "マイページ"
+    "me": "マイページ",
+    "wall": "掲示板",
+    "messages": "メッセージ"
   },
   "home": {
     "welcome": "キャンパス学習アシスタント",
@@ -26,7 +28,9 @@
     "openFavorites": "お気に入り",
     "openVerification": "学生認証",
     "openNotifications": "お知らせ",
-    "consentBanner": "最新の利用規約とプライバシーポリシーをご確認のうえ同意してください。"
+    "consentBanner": "最新の利用規約とプライバシーポリシーをご確認のうえ同意してください。",
+    "latestResources": "新着資料",
+    "wallHot": "キャンパス掲示板"
   },
   "directory": {
     "courses": "講義",
@@ -38,7 +42,8 @@
     "sortName": "名前順",
     "reviewsCount": "件のレビュー",
     "loadMore": "さらに読み込む",
-    "noMore": "これ以上ありません"
+    "noMore": "これ以上ありません",
+    "resources": "資料"
   },
   "schedule": {
     "title": "マイ時間割",
@@ -103,5 +108,31 @@
     "markAllRead": "すべて既読にする",
     "unread": "未読",
     "removeFavorite": "削除"
+  },
+  "resources": {
+    "title": "学習資料",
+    "allCategories": "すべて",
+    "downloads": "件のDL",
+    "preview": "プレビュー",
+    "download": "開く / 保存",
+    "relatedCourse": "関連科目",
+    "empty": "一致する資料はありません"
+  },
+  "wall": {
+    "title": "キャンパス掲示板",
+    "compose": "投稿",
+    "publish": "投稿する",
+    "placeholder": "投稿・話題・科目を検索",
+    "anonymous": "匿名で投稿",
+    "commentPlaceholder": "コメントを入力…",
+    "send": "送信"
+  },
+  "chat": {
+    "groups": "グループ",
+    "notifications": "通知",
+    "members": "人",
+    "online": "オンライン",
+    "inputPlaceholder": "メッセージを入力…",
+    "send": "送信"
   }
 }

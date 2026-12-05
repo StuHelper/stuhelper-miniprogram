@@ -196,5 +196,26 @@ describe('Mini Program native client scenarios (CLIENT-01..CLIENT-05)', () => {
     ])
     expect(course.name).toBeTruthy()
     expect(reviews.items.length).toBeGreaterThan(0)
+
+    const [cats, resPage] = await Promise.all([
+      rt.resources.categories(),
+      rt.resources.list({ limit: 10 }),
+    ])
+    expect(cats.length).toBeGreaterThan(0)
+    expect(resPage.items.length).toBeGreaterThan(0)
+    const resItem = await rt.resources.item(resPage.items[0]!.id)
+    expect(resItem.current?.metadata.title).toBeTruthy()
+
+    const createdPost = rt.community.createPost({
+      channel: 'course',
+      title: '测试帖子',
+      body: '正文内容',
+      tags: ['选课'],
+      anonymous: false,
+      author: '林知夏',
+    })
+    expect(rt.community.getPost(createdPost.id)?.title).toBe('测试帖子')
+    const sentMsg = rt.community.sendMessage('grp-ds', '你好同学们', '林知夏')
+    expect(sentMsg?.text).toBe('你好同学们')
   })
 })

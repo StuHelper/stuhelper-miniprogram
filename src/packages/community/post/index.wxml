@@ -1,0 +1,79 @@
+<view class="page-shell post-detail-shell {{rtl ? 'rtl' : ''}}">
+  <view wx:if="{{!post}}" class="card empty-state">{{t.app.empty}}</view>
+  <block wx:else>
+    <view class="pd-cover" style="background: {{post.coverStyle}};">
+      <view class="pd-cover-top">
+        <text class="pd-cover-tag">{{post.coverTag}}</text>
+        <text style="font-size: 11px; opacity: 0.9;">{{post.coverBadge}}</text>
+      </view>
+      <view class="pd-cover-hl">{{post.coverHighlight}}</view>
+    </view>
+
+    <view class="card">
+      <view class="pd-author-row">
+        <view class="icon-tile {{post.avatarTone}}">{{post.avatarChar}}</view>
+        <view class="group-body">
+          <text class="group-title">{{post.author}}</text>
+          <text class="group-sub">{{post.time}} · {{post.channelLabel}}</text>
+        </view>
+        <text wx:if="{{post.anonymous}}" class="tag">匿名保护</text>
+      </view>
+      <view class="pd-title">{{post.title}}</view>
+      <view class="pd-body">{{post.body}}</view>
+      <view class="wrap">
+        <text wx:for="{{post.tags}}" wx:key="*this" class="tag-info">#{{item}}</text>
+      </view>
+    </view>
+
+    <view wx:if="{{post.link}}" class="group">
+      <view class="group-row has-icon" hover-class="group-row-hover" bindtap="onOpenLink">
+        <view class="icon-tile {{post.link.kind === 'course' ? 'tile-blue' : 'tile-orange'}}">
+          {{post.link.kind === 'course' ? '课' : '资'}}
+        </view>
+        <view class="group-body">
+          <text class="group-title truncate">{{post.link.title}}</text>
+          <text class="group-sub truncate">{{post.link.sub}}</text>
+        </view>
+        <text class="chevron">›</text>
+      </view>
+    </view>
+
+    <view class="section-head">
+      <text class="section-title">全部评论</text>
+      <text class="caption">{{post.comments.length}} 条</text>
+    </view>
+    <view wx:if="{{post.comments.length === 0}}" class="card empty-state">还没有评论，来抢个沙发吧</view>
+    <view wx:else class="group">
+      <view wx:for="{{post.comments}}" wx:key="id" class="pd-comment">
+        <view class="icon-tile icon-tile-sm {{item.avatarTone}}" style="margin-top: 2px;">{{item.avatarChar}}</view>
+        <view class="group-body">
+          <view class="row">
+            <text class="caption" style="font-weight: 600; color: var(--label-2);">{{item.author}}</text>
+            <text class="caption">{{item.time}}</text>
+          </view>
+          <text class="pd-comment-text">{{item.text}}</text>
+        </view>
+      </view>
+    </view>
+
+    <view class="pd-bar">
+      <input
+        class="pd-input"
+        value="{{commentText}}"
+        placeholder="{{t.wall.commentPlaceholder}}"
+        confirm-type="send"
+        bindinput="onCommentInput"
+        bindconfirm="onSendComment"
+      />
+      <view wx:if="{{commentText}}" class="pd-send" bindtap="onSendComment">{{t.wall.send}}</view>
+      <block wx:else>
+        <view class="pd-act {{post.liked ? 'pd-act-on' : ''}}" bindtap="onToggleLike">
+          {{post.liked ? '♥' : '♡'}} {{post.likes}}
+        </view>
+        <view class="pd-act {{post.collected ? 'pd-act-on' : ''}}" bindtap="onToggleCollect">
+          {{post.collected ? '★' : '☆'}}
+        </view>
+      </block>
+    </view>
+  </block>
+</view>

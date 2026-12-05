@@ -1,0 +1,58 @@
+<view class="page-shell chat-shell {{rtl ? 'rtl' : ''}}">
+  <view wx:if="{{!group}}" class="card empty-state">{{t.app.empty}}</view>
+  <block wx:else>
+    <view class="chat-notice">
+      <text style="font-weight: 700; flex: none;">公告</text>
+      <text>{{group.notice}}</text>
+    </view>
+
+    <view class="chat-list">
+      <view
+        wx:for="{{group.messages}}"
+        wx:key="id"
+        class="msg-row {{item.mine ? 'msg-row-mine' : ''}}"
+      >
+        <view class="icon-tile {{item.avatarTone}}">{{item.avatarChar}}</view>
+        <view class="msg-col {{item.mine ? 'msg-col-mine' : ''}}">
+          <view wx:if="{{!item.mine}}" class="msg-sender-line">
+            <text class="msg-sender">{{item.sender}}</text>
+            <text wx:if="{{item.role}}" class="tag-info">{{item.role}}</text>
+            <text class="msg-sender">{{item.time}}</text>
+          </view>
+          <view wx:if="{{item.text}}" class="bubble {{item.mine ? 'bubble-mine' : ''}}">
+            {{item.text}}
+          </view>
+          <view
+            wx:if="{{item.card}}"
+            class="share-card"
+            data-kind="{{item.card.kind}}"
+            data-id="{{item.card.id}}"
+            bindtap="onOpenCard"
+          >
+            <view class="icon-tile {{item.card.kind === 'course' ? 'tile-blue' : 'tile-orange'}}">
+              {{item.card.kind === 'course' ? '课' : '资'}}
+            </view>
+            <view class="group-body">
+              <text class="group-title truncate">{{item.card.title}}</text>
+              <text class="group-sub truncate">{{item.card.sub}}</text>
+            </view>
+            <text class="chevron">›</text>
+          </view>
+        </view>
+      </view>
+    </view>
+
+    <view class="chat-bar">
+      <view class="chat-quick-btn" bindtap="onShareCourse">+ 课程</view>
+      <input
+        class="chat-input"
+        value="{{draft}}"
+        placeholder="{{t.chat.inputPlaceholder}}"
+        confirm-type="send"
+        bindinput="onInput"
+        bindconfirm="onSend"
+      />
+      <view class="chat-send-btn" bindtap="onSend">{{t.chat.send}}</view>
+    </view>
+  </block>
+</view>

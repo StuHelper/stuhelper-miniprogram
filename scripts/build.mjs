@@ -22,6 +22,7 @@ const sdkSubpaths = [
   'favorites',
   'legal',
   'notifications',
+  'resources',
   'verification',
 ]
 

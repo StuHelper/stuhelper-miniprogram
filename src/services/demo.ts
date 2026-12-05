@@ -267,6 +267,116 @@ export function createDemoTransport(): Transport {
     ],
   }
 
+  const resourceCategories = [
+    { id: 'exam', order: 1, names: { 'zh-CN': '历年真题', en: 'Past Exams' } },
+    { id: 'slides', order: 2, names: { 'zh-CN': '课件讲义', en: 'Slides' } },
+    { id: 'notes', order: 3, names: { 'zh-CN': '复习笔记', en: 'Study Notes' } },
+    { id: 'lab', order: 4, names: { 'zh-CN': '实验指导', en: 'Lab Guides' } },
+  ]
+
+  const resourcesList = [
+    {
+      id: 'res-ds-exam',
+      revision: 2,
+      state: 'published',
+      download_count: 682,
+      current: {
+        id: 'ver-1',
+        number: 2,
+        created_at: '2026-11-28T10:00:00Z',
+        category: { id: 'exam', names: { 'zh-CN': '历年真题', en: 'Past Exams' } },
+        metadata: {
+          title: '数据结构近五年期末真题与考点精讲（含详细解析）',
+          description: '涵盖 2021–2025 秋季学期期末原题、树与图论大题步骤评分细则、红黑树旋转与平摊分析高频证明汇总。',
+          tags: ['2025真题', '含解析', '红黑树'],
+          access: 'public',
+          associations: { school_id: 'buaa', course_id: 'course-ds', course_name: '数据结构与算法分析' },
+        },
+        file: { filename: '数据结构近五年期末真题与考点精讲.pdf', content_type: 'application/pdf', size: 5_033_164 },
+      },
+    },
+    {
+      id: 'res-os-lab',
+      revision: 1,
+      state: 'published',
+      download_count: 412,
+      current: {
+        id: 'ver-2',
+        number: 1,
+        created_at: '2026-11-25T16:30:00Z',
+        category: { id: 'lab', names: { 'zh-CN': '实验指导', en: 'Lab Guides' } },
+        metadata: {
+          title: '操作系统 MOS Lab0–Lab6 避坑清单与 GDB 调试脚本',
+          description: '梳理页表映射、TLB 重填异常、fork 写时复制与文件系统缓存块常见 Bug，附带一键 QEMU 断点配置。',
+          tags: ['MOS实验', 'GDB脚本', '高分经验'],
+          access: 'public',
+          associations: { school_id: 'buaa', course_id: 'course-os', course_name: '操作系统原理与实验' },
+        },
+        file: { filename: 'MOS实验避坑与GDB调试指南.pdf', content_type: 'application/pdf', size: 3_565_158 },
+      },
+    },
+    {
+      id: 'res-calc-notes',
+      revision: 3,
+      state: 'published',
+      download_count: 934,
+      current: {
+        id: 'ver-3',
+        number: 3,
+        created_at: '2026-11-20T09:15:00Z',
+        category: { id: 'notes', names: { 'zh-CN': '复习笔记', en: 'Study Notes' } },
+        metadata: {
+          title: '工科数学分析（上）中值定理与泰勒展开思维导图',
+          description: '全书 1–6 章核心定理构造套路总结，适合期中期末考前两天速过。',
+          tags: ['思维导图', '中值定理', '速通'],
+          access: 'public',
+          associations: { school_id: 'buaa', course_id: 'course-calc', course_name: '工科数学分析（上）' },
+        },
+        file: { filename: '工科数分上册核心定理手写笔记.pdf', content_type: 'application/pdf', size: 8_283_750 },
+      },
+    },
+    {
+      id: 'res-net-slides',
+      revision: 1,
+      state: 'published',
+      download_count: 318,
+      current: {
+        id: 'ver-4',
+        number: 1,
+        created_at: '2026-11-14T14:00:00Z',
+        category: { id: 'slides', names: { 'zh-CN': '课件讲义', en: 'Slides' } },
+        metadata: {
+          title: '计算机网络 Wireshark 抓包实验全套报文与讲义合集',
+          description: '包含 TCP 三次握手/拥塞控制、DNS、TLS 1.3 与 HTTP/2 抓包示例及课后思考题要点。',
+          tags: ['Wireshark', 'TCP/IP', '课件'],
+          access: 'public',
+          associations: { school_id: 'buaa', course_id: 'course-net', course_name: '计算机网络' },
+        },
+        file: { filename: '计网Wireshark抓包实验与课件合集.zip', content_type: 'application/zip', size: 12_942_080 },
+      },
+    },
+    {
+      id: 'res-ai-slides',
+      revision: 1,
+      state: 'published',
+      download_count: 256,
+      current: {
+        id: 'ver-5',
+        number: 1,
+        created_at: '2026-11-08T11:20:00Z',
+        category: { id: 'slides', names: { 'zh-CN': '课件讲义', en: 'Slides' } },
+        metadata: {
+          title: '人工智能导论 Transformer 与 RAG 实践讲义 PPTX',
+          description: '课堂补充讲义，包含注意力机制手算示例与本地小模型评测实验模板。',
+          tags: ['Transformer', 'RAG', 'PPT'],
+          access: 'public',
+          associations: { school_id: 'buaa', course_id: 'course-ai', course_name: '人工智能导论与实践' },
+        },
+        file: { filename: '人工智能导论_Transformer与RAG讲义.pptx', content_type: 'application/vnd.openxmlformats-officedocument.presentationml.presentation', size: 6_606_028 },
+      },
+    },
+  ]
+
   return async (req: TransportRequest): Promise<TransportResponse> => {
     const { path, params } = parseUrl(req.url)
     const method = req.method.toUpperCase()
@@ -275,7 +385,16 @@ export function createDemoTransport(): Transport {
     if (path === '/api/v1/system/capabilities') {
       return json(200, {
         api_version: 1,
-        capabilities: ['catalog.read', 'reviews.read', 'reviews.write', 'favorites.manage', 'notifications.inbox', 'profiles.public'],
+        capabilities: [
+          'catalog.read',
+          'reviews.read',
+          'reviews.write',
+          'resources.read',
+          'resources.write',
+          'favorites.manage',
+          'notifications.inbox',
+          'profiles.public',
+        ],
       })
     }
 
@@ -424,14 +543,53 @@ export function createDemoTransport(): Transport {
       return json(200, { items, next: '' })
     }
 
+    if (path === '/api/v1/resources/categories') {
+      return json(200, { items: resourceCategories, next_cursor: '' })
+    }
+
+    if (path === '/api/v1/resources/me/summary') {
+      return json(200, { total: 2, published: 2 })
+    }
+
+    if (path === '/api/v1/resources/me') {
+      return json(200, { items: resourcesList.slice(0, 2), total: 2, next_cursor: '' })
+    }
+
+    if (path === '/api/v1/resources/directories') {
+      return json(200, { items: [], next_cursor: '' })
+    }
+
+    if (path.startsWith('/api/v1/resources/items/')) {
+      const id = decodeURIComponent(path.slice('/api/v1/resources/items/'.length).split('/')[0] ?? '')
+      const found = resourcesList.find((r) => r.id === id)
+      return found ? json(200, found) : json(404, { code: 'not_found' })
+    }
+
+    if (path === '/api/v1/resources') {
+      const cat = params.category_id || ''
+      const cid = params.course_id || ''
+      const q = (params.query ?? params.q ?? '').trim().toLowerCase()
+      const items = resourcesList.filter((r) => {
+        if (cat && r.current.category.id !== cat) return false
+        if (cid && r.current.metadata.associations.course_id !== cid) return false
+        if (q) {
+          const hay = `${r.current.metadata.title} ${r.current.metadata.description} ${r.current.file.filename} ${r.current.metadata.tags.join(' ')}`.toLowerCase()
+          if (!hay.includes(q)) return false
+        }
+        return true
+      })
+      return json(200, { items, total: items.length, next_cursor: '' })
+    }
+
     if (path === '/api/v1/favorites/items' && method === 'POST') {
       const targetId = String(body.target_id || '')
       const targetObj = [...demoCourses, ...demoTeachers].find((c) => c.id === targetId)
+      const targetRes = resourcesList.find((r) => r.id === targetId)
       const created = {
         id: `fav-${++nextFavSeq}`,
         kind: String(body.kind || 'course'),
         target_id: targetId,
-        target_name: targetObj?.name ?? targetId,
+        target_name: targetObj?.name ?? targetRes?.current.metadata.title ?? targetId,
         revision: 1,
         created_at: '刚刚',
       }

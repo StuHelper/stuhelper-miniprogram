@@ -10,6 +10,7 @@
     >
       <image class="tab-svg" src="{{selected === index ? item.activeIcon : item.icon}}" mode="aspectFit" />
       <text class="tab-label">{{item.text}}</text>
+      <view wx:if="{{item.badge > 0}}" class="tab-badge">{{item.badge > 99 ? '99+' : item.badge}}</view>
     </view>
   </view>
 </view>

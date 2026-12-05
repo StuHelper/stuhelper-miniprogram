@@ -1,74 +1,117 @@
-<view class="page-shell {{rtl ? 'rtl' : ''}}">
-  <view class="dir-head">
-    <view class="seg-tabs">
-      <view class="seg-tab {{kind === 'course' ? 'seg-tab-active' : ''}}" data-kind="course" bindtap="onSelectKind">{{t.directory.courses}}</view>
-      <view class="seg-tab {{kind === 'teacher' ? 'seg-tab-active' : ''}}" data-kind="teacher" bindtap="onSelectKind">{{t.directory.teachers}}</view>
+<view class="page-shell custom-nav {{rtl ? 'rtl' : ''}}">
+  <view class="nav-sticky" style="padding-top: {{navTop}}px; padding-right: {{navRightPad}}px;">
+    <view class="nav-row" style="height: {{navHeight}}px;">
+      <view class="seg-tabs">
+        <view
+          class="seg-tab {{tab === 'course' ? 'seg-tab-active' : ''}}"
+          data-tab="course"
+          bindtap="onSwitchTab"
+        >{{t.directory.courses}}</view>
+        <view
+          class="seg-tab {{tab === 'teacher' ? 'seg-tab-active' : ''}}"
+          data-tab="teacher"
+          bindtap="onSwitchTab"
+        >{{t.directory.teachers}}</view>
+        <view
+          class="seg-tab {{tab === 'resource' ? 'seg-tab-active' : ''}}"
+          data-tab="resource"
+          bindtap="onSwitchTab"
+        >{{t.directory.resources}}</view>
+      </view>
     </view>
-    <text class="caption">{{items.length}} 项</text>
   </view>
 
-  <view class="search-wrap">
-    <view class="search-pill">
-      <text class="caption">⌕</text>
-      <input
-        class="search-input"
-        value="{{q}}"
-        placeholder="{{t.directory.searchPlaceholder}}"
-        confirm-type="search"
-        bindinput="onQueryInput"
-        bindconfirm="onSearch"
-      />
-    </view>
+  <view class="dir-search-box">
+    <text class="caption">⌕</text>
+    <input
+      class="dir-search-input"
+      value="{{query}}"
+      placeholder="{{tab === 'resource' ? '搜索资料名、真题、课件或标签' : t.directory.searchPlaceholder}}"
+      confirm-type="search"
+      bindinput="onQueryInput"
+      bindconfirm="onSearchConfirm"
+    />
+    <text wx:if="{{query}}" class="dir-clear" bindtap="onClearQuery">×</text>
   </view>
 
-  <scroll-view class="sort-scroll" scroll-x enable-flex show-scrollbar="{{false}}">
-    <view class="chip {{sort === 'hot' ? 'chip-active' : ''}}" data-sort="hot" bindtap="onSelectSort">{{t.directory.sortHot}}</view>
-    <view class="chip {{sort === 'recommend' ? 'chip-active' : ''}}" data-sort="recommend" bindtap="onSelectSort">{{t.directory.sortRecommend}}</view>
-    <view class="chip {{sort === 'reviews' ? 'chip-active' : ''}}" data-sort="reviews" bindtap="onSelectSort">{{t.directory.sortReviews}}</view>
-    <view class="chip {{sort === 'name' ? 'chip-active' : ''}}" data-sort="name" bindtap="onSelectSort">{{t.directory.sortName}}</view>
-  </scroll-view>
+  <view class="dir-filter-wrap">
+    <scroll-view wx:if="{{tab !== 'resource'}}" class="chip-strip" scroll-x show-scrollbar="{{false}}">
+      <view
+        wx:for="{{sorts}}"
+        wx:key="id"
+        class="chip {{sort === item.id ? 'chip-active' : ''}}"
+        data-sort="{{item.id}}"
+        bindtap="onSelectSort"
+      >{{item.label}}</view>
+    </scroll-view>
+    <scroll-view wx:else class="chip-strip" scroll-x show-scrollbar="{{false}}">
+      <view
+        class="chip {{selectedCategory === '' ? 'chip-active' : ''}}"
+        data-cat=""
+        bindtap="onSelectCategory"
+      >{{t.resources.allCategories}}</view>
+      <view
+        wx:for="{{categories}}"
+        wx:key="id"
+        class="chip {{selectedCategory === item.id ? 'chip-active' : ''}}"
+        data-cat="{{item.id}}"
+        bindtap="onSelectCategory"
+      >{{item.label}}</view>
+    </scroll-view>
+  </view>
 
-  <view wx:if="{{error}}" class="card">
+  <view wx:if="{{loading && items.length === 0 && resources.length === 0}}" class="empty-state">{{t.app.loading}}</view>
+  <view wx:elif="{{error}}" class="card">
     <view class="muted">{{error}}</view>
-    <view style="margin-top: 18rpx;">
-      <button class="btn-secondary" bindtap="onSearch">{{t.app.retry}}</button>
+    <view style="margin-top: 8px;">
+      <button class="btn-secondary" bindtap="onReload">{{t.app.retry}}</button>
     </view>
   </view>
 
-  <view wx:if="{{items.length > 0}}" class="group">
-    <view
-      wx:for="{{items}}"
-      wx:key="id"
-      class="group-row"
-      hover-class="group-row-hover"
-      data-id="{{item.id}}"
-      bindtap="onOpenItem"
-    >
-      <view class="cat-dot {{kind === 'teacher' ? 'cat-dot-teacher' : ''}}" />
-      <view class="group-body">
-        <text class="group-title truncate">{{item.name}}</text>
-        <text class="group-sub truncate">
-          <text wx:if="{{item.code}}">{{item.code}} · </text>
-          <text wx:if="{{item.department_name}}">{{item.department_name}} · </text>
-          <text>{{item.review_count || 0}} {{t.directory.reviewsCount}}</text>
-        </text>
+  <block wx:elif="{{tab !== 'resource'}}">
+    <view wx:if="{{items.length === 0}}" class="card empty-state">{{t.app.empty}}</view>
+    <view wx:else class="group">
+      <view
+        wx:for="{{items}}"
+        wx:key="id"
+        class="group-row"
+        hover-class="group-row-hover"
+        data-id="{{item.id}}"
+        bindtap="onOpenItem"
+      >
+        <view class="group-body">
+          <text class="group-title truncate">{{item.name}}</text>
+          <text class="group-sub truncate">
+            {{item.code ? item.code + ' · ' : ''}}{{item.department_name || ''}} · {{item.review_count || 0}}{{t.directory.reviewsCount}}
+          </text>
+        </view>
+        <view wx:if="{{item.recommend_percent}}" class="tag-success">{{item.recommend_percent}}%</view>
+        <text class="chevron">›</text>
       </view>
-      <view wx:if="{{item.recommend_percent !== null && item.recommend_percent !== undefined}}" class="tag-success">
-        {{item.recommend_percent}}%
-      </view>
-      <text class="chevron">›</text>
     </view>
-  </view>
+  </block>
 
-  <view wx:if="{{!loading && items.length === 0 && !error}}" class="empty-state">
-    <text>{{t.app.empty}}</text>
-  </view>
-
-  <view wx:if="{{loading}}" class="empty-state">
-    <text>{{t.app.loading}}</text>
-  </view>
-
-  <view wx:if="{{!loading && next}}" style="margin-top: 16rpx;">
-    <button class="btn-fill" bindtap="onLoadMore">{{t.directory.loadMore}}</button>
-  </view>
+  <block wx:else>
+    <view wx:if="{{resources.length === 0}}" class="card empty-state">{{t.resources.empty}}</view>
+    <view wx:else class="group">
+      <view
+        wx:for="{{resources}}"
+        wx:key="id"
+        class="group-row"
+        hover-class="group-row-hover"
+        data-id="{{item.id}}"
+        bindtap="onOpenResource"
+      >
+        <view class="file-thumb {{item.extClass}}">{{item.ext}}</view>
+        <view class="group-body">
+          <text class="group-title clamp-2">{{item.title}}</text>
+          <text class="group-sub truncate">{{item.meta}}</text>
+          <view wx:if="{{item.tags.length > 0}}" class="dir-tags">
+            <text wx:for="{{item.tags}}" wx:for-item="tg" wx:key="*this" class="tag">{{tg}}</text>
+          </view>
+        </view>
+        <text class="chevron">›</text>
+      </view>
+    </view>
+  </block>
 </view>

@@ -10,9 +10,11 @@
   },
   "tabs": {
     "home": "الرئيسية",
-    "directory": "الدليل",
+    "directory": "الدراسة",
     "schedule": "الجدول",
-    "me": "حسابي"
+    "me": "حسابي",
+    "wall": "الساحة",
+    "messages": "الرسائل"
   },
   "home": {
     "welcome": "مساعد الدراسة الجامعي",
@@ -26,7 +28,9 @@
     "openFavorites": "المفضلة",
     "openVerification": "توثيق الطالب",
     "openNotifications": "الإشعارات",
-    "consentBanner": "يرجى قراءة وقبول أحدث شروط الخدمة وسياسة الخصوصية."
+    "consentBanner": "يرجى قراءة وقبول أحدث شروط الخدمة وسياسة الخصوصية.",
+    "latestResources": "أحدث الملفات",
+    "wallHot": "ساحة الحرم"
   },
   "directory": {
     "courses": "المقررات",
@@ -38,7 +42,8 @@
     "sortName": "الاسم",
     "reviewsCount": "تقييم",
     "loadMore": "تحميل المزيد",
-    "noMore": "نهاية القائمة"
+    "noMore": "نهاية القائمة",
+    "resources": "الملفات"
   },
   "schedule": {
     "title": "جدولي الدراسي",
@@ -103,5 +108,31 @@
     "markAllRead": "تحديد الكل كمقروء",
     "unread": "غير مقروء",
     "removeFavorite": "إزالة"
+  },
+  "resources": {
+    "title": "المواد الدراسية",
+    "allCategories": "الكل",
+    "downloads": "تنزيل",
+    "preview": "معاينة",
+    "download": "فتح / حفظ",
+    "relatedCourse": "المقرر المرتبط",
+    "empty": "لا توجد ملفات مطابقة"
+  },
+  "wall": {
+    "title": "ساحة الحرم",
+    "compose": "نشر",
+    "publish": "نشر الآن",
+    "placeholder": "ابحث في المنشورات والمواضيع",
+    "anonymous": "نشر بهوية مجهولة",
+    "commentPlaceholder": "اكتب تعليقاً…",
+    "send": "إرسال"
+  },
+  "chat": {
+    "groups": "المجموعات",
+    "notifications": "التنبيهات",
+    "members": "عضو",
+    "online": "متصل",
+    "inputPlaceholder": "اكتب رسالة…",
+    "send": "إرسال"
   }
 }

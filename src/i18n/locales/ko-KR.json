@@ -10,9 +10,11 @@
   },
   "tabs": {
     "home": "홈",
-    "directory": "목록",
+    "directory": "학업",
     "schedule": "시간표",
-    "me": "내 정보"
+    "me": "내 정보",
+    "wall": "캠퍼스",
+    "messages": "메시지"
   },
   "home": {
     "welcome": "캠퍼스 학습 도우미",
@@ -26,7 +28,9 @@
     "openFavorites": "즐겨찾기",
     "openVerification": "학생 인증",
     "openNotifications": "알림",
-    "consentBanner": "최신 이용약관과 개인정보 처리방침을 확인하고 동의해 주세요."
+    "consentBanner": "최신 이용약관과 개인정보 처리방침을 확인하고 동의해 주세요.",
+    "latestResources": "최신 자료",
+    "wallHot": "캠퍼스 광장"
   },
   "directory": {
     "courses": "강의",
@@ -38,7 +42,8 @@
     "sortName": "이름순",
     "reviewsCount": "개 리뷰",
     "loadMore": "더 불러오기",
-    "noMore": "마지막 항목입니다"
+    "noMore": "마지막 항목입니다",
+    "resources": "자료"
   },
   "schedule": {
     "title": "내 시간표",
@@ -103,5 +108,31 @@
     "markAllRead": "모두 읽음 표시",
     "unread": "읽지 않음",
     "removeFavorite": "삭제"
+  },
+  "resources": {
+    "title": "학습 자료",
+    "allCategories": "전체",
+    "downloads": "회 다운로드",
+    "preview": "미리보기",
+    "download": "열기 / 저장",
+    "relatedCourse": "연관 강의",
+    "empty": "일치하는 자료가 없습니다"
+  },
+  "wall": {
+    "title": "캠퍼스 광장",
+    "compose": "글쓰기",
+    "publish": "게시",
+    "placeholder": "게시글, 태그, 강의 검색",
+    "anonymous": "익명 게시",
+    "commentPlaceholder": "댓글을 입력하세요…",
+    "send": "전송"
+  },
+  "chat": {
+    "groups": "그룹채팅",
+    "notifications": "알림",
+    "members": "명",
+    "online": "온라인",
+    "inputPlaceholder": "메시지를 입력하세요…",
+    "send": "전송"
   }
 }

@@ -10,9 +10,11 @@
   },
   "tabs": {
     "home": "Home",
-    "directory": "Directory",
+    "directory": "Study",
     "schedule": "Schedule",
-    "me": "Me"
+    "me": "Me",
+    "wall": "Campus",
+    "messages": "Messages"
   },
   "home": {
     "welcome": "Campus Study Assistant",
@@ -26,7 +28,9 @@
     "openFavorites": "My Favorites",
     "openVerification": "Student Verification",
     "openNotifications": "Notifications",
-    "consentBanner": "Please review and accept the latest Terms and Privacy Policy."
+    "consentBanner": "Please review and accept the latest Terms and Privacy Policy.",
+    "latestResources": "Latest Files",
+    "wallHot": "Campus Wall"
   },
   "directory": {
     "courses": "Courses",
@@ -38,7 +42,8 @@
     "sortName": "Name",
     "reviewsCount": "reviews",
     "loadMore": "Load more",
-    "noMore": "End of list"
+    "noMore": "End of list",
+    "resources": "Files"
   },
   "schedule": {
     "title": "My Schedule",
@@ -103,5 +108,31 @@
     "markAllRead": "Mark all read",
     "unread": "Unread",
     "removeFavorite": "Remove"
+  },
+  "resources": {
+    "title": "Study Files",
+    "allCategories": "All",
+    "downloads": "downloads",
+    "preview": "Preview",
+    "download": "Open / Save",
+    "relatedCourse": "Related Course",
+    "empty": "No matching files yet"
+  },
+  "wall": {
+    "title": "Campus Wall",
+    "compose": "Post",
+    "publish": "Publish",
+    "placeholder": "Search posts, topics, courses",
+    "anonymous": "Post anonymously",
+    "commentPlaceholder": "Add a comment…",
+    "send": "Send"
+  },
+  "chat": {
+    "groups": "Groups",
+    "notifications": "Alerts",
+    "members": "members",
+    "online": "online",
+    "inputPlaceholder": "Type a message…",
+    "send": "Send"
   }
 }

@@ -1,3 +1,4 @@
 {
-  "navigationBarTitleText": "StuHelper"
+  "navigationStyle": "custom",
+  "enablePullDownRefresh": true
 }

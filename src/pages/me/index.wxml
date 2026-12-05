@@ -1,85 +1,105 @@
-<view class="page-shell {{rtl ? 'rtl' : ''}}">
-  <view class="card profile-card" bindtap="onProfileTap">
-    <view class="avatar-circle">{{avatarInitial}}</view>
-    <view class="group-body">
-      <text class="profile-name truncate">{{nickname || t.account.guest}}</text>
-      <text class="group-sub truncate">{{bio || (sessionState === 'member' ? t.app.name : t.account.tapToSignIn)}}</text>
+<view class="page-shell custom-nav {{rtl ? 'rtl' : ''}}">
+  <view class="nav-sticky" style="padding-top: {{navTop}}px; padding-right: {{navRightPad}}px;">
+    <view class="nav-row" style="height: {{navHeight}}px;">
+      <text class="nav-title">{{t.tabs.me}}</text>
+      <view wx:if="{{isDemo}}" class="tag-info">演示数据</view>
     </view>
-    <view wx:if="{{sessionState === 'consent'}}" class="badge-warning">{{t.auth.consentTitle}}</view>
-    <view wx:elif="{{sessionState === 'member'}}" class="badge-success">{{t.account.verified}}</view>
-    <text wx:else class="chevron">›</text>
+  </view>
+
+  <view class="card me-profile" bindtap="onProfileTap">
+    <view class="avatar-circle">{{avatarLetter}}</view>
+    <view class="group-body">
+      <view class="me-name-row">
+        <text class="me-name">{{sessionState === 'member' ? nickname : t.account.guest}}</text>
+        <text wx:if="{{sessionState === 'member'}}" class="tag-success">{{t.account.verified}}</text>
+      </view>
+      <text class="me-bio">{{sessionState === 'member' ? bio : t.account.tapToSignIn}}</text>
+    </view>
+    <text class="chevron">›</text>
+  </view>
+
+  <view class="me-grid">
+    <view class="me-grid-item" bindtap="onOpenSchedule">
+      <view class="icon-tile tile-blue">表</view>
+      <text class="me-grid-label">{{t.tabs.schedule}}</text>
+    </view>
+    <view class="me-grid-item" bindtap="onOpenResources">
+      <view class="icon-tile tile-orange">资</view>
+      <text class="me-grid-label">{{t.directory.resources}}</text>
+    </view>
+    <view class="me-grid-item" bindtap="onOpenFavorites">
+      <view class="icon-tile tile-pink">藏</view>
+      <text class="me-grid-label">{{t.account.favorites}}</text>
+    </view>
+    <view class="me-grid-item" bindtap="onOpenMyReviews">
+      <view class="icon-tile tile-indigo">评</view>
+      <text class="me-grid-label">{{t.account.myReviews}}</text>
+    </view>
   </view>
 
   <view class="group">
-    <view class="group-row has-icon" hover-class="group-row-hover" data-url="/packages/account/verification/index" bindtap="onNavigate">
+    <view class="group-row has-icon" hover-class="group-row-hover" bindtap="onOpenVerification">
       <view class="icon-tile tile-green">证</view>
       <view class="group-body">
         <text class="group-title">{{t.account.verification}}</text>
-        <text class="group-sub">校园资格、实名脱敏状态与凭证</text>
+        <text class="group-sub">学生资格与实名认证状态</text>
       </view>
       <text class="chevron">›</text>
     </view>
-    <view class="group-row has-icon" hover-class="group-row-hover" data-url="/packages/account/favorites/index" bindtap="onNavigate">
-      <view class="icon-tile tile-pink">藏</view>
-      <view class="group-body">
-        <text class="group-title">{{t.account.favorites}}</text>
-      </view>
-      <text class="chevron">›</text>
-    </view>
-    <view class="group-row has-icon" hover-class="group-row-hover" data-url="/packages/academic/my-reviews/index" bindtap="onNavigate">
-      <view class="icon-tile tile-indigo">评</view>
-      <view class="group-body">
-        <text class="group-title">{{t.account.myReviews}}</text>
-      </view>
-      <text class="chevron">›</text>
-    </view>
-    <view class="group-row has-icon" hover-class="group-row-hover" data-url="/packages/account/notifications/index" bindtap="onNavigate">
-      <view class="icon-tile tile-orange">信</view>
+    <view class="group-row has-icon" hover-class="group-row-hover" bindtap="onOpenNotifications">
+      <view class="icon-tile tile-cyan">信</view>
       <view class="group-body">
         <text class="group-title">{{t.account.notifications}}</text>
+        <text class="group-sub">互动提醒、审核与系统公告</text>
+      </view>
+      <text class="chevron">›</text>
+    </view>
+    <view class="group-row has-icon" hover-class="group-row-hover" data-slug="terms" bindtap="onOpenLegal">
+      <view class="icon-tile tile-purple">条</view>
+      <view class="group-body">
+        <text class="group-title">{{t.account.legalTerms}} / {{t.account.legalPrivacy}}</text>
+        <text class="group-sub">查阅现行服务协议与隐私条款</text>
       </view>
       <text class="chevron">›</text>
     </view>
   </view>
 
-  <view class="group">
-    <picker mode="selector" range="{{localeNames}}" value="{{localeIndex}}" bindchange="onLocaleChange">
-      <view class="group-row has-icon" hover-class="group-row-hover">
-        <view class="icon-tile tile-blue">语</view>
-        <view class="group-body">
-          <text class="group-title">{{t.account.language}}</text>
-        </view>
-        <text class="muted">{{localeNames[localeIndex]}}</text>
-        <text class="chevron">›</text>
+  <view class="card">
+    <view class="api-card-head">
+      <text class="section-title">数据源与后端地址</text>
+      <view class="seg-tabs">
+        <view class="seg-tab {{isDemo ? 'seg-tab-active' : ''}}" bindtap="onEnableDemo">演示</view>
+        <view class="seg-tab {{!isDemo ? 'seg-tab-active' : ''}}" bindtap="onDisableDemo">真实后端</view>
       </view>
-    </picker>
-    <view class="group-row has-icon" hover-class="group-row-hover" bindtap="onToggleDemoMode">
-      <view class="icon-tile tile-purple">源</view>
-      <view class="group-body">
-        <text class="group-title">数据来源</text>
-        <text class="group-sub truncate">{{isDemo ? '本地演示数据（免连后端）' : baseUrl}}</text>
-      </view>
-      <view class="{{isDemo ? 'tag-info' : 'tag-success'}}">{{isDemo ? '演示' : '实连'}}</view>
     </view>
-    <view class="group-row has-icon" hover-class="group-row-hover" data-url="/packages/account/legal/index?slug=terms" bindtap="onNavigate">
-      <view class="icon-tile tile-cyan">约</view>
-      <view class="group-body">
-        <text class="group-title">{{t.account.legalTerms}}</text>
-      </view>
-      <text class="chevron">›</text>
+    <view class="caption">
+      {{isDemo ? '当前使用内置演示数据，无需填写后端地址；切换“真实后端”可填入测试或生产 HTTPS 域名。' : '当前直连下方 HTTPS 后端域名（需在微信后台登记服务器域名）。'}}
     </view>
-    <view class="group-row has-icon" hover-class="group-row-hover" data-url="/packages/account/legal/index?slug=privacy" bindtap="onNavigate">
-      <view class="icon-tile tile-cyan">隐</view>
-      <view class="group-body">
-        <text class="group-title">{{t.account.legalPrivacy}}</text>
-      </view>
-      <text class="chevron">›</text>
+    <view wx:if="{{!isDemo}}" class="api-input-row">
+      <input class="input-box api-input" value="{{apiBase}}" placeholder="https://api.example.edu.cn" bindinput="onApiInput" />
+      <view class="api-save-btn" bindtap="onSaveApiBase">保存</view>
     </view>
   </view>
 
-  <view wx:if="{{sessionState === 'member' || sessionState === 'consent'}}" class="card actions-stack">
-    <button class="btn-fill" bindtap="onSignOut">{{t.auth.signOut}}</button>
-    <button class="btn-danger" bindtap="onSignOutAll">{{t.auth.signOutAll}}</button>
-    <button class="btn-danger" bindtap="onUnbindWechat">{{t.auth.unbindWechat}}</button>
+  <view class="card">
+    <view class="section-title">{{t.account.language}}</view>
+    <view class="lang-wrap">
+      <view
+        wx:for="{{locales}}"
+        wx:key="code"
+        class="chip {{locale === item.code ? 'chip-active' : ''}}"
+        data-code="{{item.code}}"
+        bindtap="onSelectLocale"
+      >{{item.label}}</view>
+    </view>
+  </view>
+
+  <view wx:if="{{sessionState === 'member'}}" class="group danger-group">
+    <view class="group-row" hover-class="group-row-hover" bindtap="onSignOut">
+      <text class="group-title danger-text">{{t.auth.signOut}}</text>
+    </view>
+    <view class="group-row" hover-class="group-row-hover" bindtap="onUnbindWechat">
+      <text class="group-title danger-text">{{t.auth.unbindWechat}}</text>
+    </view>
   </view>
 </view>

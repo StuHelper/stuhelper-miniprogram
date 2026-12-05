@@ -47,8 +47,6 @@ Page({
     const loc = pageLocaleData()
     this.setData(loc)
     wx.setNavigationBarTitle({ title: loc.t.schedule.title })
-    const tabBar = this.getTabBar?.() as { syncLocale?: (selected: number) => void } | undefined
-    tabBar?.syncLocale?.(2)
     void this.loadSchedule()
   },
 
@@ -61,7 +59,7 @@ Page({
   },
 
   onSelectTerm(e: WechatMiniprogram.TouchEvent) {
-    const id = e.currentTarget.dataset.id as string | undefined
+    const id = (e.currentTarget.dataset.term ?? e.currentTarget.dataset.id) as string | undefined
     if (!id || id === this.data.selectedTermId) return
     this.setData({ selectedTermId: id })
     void this.fetchTerm(id)
