@@ -19,6 +19,7 @@
     "lint": "eslint . --max-warnings=0",
     "test": "vitest run",
     "check:bundle": "node scripts/check-bundle.mjs",
+    "check:docs": "stuhelper-check docs",
     "check:i18n": "node scripts/check-i18n.mjs",
     "sync:local-config": "node scripts/sync-local-config.mjs",
     "hooks": "lefthook install",
