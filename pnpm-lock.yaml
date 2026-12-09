@@ -9,15 +9,15 @@ importers:
   .:
     dependencies:
       '@stuhelper/sdk':
-        specifier: git+https://github.com/StuHelper/stuhelper-sdk-ts.git#409b8ff8b22e898e6d696a008fb400de314d7770
-        version: https://codeload.github.com/StuHelper/stuhelper-sdk-ts/tar.gz/409b8ff8b22e898e6d696a008fb400de314d7770
+        specifier: git+https://github.com/StuHelper/stuhelper-sdk-ts.git#e50847e733bf261808d9c39f8f528f8e9622739d
+        version: https://codeload.github.com/StuHelper/stuhelper-sdk-ts/tar.gz/e50847e733bf261808d9c39f8f528f8e9622739d(typescript@5.9.3)
     devDependencies:
       '@eslint/js':
         specifier: 10.0.1
         version: 10.0.1(eslint@10.13.0)
       '@stuhelper/engineering-tools':
-        specifier: git+https://github.com/StuHelper/stuhelper-tooling.git#v0.1.17
-        version: https://codeload.github.com/StuHelper/stuhelper-tooling/tar.gz/12aa063b84935c59d99fa23bb671eac153ae8645
+        specifier: git+https://github.com/StuHelper/stuhelper-tooling.git#v0.1.19
+        version: https://codeload.github.com/StuHelper/stuhelper-tooling/tar.gz/10eb0ec0f34742733f1a44b0d41077e678571ea8
       '@tsconfig/node24':
         specifier: 24.0.5
         version: 24.0.5
@@ -415,16 +415,19 @@ packages:
   '@rolldown/pluginutils@1.1.1':
     resolution: {integrity: sha512-glFIJDvLNDtJhT9qrMFWLPbvS+skxgt4L0K8Ei2YtnhPysAJnsI7nyxSJxKj4ADeKX0OLjC4ntRkwpLOoS3rwA==}
 
-  '@stuhelper/engineering-tools@https://codeload.github.com/StuHelper/stuhelper-tooling/tar.gz/12aa063b84935c59d99fa23bb671eac153ae8645':
-    resolution: {gitHosted: true, tarball: https://codeload.github.com/StuHelper/stuhelper-tooling/tar.gz/12aa063b84935c59d99fa23bb671eac153ae8645}
-    version: 0.1.17
+  '@stuhelper/engineering-tools@https://codeload.github.com/StuHelper/stuhelper-tooling/tar.gz/10eb0ec0f34742733f1a44b0d41077e678571ea8':
+    resolution: {gitHosted: true, tarball: https://codeload.github.com/StuHelper/stuhelper-tooling/tar.gz/10eb0ec0f34742733f1a44b0d41077e678571ea8}
+    version: 0.1.19
     engines: {node: 24.22.1, pnpm: 10.33.4}
     hasBin: true
 
-  '@stuhelper/sdk@https://codeload.github.com/StuHelper/stuhelper-sdk-ts/tar.gz/409b8ff8b22e898e6d696a008fb400de314d7770':
-    resolution: {gitHosted: true, integrity: sha512-RvsrHy3QmXqpAEMSXvNraMQoPrz5KcPHgjEKK+0Gpzy/i/K9Ro3cao4WBVzJG6T++Fd4eXxH05DUllvEGuyYCw==, tarball: https://codeload.github.com/StuHelper/stuhelper-sdk-ts/tar.gz/409b8ff8b22e898e6d696a008fb400de314d7770}
-    version: 0.1.0
+  '@stuhelper/sdk@https://codeload.github.com/StuHelper/stuhelper-sdk-ts/tar.gz/e50847e733bf261808d9c39f8f528f8e9622739d':
+    resolution: {gitHosted: true, integrity: sha512-eACl/YWfGOGf6fcL1ATJ9rUhugsp1qkGPkd8U3MSYle/eTayl4l7ASkZ8Hk5LeWiyoY8sx1oReMwBnRcQqs4pg==, tarball: https://codeload.github.com/StuHelper/stuhelper-sdk-ts/tar.gz/e50847e733bf261808d9c39f8f528f8e9622739d}
+    version: 0.2.0
     engines: {node: 24.22.1, pnpm: 10.33.4}
+
+  '@tanstack/query-core@5.108.7':
+    resolution: {integrity: sha512-xtKF9iDnfshAv9PCytGLAjt7CmZASPhDLa+7CacrrvvAo4ZEMyIlYxM0hcXHsWjoMzbLuPlqcgungQibpaDsyA==}
 
   '@tsconfig/node24@24.0.5':
     resolution: {integrity: sha512-DWC54fGPuhZgg3Ighg4Y/A/bA3ZdB5hnzAuv/MkQ/X85sVsBsMQxu8t7khutdYeiNksBbFdDyeqv1HSW2Zl8aA==}
@@ -540,6 +543,12 @@ packages:
 
   '@vue/shared@3.5.44':
     resolution: {integrity: sha512-H82XLH0DjmSOdbEwO15x3QTo1f5PWEtv237eLpYKc0mqLu+B8hnq16lFWmuBmNurkeiG3wr+oM1FhOll/YVFRg==}
+
+  '@yornaath/batshit-devtools@1.7.1':
+    resolution: {integrity: sha512-AyttV1Njj5ug+XqEWY1smV45dTWMlWKtj1B8jcFYgBKUFyUlF/qEhD+iP1E5UaRYW6hQRYD9T2WNDwFTrOMWzQ==}
+
+  '@yornaath/batshit@0.14.0':
+    resolution: {integrity: sha512-0I+xMi5JoRs3+qVXXhk2AmsEl43MwrG+L+VW+nqw/qQqMFtgRPszLaxhJCfsBKnjfJ0gJzTI1Q9Q9+y903HyHQ==}
 
   acorn-jsx@5.3.2:
     resolution: {integrity: sha512-rq9s+JNhf0IChjtDXxllJ7g41oZk5SlXtp0LHwyA5cejwn7vKmKp4pPri6YEePv2PU65sAsegbXtIinmDFDXgQ==}
@@ -1068,6 +1077,12 @@ packages:
     resolution: {integrity: sha512-5vvB5+W7ePv+p3uqxi+RcW1XAzLW0/hxt3/4X4Lc4qHudzOhmBiBwOY6DRob4WnanAEGvNcLjF+KNOufrUoEQw==}
     engines: {node: '>=12.20.0'}
 
+  openapi-fetch@0.17.0:
+    resolution: {integrity: sha512-PsbZR1wAPcG91eEthKhN+Zn92FMHxv+/faECIwjXdxfTODGSGegYv0sc1Olz+HYPvKOuoXfp+0pA2XVt2cI0Ig==}
+
+  openapi-typescript-helpers@0.1.0:
+    resolution: {integrity: sha512-OKTGPthhivLw/fHz6c3OPtg72vi86qaMlqbJuVJ23qOvQ+53uw1n7HdmkJFibloF7QEjDrDkzJiOJuockM/ljw==}
+
   optionator@0.9.4:
     resolution: {integrity: sha512-6IpQ7mKUxRcZNLIObR0hz7lxsapSSIYNZJwXPGeF0mTVqGKFIXj1DQcMoT22S3ROcLyY/rz0PWaWZ9ayWmad9g==}
     engines: {node: '>= 0.8.0'}
@@ -1197,6 +1212,14 @@ packages:
 
   uri-js@4.4.1:
     resolution: {integrity: sha512-7rKUyy33Q1yc98pQ1DAmLtwX109F7TIfWlW1Ydo8Wl1ii1SeHieeh0HHfPeL2fMXK6z0s8ecKs9frCuLJvndBg==}
+
+  valibot@1.6.0:
+    resolution: {integrity: sha512-r8Cpu38zehdfONp8KbtWDDAFR3S3sklmSm0hAn61yC5WUKJvMr4LTds+c3kQqkjw4bKliHlo29doqZk0mbiTXQ==}
+    peerDependencies:
+      typescript: '>=5'
+    peerDependenciesMeta:
+      typescript:
+        optional: true
 
   vite@8.4.1:
     resolution: {integrity: sha512-2bl8n3+GkKBKQQR8CZC+t+3NvjWCBNh9S0Dbfu7hr7+Jjeg71jcZk7uKF6mo8GZXjIws+Nl6jhvAfHUO320VuQ==}
@@ -1533,7 +1556,7 @@ snapshots:
 
   '@rolldown/pluginutils@1.1.1': {}
 
-  '@stuhelper/engineering-tools@https://codeload.github.com/StuHelper/stuhelper-tooling/tar.gz/12aa063b84935c59d99fa23bb671eac153ae8645':
+  '@stuhelper/engineering-tools@https://codeload.github.com/StuHelper/stuhelper-tooling/tar.gz/10eb0ec0f34742733f1a44b0d41077e678571ea8':
     dependencies:
       '@babel/parser': 7.29.9
       '@vue/compiler-dom': 3.5.44
@@ -1545,7 +1568,16 @@ snapshots:
     transitivePeerDependencies:
       - supports-color
 
-  '@stuhelper/sdk@https://codeload.github.com/StuHelper/stuhelper-sdk-ts/tar.gz/409b8ff8b22e898e6d696a008fb400de314d7770': {}
+  '@stuhelper/sdk@https://codeload.github.com/StuHelper/stuhelper-sdk-ts/tar.gz/e50847e733bf261808d9c39f8f528f8e9622739d(typescript@5.9.3)':
+    dependencies:
+      '@tanstack/query-core': 5.108.7
+      '@yornaath/batshit': 0.14.0
+      openapi-fetch: 0.17.0
+      valibot: 1.6.0(typescript@5.9.3)
+    transitivePeerDependencies:
+      - typescript
+
+  '@tanstack/query-core@5.108.7': {}
 
   '@tsconfig/node24@24.0.5': {}
 
@@ -1692,6 +1724,12 @@ snapshots:
       '@vue/shared': 3.5.44
 
   '@vue/shared@3.5.44': {}
+
+  '@yornaath/batshit-devtools@1.7.1': {}
+
+  '@yornaath/batshit@0.14.0':
+    dependencies:
+      '@yornaath/batshit-devtools': 1.7.1
 
   acorn-jsx@5.3.2(acorn@8.19.0):
     dependencies:
@@ -2291,6 +2329,12 @@ snapshots:
 
   obug@3.0.0: {}
 
+  openapi-fetch@0.17.0:
+    dependencies:
+      openapi-typescript-helpers: 0.1.0
+
+  openapi-typescript-helpers@0.1.0: {}
+
   optionator@0.9.4:
     dependencies:
       deep-is: 0.1.4
@@ -2424,6 +2468,10 @@ snapshots:
   uri-js@4.4.1:
     dependencies:
       punycode: 2.3.1
+
+  valibot@1.6.0(typescript@5.9.3):
+    optionalDependencies:
+      typescript: 5.9.3
 
   vite@8.4.1(@types/node@24.19.4)(esbuild@0.28.2)(yaml@2.9.1):
     dependencies:

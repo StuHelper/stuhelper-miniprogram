@@ -8,44 +8,39 @@
 
   <view class="pe-card">
     <view class="pe-row" hover-class="group-row-hover" bindtap="onEditNickname">
-      <text class="pe-label">名字</text>
+      <text class="pe-label">{{t.profileEdit.nameLabel}}</text>
       <text class="pe-value truncate">{{nickname}}</text>
       <text class="chevron">›</text>
     </view>
     <view class="pe-row">
-      <text class="pe-label">StuHelper号</text>
+      <text class="pe-label">{{t.profileEdit.accountIdLabel}}</text>
       <text class="pe-value truncate">{{userId}}</text>
       <text class="chevron">›</text>
     </view>
     <view class="pe-row" hover-class="group-row-hover" bindtap="onOpenVerification">
-      <text class="pe-label">实名认证</text>
-      <text class="pe-value">{{verified ? '已认证 · 不展示实名信息' : '未认证'}}</text>
-      <text class="chevron">›</text>
-    </view>
-    <view class="pe-row">
-      <text class="pe-label">背景图</text>
-      <view class="pe-value"><view class="pe-bg-thumb" /></view>
+      <text class="pe-label">{{t.profileEdit.realNameLabel}}</text>
+      <text class="pe-value">{{identityVerified ? t.profileEdit.realNameVerified : t.profileEdit.realNameUnverified}}</text>
       <text class="chevron">›</text>
     </view>
   </view>
 
   <view class="pe-card">
     <view class="pe-row" hover-class="group-row-hover" bindtap="onEditBio">
-      <text class="pe-label">简介</text>
-      <text class="pe-value {{bio ? '' : 'pe-placeholder'}} truncate">{{bio || '介绍一下自己'}}</text>
+      <text class="pe-label">{{t.profileEdit.bioLabel}}</text>
+      <text class="pe-value {{bio ? '' : 'pe-placeholder'}} truncate">{{bio || t.profileEdit.bioPlaceholder}}</text>
       <text class="chevron">›</text>
     </view>
   </view>
 
   <view class="pe-card">
     <view class="pe-row" hover-class="group-row-hover" bindtap="onOpenVerification">
-      <text class="pe-label">学校</text>
-      <text class="pe-value">已关联高校学籍</text>
+      <text class="pe-label">{{t.profileEdit.schoolLabel}}</text>
+      <text class="pe-value">{{schoolBound ? t.profileEdit.schoolBound : t.profileEdit.schoolUnbound}}</text>
       <text class="chevron">›</text>
     </view>
     <view class="pe-row" hover-class="group-row-hover" bindtap="onOpenVerification">
-      <text class="pe-label">学生资格</text>
-      <text class="pe-value">{{verified ? '在读本科 / 有效' : '前往认证'}}</text>
+      <text class="pe-label">{{t.profileEdit.eligibilityLabel}}</text>
+      <text class="pe-value">{{campusEligible ? t.profileEdit.eligibilityActive : t.profileEdit.eligibilityAction}}</text>
       <text class="chevron">›</text>
     </view>
   </view>

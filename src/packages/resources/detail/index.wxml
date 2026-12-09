@@ -23,16 +23,29 @@
       <view class="res-file-box">
         <view class="group-body">
           <text class="group-title truncate">{{filename}}</text>
-          <text class="group-sub">支持微信原生文档预览（PDF / PPTX / DOCX）</text>
+          <text class="group-sub">{{t.resources.nativePreviewHint}}</text>
         </view>
         <text class="tag-info">{{ext}}</text>
       </view>
 
+      <view wx:if="{{!downloadAllowed}}" class="caption" style="margin-top: 8px;">
+        {{t.resources.downloadForbidden}}
+      </view>
+      <view wx:elif="{{rateLimitText}}" class="caption" style="margin-top: 8px;">
+        {{rateLimitText}}
+      </view>
+
       <view class="res-actions">
-        <button class="btn-primary" loading="{{downloading}}" bindtap="onPreviewOrDownload">
+        <button
+          wx:if="{{downloadAllowed}}"
+          class="btn-primary"
+          loading="{{downloading}}"
+          disabled="{{downloading || rateLimitSeconds > 0}}"
+          bindtap="onPreviewOrDownload"
+        >
           {{t.resources.download}}
         </button>
-        <button class="{{favorite ? 'btn-fill' : 'btn-secondary'}}" bindtap="onToggleFavorite">
+        <button wx:if="{{favoritesEnabled}}" class="{{favorite ? 'btn-fill' : 'btn-secondary'}}" bindtap="onToggleFavorite">
           {{favorite ? t.academic.favorited : t.academic.favorite}}
         </button>
       </view>
@@ -40,10 +53,10 @@
 
     <view wx:if="{{courseId}}" class="group">
       <view class="group-row has-icon" hover-class="group-row-hover" bindtap="onOpenCourse">
-        <view class="icon-tile tile-blue">课</view>
+        <view class="icon-tile tile-blue">{{t.common.courseShort}}</view>
         <view class="group-body">
           <text class="group-title">{{courseName || courseId}}</text>
-          <text class="group-sub">{{t.resources.relatedCourse}} · 查看课程评分与全部评价</text>
+          <text class="group-sub">{{t.resources.relatedCourse}} · {{t.resources.relatedCourseHint}}</text>
         </view>
         <text class="chevron">›</text>
       </view>

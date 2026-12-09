@@ -1,266 +1,177 @@
 <view class="page-shell feed-shell me-root {{rtl ? 'rtl' : ''}}">
   <view class="me-main-wrap">
-  <!-- Atmospheric Profile Header (RedNote 5 & 6: ☰ left, 编辑资料 right, NO 设置 on top-right) -->
-  <view class="me-banner" style="padding-top: {{navTop}}px;">
-    <view class="me-top-bar" style="height: {{navHeight}}px; padding-right: {{navRightPad}}px;">
-      <view class="me-top-btn" bindtap="onOpenSidebar">☰</view>
-      <view class="me-edit-pill" bindtap="onOpenEditProfile">✎ 编辑资料</view>
-    </view>
+    <view class="me-banner" style="padding-top: {{navTop}}px;">
+      <view class="me-top-bar" style="height: {{navHeight}}px; padding-right: {{navRightPad}}px;">
+        <view class="me-top-btn" bindtap="onOpenSidebar">☰</view>
+        <view class="me-edit-pill" bindtap="onOpenEditProfile">✎ {{t.account.editProfile}}</view>
+      </view>
 
-    <view class="me-identity" bindtap="onProfileTap">
-      <view class="avatar-circle">{{avatarLetter}}</view>
-      <view class="group-body">
-        <text class="me-name">{{sessionState === 'member' ? nickname : t.account.guest}}</text>
-        <text class="me-id">StuHelper ID: {{userId}} · {{isDemo ? '演示账号' : 'SSO 账号'}}</text>
+      <view class="me-identity" bindtap="onProfileTap">
+        <view class="avatar-circle">{{avatarLetter}}</view>
+        <view class="group-body">
+          <text class="me-name">{{sessionState === 'member' ? nickname : t.account.guest}}</text>
+          <text class="me-id">StuHelper ID: {{userId}} · {{t.common.ssoAccount}}</text>
+        </view>
+      </view>
+
+      <view class="me-stats-row">
+        <view wx:if="{{favoritesEnabled}}" class="me-stat" data-tab="saves" bindtap="onSwitchSubTab">
+          <text class="me-stat-num">{{favorites.length}}</text>
+          <text class="me-stat-label">{{t.account.statFavorites}}</text>
+        </view>
+        <view wx:if="{{reviewsEnabled}}" class="me-stat" data-tab="reviews" bindtap="onSwitchSubTab">
+          <text class="me-stat-num">{{myReviews.length}}</text>
+          <text class="me-stat-label">{{t.account.statReviews}}</text>
+        </view>
+      </view>
+
+      <view class="me-bio">{{sessionState === 'member' ? bio : t.account.tapToSignIn}}</view>
+
+      <view class="me-tags-row">
+        <text class="me-glass-tag">{{campusEligible ? '✓ ' + t.account.campusVerifiedBadge : (sessionState === 'member' ? t.account.unverified : t.account.guest)}}</text>
+        <text class="me-glass-tag">{{t.common.connected}}</text>
+      </view>
+
+      <view class="me-three-cards">
+        <view wx:if="{{scheduleEnabled}}" class="me-mini-card" bindtap="onOpenSchedule">
+          <view class="me-mini-title">{{t.schedule.title}}</view>
+          <view class="me-mini-sub">{{t.account.cardScheduleSub}}</view>
+        </view>
+        <view wx:if="{{notificationsEnabled}}" class="me-mini-card" bindtap="onOpenMessages">
+          <view class="me-mini-title">{{t.account.cardMessagesTitle}}</view>
+          <view class="me-mini-sub">{{t.account.cardMessagesSub}}</view>
+        </view>
+        <view wx:if="{{resourcesEnabled}}" class="me-mini-card" bindtap="onOpenResources">
+          <view class="me-mini-title">{{t.resources.title}}</view>
+          <view class="me-mini-sub">{{t.account.cardResourcesSub}}</view>
+        </view>
       </view>
     </view>
 
-    <view class="me-stats-row">
-      <view class="me-stat" data-tab="saves" bindtap="onSwitchSubTab">
-        <text class="me-stat-num">{{favorites.length}}</text>
-        <text class="me-stat-label">收藏</text>
+    <view class="me-sheet">
+      <view class="me-tabs">
+        <view wx:if="{{reviewsEnabled}}" class="me-tab {{subTab === 'reviews' ? 'me-tab-active' : ''}}" data-tab="reviews" bindtap="onSwitchSubTab">{{t.account.tabReviews}}</view>
+        <view wx:if="{{favoritesEnabled}}" class="me-tab {{subTab === 'saves' ? 'me-tab-active' : ''}}" data-tab="saves" bindtap="onSwitchSubTab">{{t.account.tabSaves}}</view>
       </view>
-      <view class="me-stat" data-tab="reviews" bindtap="onSwitchSubTab">
-        <text class="me-stat-num">{{myReviews.length}}</text>
-        <text class="me-stat-label">评课</text>
-      </view>
-      <view class="me-stat" data-tab="likes" bindtap="onSwitchSubTab">
-        <text class="me-stat-num">{{totalLikes}}</text>
-        <text class="me-stat-label">获赞与收藏</text>
-      </view>
-    </view>
 
-    <view class="me-bio">{{sessionState === 'member' ? bio : t.account.tapToSignIn}}</view>
-
-    <view class="me-tags-row">
-      <text class="me-glass-tag">{{sessionState === 'member' ? '✓ 已学生认证' : '未登录'}}</text>
-      <text class="me-glass-tag">{{isDemo ? '演示数据模式' : '直连后端'}}</text>
-    </view>
-
-    <!-- 3 Horizontal Glass Mini-Cards -->
-    <view class="me-three-cards">
-      <view class="me-mini-card" bindtap="onOpenSchedule">
-        <view class="me-mini-title">我的课表</view>
-        <view class="me-mini-sub">查看本周课程</view>
-      </view>
-      <view class="me-mini-card" bindtap="onOpenMessages">
-        <view class="me-mini-title">我的群聊</view>
-        <view class="me-mini-sub">{{groupCount}} 个校内群</view>
-      </view>
-      <view class="me-mini-card" bindtap="onOpenResources">
-        <view class="me-mini-title">学习资料</view>
-        <view class="me-mini-sub">课件与真题库</view>
-      </view>
-    </view>
-  </view>
-
-  <!-- Rounded Sheet with Underline Tabs -->
-  <view class="me-sheet">
-    <view class="me-tabs">
-      <view class="me-tab {{subTab === 'notes' ? 'me-tab-active' : ''}}" data-tab="notes" bindtap="onSwitchSubTab">笔记</view>
-      <view class="me-tab {{subTab === 'reviews' ? 'me-tab-active' : ''}}" data-tab="reviews" bindtap="onSwitchSubTab">评课</view>
-      <view class="me-tab {{subTab === 'saves' ? 'me-tab-active' : ''}}" data-tab="saves" bindtap="onSwitchSubTab">收藏</view>
-      <view class="me-tab {{subTab === 'likes' ? 'me-tab-active' : ''}}" data-tab="likes" bindtap="onSwitchSubTab">赞过</view>
-    </view>
-
-    <view class="me-tab-content">
-      <!-- 笔记 -->
-      <block wx:if="{{subTab === 'notes'}}">
-        <view wx:if="{{myPosts.length > 0}}" class="me-grid-2">
-          <view class="me-grid-col">
+      <view class="me-tab-content">
+        <block wx:if="{{subTab === 'reviews' && reviewsEnabled}}">
+          <view wx:if="{{myReviews.length === 0}}" class="empty-state">
+            <view>{{t.account.emptyReviews}}</view>
+            <view style="margin-top: 10px;">
+              <view class="btn-fill" bindtap="onOpenCourses">{{t.account.browseCourses}}</view>
+            </view>
+          </view>
+          <view wx:else class="group">
             <view
-              wx:for="{{myPosts}}"
+              wx:for="{{myReviews}}"
               wx:key="id"
-              wx:if="{{index % 2 === 0}}"
-              class="me-note-card"
-              data-id="{{item.id}}"
-              bindtap="onOpenPost"
+              class="group-row"
+              data-id="{{item.target_id}}"
+              bindtap="onOpenCourse"
             >
-              <view class="me-note-cover" style="background: {{item.coverStyle}};">
-                <text style="font-size: 10px; opacity: 0.9;">{{item.coverTag}}</text>
-                <text style="font-size: 12px; font-weight: 700;" class="clamp-2">{{item.coverHighlight}}</text>
+              <view class="group-body">
+                <text class="group-title truncate">{{item.title || t.academic.defaultReviewTitle}}</text>
+                <text class="group-sub clamp-2">{{item.body}}</text>
               </view>
-              <view class="me-note-foot">
-                <view class="group-title clamp-2" style="font-size: 12px;">{{item.title}}</view>
-                <view class="caption" style="margin-top: 3px;">♥ {{item.likes}}</view>
-              </view>
+              <text class="chevron">›</text>
             </view>
           </view>
-          <view class="me-grid-col">
+        </block>
+
+        <block wx:elif="{{favoritesEnabled}}">
+          <view wx:if="{{favorites.length === 0}}" class="empty-state">{{t.account.emptyFavorites}}</view>
+          <view wx:else class="group">
             <view
-              wx:for="{{myPosts}}"
+              wx:for="{{favorites}}"
               wx:key="id"
-              wx:if="{{index % 2 === 1}}"
-              class="me-note-card"
-              data-id="{{item.id}}"
-              bindtap="onOpenPost"
+              class="group-row"
+              data-kind="{{item.kind}}"
+              data-id="{{item.target_id}}"
+              bindtap="onOpenFavoriteItem"
             >
-              <view class="me-note-cover" style="background: {{item.coverStyle}};">
-                <text style="font-size: 10px; opacity: 0.9;">{{item.coverTag}}</text>
-                <text style="font-size: 12px; font-weight: 700;" class="clamp-2">{{item.coverHighlight}}</text>
+              <view class="icon-tile {{item.kind === 'course' ? 'tile-blue' : item.kind === 'resource' ? 'tile-orange' : 'tile-purple'}}">
+                {{item.kind === 'course' ? t.common.courseShort : item.kind === 'resource' ? t.common.resourceShort : t.common.teacherShort}}
               </view>
-              <view class="me-note-foot">
-                <view class="group-title clamp-2" style="font-size: 12px;">{{item.title}}</view>
-                <view class="caption" style="margin-top: 3px;">♥ {{item.likes}}</view>
+              <view class="group-body">
+                <text class="group-title truncate">{{item.target_name || item.target_id}}</text>
+                <text class="group-sub">{{item.created_at || ''}}</text>
               </view>
+              <text class="chevron">›</text>
             </view>
           </view>
-        </view>
-
-        <view wx:else class="me-empty-prompt">
-          <view class="me-empty-heading">发布你的第一篇笔记</view>
-          <view class="me-prompt-card">
-            <view class="me-prompt-top">
-              <view>
-                <view class="section-title">分享选课避雷或校园攻略</view>
-                <view class="caption" style="margin-top: 2px;">发布你的校园墙笔记，帮同学少走弯路</view>
-              </view>
-              <view class="icon-tile tile-blue">笔</view>
-            </view>
-            <view class="me-prompt-actions">
-              <view class="btn-fill" bindtap="onOpenCourses">逛课程库</view>
-              <view class="btn-primary" bindtap="onCompose">去发布</view>
-            </view>
-          </view>
-        </view>
-      </block>
-
-      <!-- 评课 -->
-      <block wx:elif="{{subTab === 'reviews'}}">
-        <view wx:if="{{myReviews.length === 0}}" class="empty-state">暂无已发布评课</view>
-        <view wx:else class="group">
-          <view
-            wx:for="{{myReviews}}"
-            wx:key="id"
-            class="group-row"
-            data-id="{{item.target_id}}"
-            bindtap="onOpenCourse"
-          >
-            <view class="group-body">
-              <text class="group-title truncate">{{item.title || '课程评价'}}</text>
-              <text class="group-sub clamp-2">{{item.body}}</text>
-            </view>
-            <text class="chevron">›</text>
-          </view>
-        </view>
-      </block>
-
-      <!-- 收藏 -->
-      <block wx:elif="{{subTab === 'saves'}}">
-        <view wx:if="{{favorites.length === 0}}" class="empty-state">暂无收藏内容</view>
-        <view wx:else class="group">
-          <view
-            wx:for="{{favorites}}"
-            wx:key="id"
-            class="group-row"
-            data-kind="{{item.kind}}"
-            data-id="{{item.target_id}}"
-            bindtap="onOpenFavoriteItem"
-          >
-            <view class="icon-tile {{item.kind === 'course' ? 'tile-blue' : item.kind === 'resource' ? 'tile-orange' : 'tile-purple'}}">
-              {{item.kind === 'course' ? '课' : item.kind === 'resource' ? '资' : '师'}}
-            </view>
-            <view class="group-body">
-              <text class="group-title truncate">{{item.target_name || item.target_id}}</text>
-              <text class="group-sub">{{item.created_at || ''}}</text>
-            </view>
-            <text class="chevron">›</text>
-          </view>
-        </view>
-      </block>
-
-      <!-- 赞过 -->
-      <block wx:else>
-        <view wx:if="{{likedPosts.length === 0}}" class="empty-state">还没有赞过校园墙帖子</view>
-        <view wx:else class="group">
-          <view
-            wx:for="{{likedPosts}}"
-            wx:key="id"
-            class="group-row"
-            data-id="{{item.id}}"
-            bindtap="onOpenPost"
-          >
-            <view class="group-body">
-              <text class="group-title truncate">{{item.title}}</text>
-              <text class="group-sub">{{item.author}} · ♥ {{item.likes}}</text>
-            </view>
-            <text class="chevron">›</text>
-          </view>
-        </view>
-      </block>
+        </block>
+      </view>
     </view>
   </view>
-  </view>
 
-  <!-- Always-mounted animated RedNote Left Sidebar Drawer (slides smoothly & hides TabBar) -->
   <view class="drawer-mask {{showSidebar ? 'open' : ''}}" bindtap="onCloseSidebar" />
   <view class="xhs-sidebar {{showSidebar ? 'open' : ''}}" style="padding-top: {{navTop + 10}}px;">
-      <scroll-view class="sb-scroll" scroll-y>
-        <view class="sb-card">
-          <view class="sb-row" hover-class="group-row-hover" bindtap="onOpenVerification">
-            <image class="sb-icon" src="{{sbIcons.verify}}" mode="aspectFit" />
-            <text class="sb-label">学生认证与身份</text>
-            <view wx:if="{{sessionState !== 'member'}}" class="sb-dot" />
-          </view>
-        </view>
-
-        <view class="sb-card">
-          <view class="sb-row" hover-class="group-row-hover" bindtap="onOpenSchedule">
-            <image class="sb-icon" src="{{sbIcons.calendar}}" mode="aspectFit" />
-            <text class="sb-label">我的课表</text>
-          </view>
-          <view class="sb-row" hover-class="group-row-hover" bindtap="onOpenMyReviews">
-            <image class="sb-icon" src="{{sbIcons.review}}" mode="aspectFit" />
-            <text class="sb-label">我的评课</text>
-          </view>
-          <view class="sb-row" hover-class="group-row-hover" bindtap="onOpenResources">
-            <image class="sb-icon" src="{{sbIcons.folder}}" mode="aspectFit" />
-            <text class="sb-label">学习资料库</text>
-          </view>
-          <view class="sb-row" hover-class="group-row-hover" bindtap="onOpenFavorites">
-            <image class="sb-icon" src="{{sbIcons.bookmark}}" mode="aspectFit" />
-            <text class="sb-label">我的收藏</text>
-          </view>
-          <view class="sb-row" hover-class="group-row-hover" bindtap="onOpenNotifications">
-            <image class="sb-icon" src="{{sbIcons.bell}}" mode="aspectFit" />
-            <text class="sb-label">站内通知</text>
-          </view>
-        </view>
-
-        <view class="sb-card">
-          <view class="sb-row" hover-class="group-row-hover" bindtap="onOpenGeneralPage">
-            <image class="sb-icon" src="{{sbIcons.server}}" mode="aspectFit" />
-            <text class="sb-label">数据源模式</text>
-            <text class="tag">{{isDemo ? '演示' : '后端'}}</text>
-          </view>
-          <view class="sb-row" hover-class="group-row-hover" bindtap="onOpenLanguagePage">
-            <image class="sb-icon" src="{{sbIcons.lang}}" mode="aspectFit" />
-            <text class="sb-label">多语言切换</text>
-            <text class="caption">{{localeLabel}}</text>
-          </view>
-        </view>
-      </scroll-view>
-
-      <!-- Pinned Bottom 3-Circle Bar (100% unobstructed because TabBar hides smoothly) -->
-      <view class="sb-bottom-bar">
-        <view class="sb-circle-item" bindtap="onOpenSchedule">
-          <view class="sb-circle-btn">
-            <image class="sb-circle-icon" src="{{sbIcons.calendar}}" mode="aspectFit" />
-          </view>
-          <text class="sb-circle-text">课表</text>
-        </view>
-        <view class="sb-circle-item" data-slug="review-faq" bindtap="onOpenLegal">
-          <view class="sb-circle-btn">
-            <image class="sb-circle-icon" src="{{sbIcons.help}}" mode="aspectFit" />
-          </view>
-          <text class="sb-circle-text">帮助与规范</text>
-        </view>
-        <view class="sb-circle-item" bindtap="onOpenSettingsPage">
-          <view class="sb-circle-btn">
-            <image class="sb-circle-icon" src="{{sbIcons.gear}}" mode="aspectFit" />
-          </view>
-          <text class="sb-circle-text">设置</text>
+    <scroll-view class="sb-scroll" scroll-y>
+      <view class="sb-card">
+        <view class="sb-row" hover-class="group-row-hover" bindtap="onOpenVerification">
+          <image class="sb-icon" src="{{sbIcons.verify}}" mode="aspectFit" />
+          <text class="sb-label">{{t.account.sidebarVerification}}</text>
+          <view wx:if="{{sessionState !== 'member'}}" class="sb-dot" />
         </view>
       </view>
+
+      <view class="sb-card">
+        <view wx:if="{{scheduleEnabled}}" class="sb-row" hover-class="group-row-hover" bindtap="onOpenSchedule">
+          <image class="sb-icon" src="{{sbIcons.calendar}}" mode="aspectFit" />
+          <text class="sb-label">{{t.account.sidebarSchedule}}</text>
+        </view>
+        <view wx:if="{{reviewsEnabled}}" class="sb-row" hover-class="group-row-hover" bindtap="onOpenMyReviews">
+          <image class="sb-icon" src="{{sbIcons.review}}" mode="aspectFit" />
+          <text class="sb-label">{{t.account.sidebarReviews}}</text>
+        </view>
+        <view wx:if="{{resourcesEnabled}}" class="sb-row" hover-class="group-row-hover" bindtap="onOpenResources">
+          <image class="sb-icon" src="{{sbIcons.folder}}" mode="aspectFit" />
+          <text class="sb-label">{{t.account.sidebarResources}}</text>
+        </view>
+        <view wx:if="{{favoritesEnabled}}" class="sb-row" hover-class="group-row-hover" bindtap="onOpenFavorites">
+          <image class="sb-icon" src="{{sbIcons.bookmark}}" mode="aspectFit" />
+          <text class="sb-label">{{t.account.sidebarFavorites}}</text>
+        </view>
+        <view wx:if="{{notificationsEnabled}}" class="sb-row" hover-class="group-row-hover" bindtap="onOpenNotifications">
+          <image class="sb-icon" src="{{sbIcons.bell}}" mode="aspectFit" />
+          <text class="sb-label">{{t.account.sidebarNotifications}}</text>
+        </view>
+      </view>
+
+      <view class="sb-card">
+        <view class="sb-row" hover-class="group-row-hover" bindtap="onOpenGeneralPage">
+          <image class="sb-icon" src="{{sbIcons.server}}" mode="aspectFit" />
+          <text class="sb-label">{{t.account.sidebarBackend}}</text>
+          <text class="tag">{{t.common.backend}}</text>
+        </view>
+        <view class="sb-row" hover-class="group-row-hover" bindtap="onOpenLanguagePage">
+          <image class="sb-icon" src="{{sbIcons.lang}}" mode="aspectFit" />
+          <text class="sb-label">{{t.account.sidebarLanguage}}</text>
+          <text class="caption">{{localeLabel}}</text>
+        </view>
+      </view>
+    </scroll-view>
+
+    <view class="sb-bottom-bar">
+      <view wx:if="{{scheduleEnabled}}" class="sb-circle-item" bindtap="onOpenSchedule">
+        <view class="sb-circle-btn">
+          <image class="sb-circle-icon" src="{{sbIcons.calendar}}" mode="aspectFit" />
+        </view>
+        <text class="sb-circle-text">{{t.directory.scheduleButton}}</text>
+      </view>
+      <view class="sb-circle-item" data-slug="review-faq" bindtap="onOpenLegal">
+        <view class="sb-circle-btn">
+          <image class="sb-circle-icon" src="{{sbIcons.help}}" mode="aspectFit" />
+        </view>
+        <text class="sb-circle-text">{{t.account.sidebarHelp}}</text>
+      </view>
+      <view class="sb-circle-item" bindtap="onOpenSettingsPage">
+        <view class="sb-circle-btn">
+          <image class="sb-circle-icon" src="{{sbIcons.gear}}" mode="aspectFit" />
+        </view>
+        <text class="sb-circle-text">{{t.account.sidebarSettings}}</text>
+      </view>
+    </view>
   </view>
 </view>

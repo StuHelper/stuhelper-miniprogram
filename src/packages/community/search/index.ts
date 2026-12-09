@@ -1,46 +1,75 @@
-import type { DirectoryItem } from '@stuhelper/sdk/academic'
+import { feature } from '@stuhelper/sdk/capabilities'
+import { queryKeys, staleTimes } from '@stuhelper/sdk/query-keys'
 import { formatBytes, localCategoryName } from '@stuhelper/sdk/resources'
 import { pageLocaleData } from '../../../i18n/index'
-import type { WallPost } from '../../../services/community'
+import { formatGuardErrorMessage } from '../../../services/guard'
+import { normalizeDirectoryItem, type NormalizedDirectoryEntry } from '../../../services/mappers'
 import { getRuntime } from '../../../services/runtime'
+import { SEARCH_HISTORY_ENABLED_KEY, SEARCH_HISTORY_KEY } from '../../../services/storage'
 
-const HISTORY_KEY = 'stuhelper.search_history'
+let currentAbort: AbortController | null = null
+let activeSeq = 0
+
+function readHistory(): string[] {
+  const rt = getRuntime()
+  if (rt.storage.get(SEARCH_HISTORY_ENABLED_KEY) === '0') return []
+  try {
+    const raw = rt.storage.get(SEARCH_HISTORY_KEY)
+    if (!raw) return []
+    const parsed = JSON.parse(raw) as unknown
+    return Array.isArray(parsed) ? parsed.filter((x): x is string => typeof x === 'string') : []
+  } catch {
+    return []
+  }
+}
+
+function writeHistory(items: string[]) {
+  const rt = getRuntime()
+  if (rt.storage.get(SEARCH_HISTORY_ENABLED_KEY) === '0') return
+  rt.storage.set(SEARCH_HISTORY_KEY, JSON.stringify(items))
+}
 
 Page({
   data: {
     ...pageLocaleData(),
     query: '',
     searched: false,
-    history: ['数据结构', 'MOS Lab4', '工科数学分析'] as string[],
-    suggestions: [
-      '数据结构期末真题',
-      '操作系统 MOS 避坑',
-      '工科数分中值定理',
-      '沙河图书馆插座',
-      '计算机网络抓包',
-      '人工智能大作业组队',
-    ],
-    courses: [] as DirectoryItem[],
+    emptyText: '',
+    error: '',
+    history: [] as string[],
+    courses: [] as NormalizedDirectoryEntry[],
     resources: [] as Array<{ id: string; title: string; meta: string }>,
-    posts: [] as WallPost[],
   },
 
   onLoad() {
-    try {
-      const saved = wx.getStorageSync(HISTORY_KEY) as string[] | undefined
-      if (Array.isArray(saved) && saved.length > 0) this.setData({ history: saved })
-    } catch {
-      // Keep defaults.
-    }
+    this.setData({ history: readHistory() })
+  },
+
+  onShow() {
+    const loc = pageLocaleData()
+    this.setData({ ...loc, history: readHistory() })
+    wx.setNavigationBarTitle({ title: loc.t.common.search })
+  },
+
+  onUnload() {
+    currentAbort?.abort()
+    currentAbort = null
+    activeSeq++
   },
 
   onInput(e: WechatMiniprogram.Input) {
     const query = e.detail.value
-    this.setData({ query, searched: query.trim() ? this.data.searched : false })
+    currentAbort?.abort()
+    currentAbort = null
+    activeSeq++
+    this.setData({ query, searched: false, error: '', courses: [], resources: [] })
   },
 
   onClear() {
-    this.setData({ query: '', searched: false })
+    currentAbort?.abort()
+    currentAbort = null
+    activeSeq++
+    this.setData({ query: '', searched: false, error: '', courses: [], resources: [] })
   },
 
   onPickKeyword(e: WechatMiniprogram.TouchEvent) {
@@ -52,26 +81,70 @@ Page({
 
   onSearch() {
     const q = this.data.query.trim()
-    if (!q) return
+    if (!q) {
+      this.onClear()
+      return
+    }
     void this.runSearch(q)
   },
 
   async runSearch(q: string) {
-    const nextHist = [q, ...this.data.history.filter((h) => h !== q)].slice(0, 8)
-    this.setData({ history: nextHist, searched: true })
-    try {
-      wx.setStorageSync(HISTORY_KEY, nextHist)
-    } catch {
-      // Ignore storage error.
-    }
+    currentAbort?.abort()
+    const controller = new AbortController()
+    currentAbort = controller
+    const seq = ++activeSeq
 
     const rt = getRuntime()
+    const startEpoch = rt.getScopeEpoch()
+    const historyEnabled = rt.storage.get(SEARCH_HISTORY_ENABLED_KEY) !== '0'
+    const nextHist = historyEnabled
+      ? [q, ...this.data.history.filter((h) => h !== q)].slice(0, 8)
+      : []
+
+    this.setData({
+      history: nextHist,
+      searched: true,
+      error: '',
+      courses: [],
+      resources: [],
+      emptyText: this.data.t.search.noResults.replace('{query}', q),
+    })
+    if (historyEnabled) writeHistory(nextHist)
+
+    await rt.ensureCapabilities()
+    if (seq !== activeSeq || startEpoch !== rt.getScopeEpoch() || controller.signal.aborted) return
+
+    const scope = rt.scope()
+    const schoolId = rt.getSchoolId() ?? undefined
     const [courseRes, fileRes] = await Promise.allSettled([
-      rt.academic.directory({ kind: 'course', q, limit: 10 }),
-      rt.resources.list({ query: q, limit: 10 }),
+      rt.hasCapability('catalog.directory')
+        ? rt.fetchScoped(
+            queryKeys.catalog.directory(scope, { kind: 'course', q, limit: 10, school_id: schoolId }),
+            (signal) => rt.academic.directory({ kind: 'course', q, limit: 10, school_id: schoolId }, signal),
+            staleTimes.directory,
+            controller.signal,
+          )
+        : Promise.resolve({ items: [] as unknown[] }),
+      rt.hasCapability(feature.resources)
+        ? rt.fetchScoped(
+            queryKeys.resources.list(scope, { query: q, limit: 10, school_id: schoolId }),
+            (signal) => rt.resources.list({ query: q, limit: 10, school_id: schoolId }, signal),
+            staleTimes.feed,
+            controller.signal,
+          )
+        : Promise.resolve({ items: [], total: 0, next_cursor: '' }),
     ])
-    const posts = rt.community.listPosts('all', q)
-    const courses = courseRes.status === 'fulfilled' ? courseRes.value.items : []
+
+    if (seq !== activeSeq || startEpoch !== rt.getScopeEpoch() || controller.signal.aborted) return
+
+    let error = ''
+    if (courseRes.status === 'rejected' && fileRes.status === 'rejected') {
+      error = formatGuardErrorMessage(courseRes.reason, rt.rateLimit)
+    }
+
+    const courses = courseRes.status === 'fulfilled'
+      ? courseRes.value.items.map((item) => normalizeDirectoryItem(item, 'course', this.data.t))
+      : []
     const resources = fileRes.status === 'fulfilled'
       ? fileRes.value.items.map((r) => ({
           id: r.id,
@@ -82,16 +155,12 @@ Page({
           ].filter(Boolean).join(' · '),
         }))
       : []
-    this.setData({ courses, resources, posts })
+    this.setData({ courses, resources, error })
   },
 
   onClearHistory() {
     this.setData({ history: [] })
-    try {
-      wx.removeStorageSync(HISTORY_KEY)
-    } catch {
-      // Ignore.
-    }
+    getRuntime().storage.remove(SEARCH_HISTORY_KEY)
   },
 
   onOpenCourse(e: WechatMiniprogram.TouchEvent) {
@@ -102,10 +171,5 @@ Page({
   onOpenResource(e: WechatMiniprogram.TouchEvent) {
     const id = e.currentTarget.dataset.id as string | undefined
     if (id) wx.navigateTo({ url: `/packages/resources/detail/index?id=${encodeURIComponent(id)}` })
-  },
-
-  onOpenPost(e: WechatMiniprogram.TouchEvent) {
-    const id = e.currentTarget.dataset.id as string | undefined
-    if (id) wx.navigateTo({ url: `/packages/community/post/index?id=${encodeURIComponent(id)}` })
   },
 })

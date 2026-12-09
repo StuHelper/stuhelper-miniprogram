@@ -1,5 +1,7 @@
+import { queryKeys, staleTimes } from '@stuhelper/sdk/query-keys'
 import type { VerificationCredential, VerificationSummary } from '@stuhelper/sdk/verification'
-import { pageLocaleData } from '../../../i18n/index'
+import { pageLocaleData, type Messages } from '../../../i18n/index'
+import { formatGuardErrorMessage } from '../../../services/guard'
 import { getRuntime } from '../../../services/runtime'
 
 interface CredentialRow {
@@ -9,33 +11,37 @@ interface CredentialRow {
   metaLine: string
 }
 
-const methodLabels: Record<string, string> = {
-  school_sso: '高校统一身份认证',
-  edu_email: '校园邮箱认证',
-  student_card: '学生证人工核验',
-}
-
-const stageLabels: Record<string, string> = {
-  bachelor: '本科在读',
-  master: '硕士在读',
-  doctor: '博士在读',
-  alumni: '校友',
-}
-
-const stateLabels: Record<string, string> = {
-  active: '生效中',
-  expired: '已过期',
-  revoked: '已撤销',
-  pending: '审核中',
-}
-
-function mapCredential(c: VerificationCredential): CredentialRow {
-  const method = methodLabels[c.method || ''] || c.method || '校内认证'
-  const stage = stageLabels[c.stage || ''] || c.stage || ''
-  const stateLabel = stateLabels[c.state || ''] || c.state || '有效'
+function mapCredential(c: VerificationCredential, t: Messages): CredentialRow {
+  const methodLabels: Record<string, string> = {
+    real_name_identity_check: t.verification.methodRealName,
+    school_sso: t.verification.methodSchoolSso,
+    student_email_outbound_otp: t.verification.methodEmailOtp,
+    student_email_inbound_challenge: t.verification.methodEmailInbound,
+    manual_material_review: t.verification.methodManual,
+    edu_email: t.verification.methodEduEmail,
+    student_card: t.verification.methodStudentCard,
+  }
+  const stageLabels: Record<string, string> = {
+    bachelor: t.verification.stageBachelor,
+    master: t.verification.stageMaster,
+    doctor: t.verification.stageDoctor,
+    alumni: t.verification.stageAlumni,
+    other: t.verification.stageOther,
+    unknown: t.verification.stageUnknown,
+  }
+  const stateLabels: Record<string, string> = {
+    active: t.verification.stateActive,
+    expired: t.verification.stateExpired,
+    revoked: t.verification.stateRevoked,
+    pending: t.verification.statePending,
+    deleted: t.verification.stateDeleted,
+  }
+  const method = methodLabels[c.method || ''] || t.verification.methodDefault
+  const stage = stageLabels[c.stage || ''] || ''
+  const stateLabel = stateLabels[c.state || ''] || t.verification.statusInactive
   return {
     id: c.id,
-    displayTitle: c.student_display || c.school_id || '校内学籍凭证',
+    displayTitle: c.student_display || c.school_id || t.verification.defaultCredentialTitle,
     stateLabel,
     metaLine: [method, stage].filter(Boolean).join(' · '),
   }
@@ -59,22 +65,35 @@ Page({
 
   async loadStatus() {
     const rt = getRuntime()
+    if (rt.session.state.state === 'loading') {
+      await rt.session.reload()
+    }
     if (rt.session.state.state !== 'member') {
       this.setData({ error: this.data.t.app.loginRequired, summary: null, credentials: [] })
       return
     }
+    const scope = rt.scope()
     this.setData({ loading: true, error: '' })
     try {
       const [summary, rawCredentials] = await Promise.all([
-        rt.verification.summary(),
-        rt.verification.credentials().catch(() => [] as VerificationCredential[]),
+        rt.fetchScoped(
+          queryKeys.verification.summary(scope),
+          (signal) => rt.verification.summary(signal),
+          staleTimes.sensitive,
+        ),
+        rt.fetchScoped(
+          queryKeys.verification.credentials(scope),
+          (signal) => rt.verification.credentials(signal),
+          staleTimes.sensitive,
+        ).catch(() => [] as VerificationCredential[]),
       ])
+      const t = this.data.t
       this.setData({
         summary,
-        credentials: rawCredentials.map(mapCredential),
+        credentials: rawCredentials.map((c) => mapCredential(c, t)),
       })
-    } catch {
-      this.setData({ error: this.data.t.app.unavailable })
+    } catch (error) {
+      this.setData({ error: formatGuardErrorMessage(error, rt.rateLimit), summary: null, credentials: [] })
     } finally {
       this.setData({ loading: false })
     }

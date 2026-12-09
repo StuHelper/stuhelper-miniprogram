@@ -1,37 +1,19 @@
 <view class="page-shell no-tabbar {{rtl ? 'rtl' : ''}}">
-  <view class="ns-sec">互动通知</view>
-  <view class="ns-card">
-    <view class="ns-row">
-      <text class="ns-label">赞和收藏</text>
-      <switch checked="{{likes}}" color="#2d5bff" data-key="likes" bindchange="onToggle" />
-    </view>
-    <view class="ns-row">
-      <text class="ns-label">评课回复与评论</text>
-      <switch checked="{{comments}}" color="#2d5bff" data-key="comments" bindchange="onToggle" />
-    </view>
-    <view class="ns-row">
-      <text class="ns-label">@ 我的消息</text>
-      <switch checked="{{mentions}}" color="#2d5bff" data-key="mentions" bindchange="onToggle" />
-    </view>
+  <view wx:if="{{loading}}" class="empty-state">{{t.app.loading}}</view>
+  <view wx:elif="{{error}}" class="card">
+    <view class="muted">{{error}}</view>
   </view>
-
-  <view class="ns-sec">群聊通知</view>
-  <view class="ns-card">
-    <view class="ns-row">
-      <text class="ns-label">课程与院系群消息</text>
-      <switch checked="{{groupChat}}" color="#2d5bff" data-key="groupChat" bindchange="onToggle" />
+  <block wx:else>
+    <view class="ns-sec">{{t.notifySettings.sectionInteraction}}</view>
+    <view class="ns-card">
+      <view class="ns-row">
+        <text class="ns-label">{{t.notifySettings.likesFavorites}}</text>
+        <switch checked="{{likeEnabled}}" disabled="{{saving}}" color="#2d5bff" data-key="like_enabled" bindchange="onToggle" />
+      </view>
+      <view class="ns-row">
+        <text class="ns-label">{{t.notifySettings.reviewReplies}}</text>
+        <switch checked="{{replyEnabled}}" disabled="{{saving}}" color="#2d5bff" data-key="reply_enabled" bindchange="onToggle" />
+      </view>
     </view>
-  </view>
-
-  <view class="ns-sec">校园与系统通知</view>
-  <view class="ns-card">
-    <view class="ns-row">
-      <text class="ns-label">学生认证与审核结果</text>
-      <switch checked="{{verification}}" color="#2d5bff" data-key="verification" bindchange="onToggle" />
-    </view>
-    <view class="ns-row">
-      <text class="ns-label">关注课程的新资料上线</text>
-      <switch checked="{{newResources}}" color="#2d5bff" data-key="newResources" bindchange="onToggle" />
-    </view>
-  </view>
+  </block>
 </view>

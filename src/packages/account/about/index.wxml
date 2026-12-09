@@ -2,38 +2,38 @@
   <view class="ab-card">
     <view class="ab-hero">
       <image class="ab-logo" src="/assets/brand.png" mode="aspectFit" />
-      <text class="ab-name">StuHelper</text>
+      <text class="ab-name">{{t.app.name}}</text>
       <text class="ab-ver">v0.1.0 · WeChat Mini Program</text>
     </view>
 
     <view class="ab-row" hover-class="group-row-hover" bindtap="onCheckUpdate">
-      <text class="ab-label">检测更新</text>
+      <text class="ab-label">{{t.about.checkUpdate}}</text>
       <text class="chevron">›</text>
     </view>
     <view class="ab-row" hover-class="group-row-hover" data-slug="review-faq" bindtap="onOpenLegal">
-      <text class="ab-label">社区与评课规范</text>
+      <text class="ab-label">{{t.about.communityGuide}}</text>
       <text class="chevron">›</text>
     </view>
     <view class="ab-row" hover-class="group-row-hover" data-slug="terms" bindtap="onOpenLegal">
-      <text class="ab-label">用户服务协议</text>
+      <text class="ab-label">{{t.about.terms}}</text>
       <text class="chevron">›</text>
     </view>
     <view class="ab-row" hover-class="group-row-hover" data-slug="privacy" bindtap="onOpenLegal">
-      <text class="ab-label">隐私政策</text>
+      <text class="ab-label">{{t.about.privacy}}</text>
       <text class="chevron">›</text>
     </view>
     <view class="ab-row" hover-class="group-row-hover" bindtap="onNetworkCheck">
-      <text class="ab-label">网络与接口诊断</text>
+      <text class="ab-label">{{t.about.diagnostics}}</text>
       <text class="chevron">›</text>
     </view>
     <view class="ab-row">
-      <text class="ab-label">开源许可</text>
+      <text class="ab-label">{{t.about.license}}</text>
       <text class="caption">AGPL-3.0-only</text>
     </view>
   </view>
 
   <view class="ab-footer">
-    <view>StuHelper 开源校园信息平台</view>
+    <view>{{t.about.platformName}}</view>
     <view>Copyright © 2026 StuHelper Contributors</view>
   </view>
 </view>

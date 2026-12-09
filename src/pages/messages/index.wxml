@@ -1,72 +1,46 @@
 <view class="page-shell feed-shell {{rtl ? 'rtl' : ''}}">
-  <!-- Top Bar aligned flush with WeChat capsule (RedNote 3 & 4) -->
   <view class="xhs-nav" style="padding-top: {{navTop}}px;">
     <view class="xhs-nav-row" style="height: {{navHeight}}px; padding-right: {{navRightPad}}px;">
-      <view class="xhs-icon-btn" bindtap="onToggleSearch">⌕</view>
+      <view wx:if="{{notificationsEnabled}}" class="xhs-icon-btn" bindtap="onToggleSearch">⌕</view>
+      <view wx:else class="xhs-icon-btn" />
       <view class="msg-nav-title">{{t.tabs.messages}}</view>
-      <view class="xhs-icon-btn" bindtap="onMarkAllRead">✓</view>
+      <view wx:if="{{notificationsEnabled}}" class="xhs-icon-btn" bindtap="onMarkAllRead">✓</view>
+      <view wx:else class="xhs-icon-btn" />
     </view>
   </view>
 
-  <view wx:if="{{showSearch}}" class="msg-search-wrap">
+  <view wx:if="{{showSearch && notificationsEnabled}}" class="msg-search-wrap">
     <input
       class="msg-search-input"
       value="{{query}}"
-      placeholder="搜索群聊或消息内容"
+      placeholder="{{t.messages.searchPlaceholder}}"
       focus="{{showSearch}}"
       bindinput="onQueryInput"
     />
   </view>
 
-  <!-- 3 Tinted Rounded-Square Feature Buttons -->
-  <view class="msg-quick-row">
-    <view class="msg-quick-item" bindtap="onOpenFavorites">
+  <view wx:if="{{favoritesEnabled || verificationEnabled || notificationsEnabled}}" class="msg-quick-row">
+    <view wx:if="{{favoritesEnabled}}" class="msg-quick-item" bindtap="onOpenFavorites">
       <view class="msg-quick-box q-red">♥</view>
-      <text class="msg-quick-label">赞和收藏</text>
+      <text class="msg-quick-label">{{t.messages.quickLikes}}</text>
     </view>
-    <view class="msg-quick-item" bindtap="onOpenVerification">
+    <view wx:if="{{verificationEnabled}}" class="msg-quick-item" bindtap="onOpenVerification">
       <view class="msg-quick-box q-blue">✦</view>
-      <text class="msg-quick-label">认证与身份</text>
+      <text class="msg-quick-label">{{t.messages.quickVerification}}</text>
     </view>
-    <view class="msg-quick-item" bindtap="onOpenNotifications">
+    <view wx:if="{{notificationsEnabled}}" class="msg-quick-item" bindtap="onOpenNotifications">
       <view class="msg-quick-box q-green">◉</view>
-      <text class="msg-quick-label">评论和 @</text>
+      <text class="msg-quick-label">{{t.messages.quickNotifications}}</text>
       <view wx:if="{{notifyUnread > 0}}" class="badge-count msg-quick-badge">{{notifyUnread}}</view>
     </view>
   </view>
 
-  <!-- Unified Conversation & System Notification List -->
   <view class="msg-list">
-    <view
-      wx:for="{{groups}}"
-      wx:key="id"
-      class="msg-conv-row"
-      hover-class="group-row-hover"
-      data-id="{{item.id}}"
-      bindtap="onOpenGroup"
-    >
-      <view class="msg-avatar {{item.avatarTone}}">{{item.avatarChar}}</view>
+    <view wx:if="{{notificationsEnabled}}" class="msg-conv-row" hover-class="group-row-hover" bindtap="onOpenNotifications">
+      <view class="msg-avatar tile-blue">{{t.common.noticeShort}}</view>
       <view class="msg-conv-body">
         <view class="msg-conv-top">
-          <view class="msg-conv-title-wrap">
-            <text class="msg-conv-name truncate">{{item.name}}</text>
-            <text class="tag">{{item.category}}</text>
-          </view>
-          <text class="msg-conv-time">{{item.lastTime}}</text>
-        </view>
-        <view class="msg-conv-bottom">
-          <text class="msg-conv-preview truncate">{{item.lastText}}</text>
-          <view wx:if="{{item.unread > 0}}" class="badge-count">{{item.unread}}</view>
-        </view>
-      </view>
-    </view>
-
-    <!-- System & Activity Notification Rows inside the same unified feed -->
-    <view class="msg-conv-row" hover-class="group-row-hover" bindtap="onOpenNotifications">
-      <view class="msg-avatar tile-blue">通</view>
-      <view class="msg-conv-body">
-        <view class="msg-conv-top">
-          <text class="msg-conv-name">系统消息</text>
+          <text class="msg-conv-name">{{t.messages.systemTitle}}</text>
           <text class="msg-conv-time">{{latestSysTime}}</text>
         </view>
         <view class="msg-conv-bottom">
@@ -76,17 +50,21 @@
       </view>
     </view>
 
-    <view class="msg-conv-row" hover-class="group-row-hover" bindtap="onOpenMyReviews">
-      <view class="msg-avatar tile-orange">评</view>
+    <view wx:if="{{reviewsEnabled}}" class="msg-conv-row" hover-class="group-row-hover" bindtap="onOpenMyReviews">
+      <view class="msg-avatar tile-orange">{{t.common.reviewShort}}</view>
       <view class="msg-conv-body">
         <view class="msg-conv-top">
-          <text class="msg-conv-name">评课互动与资料助手</text>
-          <text class="msg-conv-time">今天</text>
+          <text class="msg-conv-name">{{t.messages.reviewHelperTitle}}</text>
+          <text class="msg-conv-time">{{t.common.today}}</text>
         </view>
         <view class="msg-conv-bottom">
-          <text class="msg-conv-preview truncate">查看我发布的评课赞同与审核动态</text>
+          <text class="msg-conv-preview truncate">{{t.messages.reviewHelperSub}}</text>
         </view>
       </view>
+    </view>
+
+    <view wx:if="{{!notificationsEnabled && !reviewsEnabled && !favoritesEnabled && !verificationEnabled}}" class="empty-state">
+      {{t.app.moduleDisabled}}
     </view>
   </view>
 </view>

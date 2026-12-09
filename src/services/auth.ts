@@ -9,30 +9,65 @@ export type WechatSignInOutcome =
   | { kind: 'bind_required'; bindUrl: string }
 
 /**
+ * Atomically transitions credentials to a freshly issued Bearer token under a caller-owned
+ * monotonic auth epoch so delayed responses from earlier login attempts can never clobber
+ * a newer account.
+ */
+async function activateSessionWithToken(
+  runtime: Runtime,
+  accessToken: string,
+  consentHint: boolean,
+  myEpoch: number,
+): Promise<{ kind: 'member' | 'consent' }> {
+  if (runtime.getAuthEpoch() !== myEpoch) {
+    throw new ApiError('cancelled')
+  }
+  runtime.session.invalidate()
+  await runtime.clearAccountCaches()
+  if (runtime.getAuthEpoch() !== myEpoch) {
+    throw new ApiError('cancelled')
+  }
+
+  runtime.tokens.setToken(accessToken)
+  await runtime.session.reload()
+  if (runtime.getAuthEpoch() !== myEpoch) {
+    throw new ApiError('cancelled')
+  }
+
+  const state = runtime.session.state.state
+  if (state === 'consent') return { kind: 'consent' }
+  if (state === 'member') return consentHint ? { kind: 'consent' } : { kind: 'member' }
+
+  if (runtime.getAuthEpoch() === myEpoch) {
+    runtime.tokens.clearToken()
+    await runtime.clearAccountCaches()
+  }
+  throw new ApiError(state === 'guest' ? 'unauthenticated' : 'unavailable')
+}
+
+/**
  * Step 1 of WeChat Mini Program sign-in.
- * Calls the backend with the short-lived `wx.login()` code.
- * Never guesses an existing SSO account; unbound identities return `bind_required`
- * and enter the explicit `<web-view>` Casdoor OIDC binding flow.
+ * Establishes the monotonic auth epoch BEFORE awaiting the server response so a late
+ * login reply from an earlier attempt can never overwrite a subsequent sign-in.
  */
 export async function completeWechatCodeLogin(runtime: Runtime, code: string): Promise<WechatSignInOutcome> {
   if (!code || code.trim().length === 0) throw new ApiError('invalid_input')
+  const myEpoch = runtime.beginAuthTransition()
   const result: WechatLoginResult = await runtime.session.api.wechatMiniProgramLogin(code)
+  if (runtime.getAuthEpoch() !== myEpoch) {
+    throw new ApiError('cancelled')
+  }
   if (result.status === 'bind_required') {
     runtime.storage.set(PENDING_BIND_KEY, result.bind_token)
     return { kind: 'bind_required', bindUrl: result.bind_url }
   }
-  runtime.storage.remove(PENDING_BIND_KEY)
-  runtime.tokens.setToken(result.access_token)
-  await runtime.session.reload()
-  return result.consent_required || runtime.session.state.state === 'consent'
-    ? { kind: 'consent' }
-    : { kind: 'member' }
+  return activateSessionWithToken(runtime, result.access_token, result.consent_required, myEpoch)
 }
 
 /**
  * Step 2 after `<web-view>` explicit binding confirmation.
  * Atomically exchanges the short-lived one-time `exchange_code` + originating `bind_token`
- * for an opaque Bearer session token. Cancelled or missing callbacks never write a token.
+ * for an opaque Bearer session token under a monotonic auth epoch.
  */
 export async function completeWechatBindCallback(
   runtime: Runtime,
@@ -44,23 +79,34 @@ export async function completeWechatBindCallback(
   if (cancelled) throw new ApiError('cancelled')
   if (!exchangeCode || !bindToken) throw new ApiError('invalid_input')
 
+  const myEpoch = runtime.beginAuthTransition()
   const exchanged = await runtime.session.api.wechatMiniProgramExchange(bindToken, exchangeCode)
-  runtime.tokens.setToken(exchanged.access_token)
-  await runtime.session.reload()
-  return exchanged.consent_required || runtime.session.state.state === 'consent'
-    ? { kind: 'consent' }
-    : { kind: 'member' }
+  if (runtime.getAuthEpoch() !== myEpoch) {
+    throw new ApiError('cancelled')
+  }
+  return activateSessionWithToken(runtime, exchanged.access_token, exchanged.consent_required, myEpoch)
 }
 
-export async function signOutMiniProgram(runtime: Runtime, all: boolean) {
+/**
+ * Signs out the current account atomically without ever clobbering a newer account
+ * that signs in while the server revocation call is still in flight.
+ */
+export async function signOutMiniProgram(runtime: Runtime, all: boolean): Promise<void> {
+  const oldToken = runtime.tokens.getToken()
+  runtime.beginAuthTransition()
+  runtime.tokens.clearToken()
+  runtime.session.invalidate()
+  await runtime.clearAccountCaches()
+
+  if (!oldToken) return
   try {
-    await runtime.session.api.signOut(all)
+    await runtime.http.raw(all ? '/api/v1/auth/logout-all' : '/api/v1/auth/logout', {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${oldToken}` },
+      bypassGuardChallenge: true,
+    })
   } catch (error) {
     if (!(error instanceof ApiError) || error.status !== 401) throw error
-  } finally {
-    runtime.tokens.clearToken()
-    runtime.storage.remove(PENDING_BIND_KEY)
-    runtime.session.invalidate()
   }
 }
 

@@ -1,0 +1,6 @@
+{
+  "navigationBarTitleText": "StuHelper",
+  "usingComponents": {
+    "t-captcha": "plugin://captcha/t-captcha"
+  }
+}

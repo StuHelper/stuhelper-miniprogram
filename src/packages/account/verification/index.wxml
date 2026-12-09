@@ -9,31 +9,31 @@
       <view class="ver-shield">{{summary.campus_eligibility ? '✓' : '!'}}</view>
       <view class="group-body">
         <text class="ver-hero-title">
-          {{summary.campus_eligibility ? '已完成校内学生认证' : '尚未完成学生认证'}}
+          {{summary.campus_eligibility ? t.verification.heroVerifiedTitle : t.verification.heroUnverifiedTitle}}
         </text>
         <text class="ver-hero-sub">
-          {{summary.campus_eligibility ? '已具备评课、资料访问与校内社区资格' : '完成高校身份核验后可解锁全部校内功能'}}
+          {{summary.campus_eligibility ? t.verification.heroVerifiedSub : t.verification.heroUnverifiedSub}}
         </text>
       </view>
     </view>
 
-    <view class="ver-sec">核验状态</view>
+    <view class="ver-sec">{{t.verification.sectionStatus}}</view>
     <view class="ver-card">
       <view class="ver-row">
         <text class="ver-key">{{t.account.campusEligible}}</text>
-        <text class="ver-val">{{summary.campus_eligibility ? '有效' : '未开通'}}</text>
+        <text class="ver-val">{{summary.campus_eligibility ? t.verification.statusActive : t.verification.statusInactive}}</text>
       </view>
       <view class="ver-row">
         <text class="ver-key">{{t.account.identityVerified}}</text>
-        <text class="ver-val">{{summary.identity_verified ? '已核验 · 仅内部审计可见' : '未核验'}}</text>
+        <text class="ver-val">{{summary.identity_verified ? t.verification.identityVerifiedDetail : t.verification.identityUnverifiedDetail}}</text>
       </view>
       <view wx:if="{{summary.identity_masked}}" class="ver-row">
-        <text class="ver-key">实名摘要</text>
+        <text class="ver-key">{{t.verification.maskedIdentity}}</text>
         <text class="ver-val-muted">{{summary.identity_masked.name}} · {{summary.identity_masked.document_number}}</text>
       </view>
     </view>
 
-    <view wx:if="{{credentials.length > 0}}" class="ver-sec">认证凭证</view>
+    <view wx:if="{{credentials.length > 0}}" class="ver-sec">{{t.verification.sectionCredentials}}</view>
     <view wx:for="{{credentials}}" wx:key="id" class="ver-cred-card">
       <view class="ver-cred-head">
         <text class="ver-cred-title">{{item.displayTitle}}</text>

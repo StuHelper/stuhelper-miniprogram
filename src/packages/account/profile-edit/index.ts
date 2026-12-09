@@ -1,62 +1,156 @@
+import { createIdempotencyKey } from '@stuhelper/sdk/mutation'
+import { queryKeys, staleTimes } from '@stuhelper/sdk/query-keys'
 import { pageLocaleData } from '../../../i18n/index'
+import { formatGuardErrorMessage } from '../../../services/guard'
 import { getRuntime } from '../../../services/runtime'
+
+let profileReqSeq = 0
 
 Page({
   data: {
     ...pageLocaleData(),
-    nickname: '林知夏',
-    userId: 'demo-user-1',
-    bio: '计算机学院 · 2024级',
-    avatarLetter: '林',
-    verified: true,
+    nickname: '',
+    userId: 'guest',
+    bio: '',
+    revision: 0,
+    avatarLetter: 'S',
+    identityVerified: false,
+    campusEligible: false,
+    schoolBound: false,
+    saving: false,
   },
 
   onShow() {
+    const loc = pageLocaleData()
+    wx.setNavigationBarTitle({ title: loc.t.account.editProfile })
+    this.setData(loc)
+    void this.loadProfile()
+  },
+
+  async loadProfile() {
     const rt = getRuntime()
+    const reqId = ++profileReqSeq
+    const startEpoch = rt.getScopeEpoch()
+
+    if (rt.session.state.state === 'loading') {
+      await rt.session.reload()
+    }
+    if (reqId !== profileReqSeq || rt.getScopeEpoch() !== startEpoch) return
+
     const snap = rt.session.state
-    const nickname = snap.session?.profile.nickname || '林知夏'
-    const rawBio = (snap.session?.profile as Record<string, unknown> | undefined)?.bio
+    const loc = pageLocaleData()
+    const profile = snap.session?.profile
+    const nickname = profile?.nickname || loc.t.account.guest
+    const rawBio = (profile as Record<string, unknown> | undefined)?.bio
+    let identityVerified = false
+    let campusEligible = false
+    let schoolBound = false
+
+    if (snap.state === 'member') {
+      const [verRes, credRes] = await Promise.allSettled([
+        rt.fetchScoped(
+          queryKeys.verification.summary(rt.scope()),
+          (signal) => rt.verification.summary(signal),
+          staleTimes.sensitive,
+        ),
+        rt.fetchScoped(
+          queryKeys.verification.credentials(rt.scope()),
+          (signal) => rt.verification.credentials(signal),
+          staleTimes.sensitive,
+        ),
+      ])
+      if (reqId !== profileReqSeq || rt.getScopeEpoch() !== startEpoch) return
+      if (verRes.status === 'fulfilled') {
+        identityVerified = Boolean(verRes.value.identity_verified)
+        campusEligible = Boolean(verRes.value.campus_eligibility)
+      }
+      if (credRes.status === 'fulfilled') {
+        schoolBound = credRes.value.some((c) => Boolean(c.school_id) && c.state === 'active')
+      }
+    }
+
+    if (reqId !== profileReqSeq || rt.getScopeEpoch() !== startEpoch) return
     this.setData({
-      ...pageLocaleData(),
       nickname,
-      userId: snap.session?.profile.id || 'guest',
-      bio: typeof rawBio === 'string' ? rawBio : '计算机学院 · 2024级',
+      userId: profile?.id || 'guest',
+      bio: typeof rawBio === 'string' ? rawBio : '',
+      revision: typeof profile?.revision === 'number' ? profile.revision : 0,
       avatarLetter: nickname.slice(0, 1).toUpperCase() || 'S',
-      verified: snap.state === 'member',
+      identityVerified,
+      campusEligible,
+      schoolBound,
     })
   },
 
   onChangeAvatar() {
-    wx.showToast({ title: '头像修改将在接入媒体上传后开放', icon: 'none' })
+    wx.showToast({ title: this.data.t.profileEdit.avatarUnavailable, icon: 'none' })
   },
 
   onEditNickname() {
+    const rt = getRuntime()
+    if (rt.session.state.state !== 'member' || this.data.saving) {
+      wx.navigateTo({ url: '/pages/auth/login/index' })
+      return
+    }
+    const t = this.data.t
     wx.showModal({
-      title: '修改名字',
+      title: t.profileEdit.editNameTitle,
       editable: true,
       placeholderText: this.data.nickname,
       success: (res) => {
-        if (res.confirm && res.content.trim()) {
-          const nickname = res.content.trim()
-          this.setData({ nickname, avatarLetter: nickname.slice(0, 1).toUpperCase() })
-          wx.showToast({ title: '已更新预览昵称', icon: 'success' })
+        const nextName = res.content?.trim()
+        if (res.confirm && nextName) {
+          void this.saveProfile({ nickname: nextName, bio: this.data.bio }, t.profileEdit.nameUpdated)
         }
       },
     })
   },
 
   onEditBio() {
+    const rt = getRuntime()
+    if (rt.session.state.state !== 'member' || this.data.saving) {
+      wx.navigateTo({ url: '/pages/auth/login/index' })
+      return
+    }
+    const t = this.data.t
     wx.showModal({
-      title: '修改简介',
+      title: t.profileEdit.editBioTitle,
       editable: true,
-      placeholderText: this.data.bio || '介绍一下自己',
+      placeholderText: this.data.bio || t.profileEdit.bioPlaceholder,
       success: (res) => {
         if (res.confirm) {
-          this.setData({ bio: res.content.trim() })
-          wx.showToast({ title: '简介已更新', icon: 'success' })
+          void this.saveProfile({ nickname: this.data.nickname, bio: res.content.trim() }, t.profileEdit.bioUpdated)
         }
       },
     })
+  },
+
+  async saveProfile(patch: { nickname: string; bio: string }, successMessage: string) {
+    const rt = getRuntime()
+    const startEpoch = rt.getScopeEpoch()
+    this.setData({ saving: true })
+    try {
+      const updated = await rt.session.api.saveProfile(
+        { nickname: patch.nickname, bio: patch.bio, revision: this.data.revision },
+        createIdempotencyKey(),
+      )
+      if (rt.getScopeEpoch() !== startEpoch) return
+      await rt.session.reload()
+      if (rt.getScopeEpoch() !== startEpoch) return
+      const nextBio = typeof updated.bio === 'string' ? updated.bio : patch.bio
+      this.setData({
+        nickname: updated.nickname,
+        bio: nextBio,
+        revision: updated.revision,
+        avatarLetter: updated.nickname.slice(0, 1).toUpperCase() || 'S',
+      })
+      wx.showToast({ title: successMessage, icon: 'success' })
+    } catch (error) {
+      if (rt.getScopeEpoch() !== startEpoch) return
+      wx.showToast({ title: formatGuardErrorMessage(error, rt.rateLimit), icon: 'none' })
+    } finally {
+      this.setData({ saving: false })
+    }
   },
 
   onOpenVerification() {

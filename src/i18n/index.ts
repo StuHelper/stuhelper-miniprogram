@@ -1,11 +1,4 @@
 import zhCN from './locales/zh-CN.json'
-import enUS from './locales/en-US.json'
-import frFR from './locales/fr-FR.json'
-import ruRU from './locales/ru-RU.json'
-import jaJP from './locales/ja-JP.json'
-import koKR from './locales/ko-KR.json'
-import esES from './locales/es-ES.json'
-import arEG from './locales/ar-EG.json'
 import { createWxStorage, LOCALE_KEY, type KeyValueStore } from '../services/storage'
 
 export const supportedLocales = [
@@ -34,18 +27,86 @@ export const localeLabels: Record<Locale, string> = {
 
 export type Messages = typeof zhCN
 
-const dictionaries: Record<Locale, Messages> = {
+/**
+ * Only `zh-CN` is statically bundled into the WeChat main package to keep main-package
+ * footprint lean. The 7 non-Chinese dictionaries live in the `packages/account` subpackage
+ * (`dist/packages/account/i18n/<locale>.js`) and are loaded on demand via `loadLocale()`.
+ */
+const dictionaries: Partial<Record<Locale, Messages>> = {
   'zh-CN': zhCN,
-  'en-US': enUS,
-  'fr-FR': frFR,
-  'ru-RU': ruRU,
-  'ja-JP': jaJP,
-  'ko-KR': koKR,
-  'es-ES': esES,
-  'ar-EG': arEG,
 }
 
 let currentLocale: Locale = 'zh-CN'
+const localeListeners = new Set<(locale: Locale) => void>()
+
+export function onLocaleReady(listener: (locale: Locale) => void): () => void {
+  localeListeners.add(listener)
+  return () => localeListeners.delete(listener)
+}
+
+function notifyLocaleReady(locale: Locale) {
+  for (const listener of [...localeListeners]) {
+    try {
+      listener(locale)
+    } catch {
+      // Keep notifying other mounted pages/components.
+    }
+  }
+}
+
+type AsyncRequire = ((id: string) => unknown) & {
+  async?: (id: string) => Promise<unknown>
+}
+
+function getRuntimeRequire(): AsyncRequire | undefined {
+  return typeof require === 'function' ? (require as unknown as AsyncRequire) : undefined
+}
+
+function resolveLocaleSync(locale: Locale): Messages | undefined {
+  const cached = dictionaries[locale]
+  if (cached) return cached
+  const req = getRuntimeRequire()
+  if (!req) return undefined
+  // Try compiled subpackage path first (dist/i18n -> dist/packages/account/i18n/<locale>.js),
+  // then source JSON path (src/i18n -> src/i18n/locales/<locale>.json) for Vitest/Node.
+  for (const candidate of [`../packages/account/i18n/${locale}.js`, `./locales/${locale}.json`]) {
+    try {
+      const mod = req(candidate) as Messages | { default?: Messages }
+      const dict = (mod && typeof mod === 'object' && 'default' in mod && mod.default ? mod.default : mod) as Messages
+      if (dict && typeof dict === 'object' && 'app' in dict) {
+        dictionaries[locale] = dict
+        return dict
+      }
+    } catch {
+      // Try next candidate or fall back to async loading.
+    }
+  }
+  return undefined
+}
+
+export async function loadLocale(locale: Locale): Promise<Messages> {
+  if (dictionaries[locale]) return dictionaries[locale]
+  const req = getRuntimeRequire()
+  if (req && typeof req.async === 'function') {
+    try {
+      const mod = (await req.async(`../packages/account/i18n/${locale}.js`)) as Messages | { default?: Messages }
+      const dict = (mod && typeof mod === 'object' && 'default' in mod && mod.default ? mod.default : mod) as Messages
+      if (dict && typeof dict === 'object' && 'app' in dict) {
+        dictionaries[locale] = dict
+        notifyLocaleReady(locale)
+        return dict
+      }
+    } catch {
+      // Fall back to sync/ESM loader below.
+    }
+  }
+  const syncLoaded = resolveLocaleSync(locale)
+  if (syncLoaded) {
+    notifyLocaleReady(locale)
+    return syncLoaded
+  }
+  return zhCN
+}
 
 export function isSupportedLocale(value: string | null | undefined): value is Locale {
   return typeof value === 'string' && (supportedLocales as readonly string[]).includes(value)
@@ -64,11 +125,14 @@ export function getLocale(storage: KeyValueStore = createWxStorage()): Locale {
 export function setLocale(locale: Locale, storage: KeyValueStore = createWxStorage()): Locale {
   currentLocale = locale
   storage.set(LOCALE_KEY, locale)
+  if (!dictionaries[locale]) {
+    void loadLocale(locale)
+  }
   return currentLocale
 }
 
 export function getMessages(locale: Locale = currentLocale): Messages {
-  return dictionaries[locale]
+  return dictionaries[locale] ?? resolveLocaleSync(locale) ?? zhCN
 }
 
 export function pageLocaleData(storage?: KeyValueStore) {

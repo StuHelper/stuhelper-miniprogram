@@ -5,7 +5,7 @@
       <input
         class="srch-input"
         value="{{query}}"
-        placeholder="搜索课程、资料、校园墙帖子或话题"
+        placeholder="{{t.search.placeholder}}"
         confirm-type="search"
         focus="{{true}}"
         bindinput="onInput"
@@ -13,14 +13,14 @@
       />
       <text wx:if="{{query}}" class="caption" bindtap="onClear">×</text>
     </view>
-    <text class="srch-btn" bindtap="onSearch">搜索</text>
+    <text class="srch-btn" bindtap="onSearch">{{t.common.search}}</text>
   </view>
 
   <block wx:if="{{!searched}}">
     <view wx:if="{{history.length > 0}}">
       <view class="srch-sec-head">
-        <text class="srch-sec-title">历史记录</text>
-        <text class="caption" bindtap="onClearHistory">清空</text>
+        <text class="srch-sec-title">{{t.search.historyTitle}}</text>
+        <text class="caption" bindtap="onClearHistory">{{t.common.clear}}</text>
       </view>
       <view class="srch-hist-wrap">
         <view
@@ -32,28 +32,18 @@
         >{{item}}</view>
       </view>
     </view>
-
-    <view class="srch-sec-head">
-      <text class="srch-sec-title">猜你想搜</text>
-    </view>
-    <view class="srch-guess-grid">
-      <view
-        wx:for="{{suggestions}}"
-        wx:key="*this"
-        class="srch-guess-item"
-        data-q="{{item}}"
-        bindtap="onPickKeyword"
-      >{{item}}</view>
-    </view>
   </block>
 
   <view wx:else class="srch-results">
-    <view wx:if="{{courses.length === 0 && resources.length === 0 && posts.length === 0}}" class="empty-state">
-      未找到与“{{query}}”相关的课程、资料或帖子
+    <view wx:if="{{error}}" class="card">
+      <view class="muted">{{error}}</view>
+    </view>
+    <view wx:elif="{{courses.length === 0 && resources.length === 0}}" class="empty-state">
+      {{emptyText}}
     </view>
 
     <block wx:if="{{courses.length > 0}}">
-      <view class="section-head"><text class="section-title">课程 ({{courses.length}})</text></view>
+      <view class="section-head"><text class="section-title">{{t.search.coursesTitle}} ({{courses.length}})</text></view>
       <view class="group">
         <view
           wx:for="{{courses}}"
@@ -64,15 +54,16 @@
         >
           <view class="group-body">
             <text class="group-title truncate">{{item.name}}</text>
-            <text class="group-sub truncate">{{item.code}} · {{item.department_name}}</text>
+            <text class="group-sub truncate">{{item.code}}{{item.code && item.departmentName ? ' · ' : ''}}{{item.departmentName}}</text>
           </view>
-          <view wx:if="{{item.recommend_percent}}" class="tag-success">{{item.recommend_percent}}%</view>
+          <view wx:if="{{item.recommendPercent !== null}}" class="tag-success">{{item.recommendPercent}}%</view>
+          <view wx:elif="{{item.recommendationLabel}}" class="tag-success">{{item.recommendationLabel}}</view>
         </view>
       </view>
     </block>
 
     <block wx:if="{{resources.length > 0}}">
-      <view class="section-head"><text class="section-title">学习资料 ({{resources.length}})</text></view>
+      <view class="section-head"><text class="section-title">{{t.search.resourcesTitle}} ({{resources.length}})</text></view>
       <view class="group">
         <view
           wx:for="{{resources}}"
@@ -81,29 +72,10 @@
           data-id="{{item.id}}"
           bindtap="onOpenResource"
         >
-          <view class="icon-tile tile-orange">资</view>
+          <view class="icon-tile tile-orange">{{t.common.resourceShort}}</view>
           <view class="group-body">
             <text class="group-title truncate">{{item.title}}</text>
             <text class="group-sub truncate">{{item.meta}}</text>
-          </view>
-          <text class="chevron">›</text>
-        </view>
-      </view>
-    </block>
-
-    <block wx:if="{{posts.length > 0}}">
-      <view class="section-head"><text class="section-title">校园墙帖子 ({{posts.length}})</text></view>
-      <view class="group">
-        <view
-          wx:for="{{posts}}"
-          wx:key="id"
-          class="group-row"
-          data-id="{{item.id}}"
-          bindtap="onOpenPost"
-        >
-          <view class="group-body">
-            <text class="group-title clamp-2">{{item.title}}</text>
-            <text class="group-sub">{{item.author}} · {{item.channelLabel}} · ♥ {{item.likes}}</text>
           </view>
           <text class="chevron">›</text>
         </view>

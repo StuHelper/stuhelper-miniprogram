@@ -1,7 +1,8 @@
 import type { ReviewView } from '@stuhelper/sdk/academic'
+import { feature } from '@stuhelper/sdk/capabilities'
 import type { Favorite } from '@stuhelper/sdk/favorites'
-import { localeLabels, pageLocaleData } from '../../i18n/index'
-import type { WallPost } from '../../services/community'
+import { queryKeys, staleTimes } from '@stuhelper/sdk/query-keys'
+import { getLocale, localeLabels, onLocaleReady, pageLocaleData } from '../../i18n/index'
 import { defaultNavMetrics, getNavMetrics } from '../../services/layout'
 import { getRuntime } from '../../services/runtime'
 
@@ -37,24 +38,29 @@ function currentSbIcons() {
   }
 }
 
+let meReqSeq = 0
+let meController: AbortController | undefined
+let meUnsubLocale: (() => void) | undefined
+
 Page({
   data: {
     ...pageLocaleData(),
     ...defaultNavMetrics(),
     sbIcons: sbIconsLight,
-    localeLabel: '简体中文',
-    subTab: 'notes' as 'notes' | 'reviews' | 'saves' | 'likes',
+    localeLabel: localeLabels[getLocale()],
+    subTab: 'reviews' as 'reviews' | 'saves',
     showSidebar: false,
     sessionState: 'loading',
-    isDemo: true,
-    userId: 'demo-user-1',
+    campusEligible: false,
+    scheduleEnabled: false,
+    reviewsEnabled: false,
+    resourcesEnabled: false,
+    favoritesEnabled: false,
+    notificationsEnabled: false,
+    userId: 'guest',
     nickname: '',
-    bio: '计算机学院 · 2024级',
-    avatarLetter: '林',
-    groupCount: 0,
-    totalLikes: 0,
-    myPosts: [] as WallPost[],
-    likedPosts: [] as WallPost[],
+    bio: '',
+    avatarLetter: 'S',
     myReviews: [] as ReviewView[],
     favorites: [] as Favorite[],
   },
@@ -71,10 +77,22 @@ Page({
     const tabBar = this.getTabBar?.() as { syncLocale?: (selected: number) => void; setHidden?: (h: boolean) => void } | undefined
     tabBar?.setHidden?.(false)
     tabBar?.syncLocale?.(3)
+    meUnsubLocale?.()
+    meUnsubLocale = onLocaleReady(() => {
+      const updated = pageLocaleData()
+      this.setData({ ...updated, localeLabel: localeLabels[updated.locale] })
+      const tb = this.getTabBar?.() as { syncLocale?: (selected: number) => void } | undefined
+      tb?.syncLocale?.(3)
+      void this.refresh()
+    })
     void this.refresh()
   },
 
   onHide() {
+    meUnsubLocale?.()
+    meUnsubLocale = undefined
+    meController?.abort()
+    meController = undefined
     if (this.data.showSidebar) {
       this.setData({ showSidebar: false })
       const tabBar = this.getTabBar?.() as { setHidden?: (h: boolean) => void } | undefined
@@ -82,48 +100,94 @@ Page({
     }
   },
 
+  onUnload() {
+    meUnsubLocale?.()
+    meUnsubLocale = undefined
+    meController?.abort()
+    meController = undefined
+  },
+
   async refresh() {
     const rt = getRuntime()
+    meController?.abort()
+    const controller = new AbortController()
+    meController = controller
+    const reqId = ++meReqSeq
+
     if (rt.session.state.state === 'loading') {
       await rt.session.reload()
     }
+    if (reqId !== meReqSeq) return
+
+    const startEpoch = rt.getScopeEpoch()
+    await rt.ensureCapabilities()
+    if (reqId !== meReqSeq || rt.getScopeEpoch() !== startEpoch) return
+
     const snap = rt.session.state
-    const nickname = snap.session?.profile.nickname || this.data.t.account.guest
+    const loc = pageLocaleData()
+    const nickname = snap.session?.profile.nickname || loc.t.account.guest
     const rawBio = (snap.session?.profile as Record<string, unknown> | undefined)?.bio
-    const allPosts = rt.community.listPosts('all')
-    const myPosts = allPosts.filter((p) => p.author === nickname)
-    const likedPosts = allPosts.filter((p) => p.liked)
-    const totalLikes = myPosts.reduce((sum, p) => sum + p.likes, 0) + likedPosts.length
+    const scope = rt.scope()
+
+    const scheduleEnabled = rt.hasCapability('catalog.enrollments')
+    const reviewsEnabled = rt.hasCapability(feature.reviews)
+    const resourcesEnabled = rt.hasCapability(feature.resources)
+    const favoritesEnabled = rt.hasCapability(feature.favorites)
+    const notificationsEnabled = rt.hasCapability(feature.notifications)
 
     let myReviews: ReviewView[] = []
     let favorites: Favorite[] = []
+    let campusEligible = false
     if (snap.state === 'member') {
-      const [revRes, favRes] = await Promise.allSettled([
-        rt.academic.myEntries({ limit: 20 }),
-        rt.favorites.items({ limit: 30 }),
+      const [revRes, favRes, verRes] = await Promise.allSettled([
+        reviewsEnabled
+          ? rt.fetchScoped(
+              queryKeys.reviews.mine(scope, { limit: 20 }),
+              (signal) => rt.academic.myEntries({ limit: 20 }, signal),
+              staleTimes.feed,
+              controller.signal,
+            )
+          : Promise.resolve({ items: [] as ReviewView[] }),
+        favoritesEnabled
+          ? rt.fetchScoped(
+              queryKeys.favorites.items(scope, { limit: 30 }),
+              (signal) => rt.favorites.items({ limit: 30 }, signal),
+              staleTimes.feed,
+              controller.signal,
+            )
+          : Promise.resolve({ items: [] as Favorite[] }),
+        rt.fetchScoped(
+          queryKeys.verification.summary(scope),
+          (signal) => rt.verification.summary(signal),
+          staleTimes.sensitive,
+          controller.signal,
+        ),
       ])
+      if (reqId !== meReqSeq || rt.getScopeEpoch() !== startEpoch) return
       if (revRes.status === 'fulfilled') myReviews = revRes.value.items
       if (favRes.status === 'fulfilled') favorites = favRes.value.items
+      if (verRes.status === 'fulfilled') campusEligible = Boolean(verRes.value.campus_eligibility)
     }
 
     this.setData({
-      isDemo: rt.isDemo,
       sessionState: snap.state,
+      campusEligible,
+      scheduleEnabled,
+      reviewsEnabled,
+      resourcesEnabled,
+      favoritesEnabled,
+      notificationsEnabled,
       userId: snap.session?.profile.id || 'guest',
       nickname,
-      bio: typeof rawBio === 'string' && rawBio ? rawBio : 'StuHelper 校园成员',
+      bio: typeof rawBio === 'string' && rawBio ? rawBio : loc.t.common.campusMember,
       avatarLetter: nickname.slice(0, 1).toUpperCase() || 'S',
-      groupCount: rt.community.listGroups().length,
-      totalLikes,
-      myPosts,
-      likedPosts,
       myReviews,
       favorites,
     })
   },
 
   onSwitchSubTab(e: WechatMiniprogram.TouchEvent) {
-    const tab = e.currentTarget.dataset.tab as 'notes' | 'reviews' | 'saves' | 'likes' | undefined
+    const tab = e.currentTarget.dataset.tab as 'reviews' | 'saves' | undefined
     if (tab) this.setData({ subTab: tab })
   },
 
@@ -202,15 +266,6 @@ Page({
   onOpenNotifications() {
     this.setSidebar(false)
     wx.navigateTo({ url: '/packages/account/notifications/index' })
-  },
-
-  onCompose() {
-    wx.navigateTo({ url: '/packages/community/compose/index' })
-  },
-
-  onOpenPost(e: WechatMiniprogram.TouchEvent) {
-    const id = e.currentTarget.dataset.id as string | undefined
-    if (id) wx.navigateTo({ url: `/packages/community/post/index?id=${encodeURIComponent(id)}` })
   },
 
   onOpenCourse(e: WechatMiniprogram.TouchEvent) {

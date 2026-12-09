@@ -46,7 +46,20 @@
       </view>
     </view>
 
-    <button class="btn-primary" loading="{{submitting}}" disabled="{{submitting}}" bindtap="onSubmit">
+    <view class="row" style="margin-bottom: 16px;">
+      <view>
+        <view class="group-title">{{t.academic.signedLabel}}</view>
+        <view class="caption">{{t.academic.signedDesc}}</view>
+      </view>
+      <switch checked="{{signed}}" color="#2d5bff" bindchange="onToggleSigned" />
+    </view>
+
+    <button
+      class="btn-primary"
+      loading="{{submitting}}"
+      disabled="{{submitting || rateLimitSeconds > 0}}"
+      bindtap="onSubmit"
+    >
       {{uncertain ? t.academic.retrySubmit : t.academic.submitReview}}
     </button>
   </view>
