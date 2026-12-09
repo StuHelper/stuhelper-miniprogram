@@ -10,6 +10,12 @@ Page({
     error: '',
   },
 
+  onShow() {
+    const loc = pageLocaleData()
+    this.setData(loc)
+    wx.setNavigationBarTitle({ title: loc.t.auth.bindingTitle })
+  },
+
   async onLoad(query: Record<string, string | undefined>) {
     const loc = pageLocaleData()
     this.setData(loc)

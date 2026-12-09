@@ -6,17 +6,24 @@ Page({
     ...pageLocaleData(),
   },
 
+  onShow() {
+    const loc = pageLocaleData()
+    this.setData(loc)
+    wx.setNavigationBarTitle({ title: loc.t.settings.about })
+  },
+
   onCheckUpdate() {
-    wx.showToast({ title: '当前已是最新版本', icon: 'none' })
+    wx.showToast({ title: this.data.t.about.latestVersion, icon: 'none' })
   },
 
   onNetworkCheck() {
     const rt = getRuntime()
+    const content = this.data.t.about.diagnosticsContent
+      .replace('{baseUrl}', rt.baseUrl)
+      .replace('{state}', rt.session.state.state)
     wx.showModal({
-      title: '网络与接口诊断',
-      content: rt.isDemo
-        ? '当前运行在内置演示模式，无需外部网络请求。可在「通用设置」关闭演示模式并填入真实 HTTPS 域名。'
-        : `当前目标后端：${rt.baseUrl}\n认证状态：${rt.session.state.state}`,
+      title: this.data.t.about.diagnostics,
+      content,
       showCancel: false,
     })
   },

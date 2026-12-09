@@ -5,11 +5,11 @@
     "pages/messages/index",
     "pages/me/index",
     "pages/schedule/index",
-    "pages/wall/index",
     "pages/auth/login/index",
     "pages/auth/bind-webview/index",
     "pages/auth/callback/index",
-    "pages/auth/consent/index"
+    "pages/auth/consent/index",
+    "pages/guard/challenge/index"
   ],
   "subpackages": [
     {
@@ -33,9 +33,6 @@
       "root": "packages/community",
       "name": "community",
       "pages": [
-        "post/index",
-        "compose/index",
-        "chat/index",
         "search/index"
       ]
     },
@@ -56,6 +53,12 @@
       ]
     }
   ],
+  "plugins": {
+    "captcha": {
+      "version": "2.1.5",
+      "provider": "wx1fe8d9a3cb067a75"
+    }
+  },
   "darkmode": true,
   "themeLocation": "theme.json",
   "window": {
@@ -73,19 +76,19 @@
     "list": [
       {
         "pagePath": "pages/home/index",
-        "text": "首页"
+        "text": "Home"
       },
       {
         "pagePath": "pages/directory/index",
-        "text": "学业"
+        "text": "Study"
       },
       {
         "pagePath": "pages/messages/index",
-        "text": "消息"
+        "text": "Messages"
       },
       {
         "pagePath": "pages/me/index",
-        "text": "我"
+        "text": "Me"
       }
     ]
   },

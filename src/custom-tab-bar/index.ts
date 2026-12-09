@@ -1,4 +1,5 @@
-import { pageLocaleData } from '../i18n/index'
+import { feature } from '@stuhelper/sdk/capabilities'
+import { getMessages, onLocaleReady, pageLocaleData } from '../i18n/index'
 import { getRuntime } from '../services/runtime'
 
 function svgUri(svg: string): string {
@@ -49,30 +50,40 @@ function detectDarkTheme(): boolean {
   }
 }
 
+const initialTabs = getMessages().tabs
+
 Component({
   data: {
     selected: 0,
     hidden: false,
     dark: false,
+    rtl: false,
     msgBadge: 0,
     icons: lightIcons,
     labels: {
-      home: '首页',
-      study: '学业',
-      messages: '消息',
-      me: '我',
+      home: initialTabs.home,
+      study: initialTabs.directory,
+      messages: initialTabs.messages,
+      me: initialTabs.me,
     },
   },
 
   lifetimes: {
     attached() {
       this.syncLocale()
+      const unsub = onLocaleReady(() => this.syncLocale())
+      ;(this as unknown as { _unsubLocale?: () => void })._unsubLocale = unsub
       if (typeof wx.onThemeChange === 'function') {
         wx.onThemeChange((res) => {
           const isDark = res.theme === 'dark'
           this.setData({ dark: isDark, icons: isDark ? darkIcons : lightIcons })
         })
       }
+    },
+    detached() {
+      const holder = this as unknown as { _unsubLocale?: () => void }
+      holder._unsubLocale?.()
+      holder._unsubLocale = undefined
     },
   },
 
@@ -84,24 +95,24 @@ Component({
     },
 
     syncLocale(selected?: number) {
-      const { t } = pageLocaleData()
-      const tabs = t.tabs as Record<string, string>
+      const { t, rtl } = pageLocaleData()
       const isDark = detectDarkTheme()
       let msgBadge = 0
       try {
-        msgBadge = getRuntime().community.totalChatUnread()
+        msgBadge = getRuntime().getUnreadNotifications()
       } catch {
         // Ignore before runtime init.
       }
       const patch: Record<string, unknown> = {
         dark: isDark,
+        rtl,
         icons: isDark ? darkIcons : lightIcons,
         msgBadge,
         labels: {
-          home: tabs.home ?? '首页',
-          study: tabs.directory ?? '学业',
-          messages: tabs.messages ?? '消息',
-          me: tabs.me ?? '我',
+          home: t.tabs.home,
+          study: t.tabs.directory,
+          messages: t.tabs.messages,
+          me: t.tabs.me,
         },
       }
       if (typeof selected === 'number') patch.selected = selected
@@ -114,18 +125,45 @@ Component({
       wx.switchTab({ url })
     },
 
-    onCenterPlus() {
-      wx.showActionSheet({
-        itemList: ['发校园墙帖子', '写课程评价', '找学习资料'],
-        success: (res) => {
-          if (res.tapIndex === 0) {
-            wx.navigateTo({ url: '/packages/community/compose/index' })
-          } else if (res.tapIndex === 1) {
-            wx.navigateTo({ url: '/packages/academic/review-compose/index?kind=course&id=course-ds' })
-          } else if (res.tapIndex === 2) {
+    async onCenterPlus() {
+      const { t } = pageLocaleData()
+      const rt = getRuntime()
+      await rt.ensureCapabilities()
+      const actions: Array<{ label: string; run: () => void }> = []
+      if (rt.hasCapability(feature.resources)) {
+        actions.push({
+          label: t.home.quickActionBrowseResources,
+          run: () => {
             wx.setStorageSync('stuhelper.dir_tab', 'resource')
             wx.switchTab({ url: '/pages/directory/index' })
-          }
+          },
+        })
+      }
+      if (rt.hasCapability('catalog.enrollments')) {
+        actions.push({
+          label: t.home.quickActionOpenSchedule,
+          run: () => {
+            wx.navigateTo({ url: '/pages/schedule/index' })
+          },
+        })
+      }
+      if (rt.hasCapability('catalog.directory')) {
+        actions.push({
+          label: t.account.browseCourses,
+          run: () => {
+            wx.setStorageSync('stuhelper.dir_tab', 'course')
+            wx.switchTab({ url: '/pages/directory/index' })
+          },
+        })
+      }
+      if (actions.length === 0) {
+        wx.showToast({ title: t.app.moduleDisabled, icon: 'none' })
+        return
+      }
+      wx.showActionSheet({
+        itemList: actions.map((item) => item.label),
+        success: (res) => {
+          actions[res.tapIndex]?.run()
         },
       })
     },

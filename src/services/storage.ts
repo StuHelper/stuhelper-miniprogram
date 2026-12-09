@@ -1,10 +1,14 @@
 declare const __STUHELPER_API_BASE__: string
+declare const __STUHELPER_CAPTCHA_URL__: string
 
 export const TOKEN_KEY = 'stuhelper.bearer_token'
 export const PENDING_BIND_KEY = 'stuhelper.pending_bind_token'
 export const LOCALE_KEY = 'stuhelper.locale'
+export const SCHOOL_ID_KEY = 'stuhelper.school_id'
 export const API_BASE_OVERRIDE_KEY = 'stuhelper.api_base'
-export const DEMO_MODE_KEY = 'stuhelper.demo_mode'
+export const CAPTCHA_URL_OVERRIDE_KEY = 'stuhelper.captcha_url'
+export const SEARCH_HISTORY_KEY = 'stuhelper.search_history'
+export const SEARCH_HISTORY_ENABLED_KEY = 'stuhelper.search_history_enabled'
 export const PLACEHOLDER_API_BASE = 'https://stuhelper.example.edu.cn'
 
 export interface KeyValueStore {
@@ -54,5 +58,13 @@ export function resolveApiBase(store: KeyValueStore): string {
   if (override && /^https?:\/\/[^/\s]+$/.test(override)) return override
   return typeof __STUHELPER_API_BASE__ === 'string' && __STUHELPER_API_BASE__
     ? __STUHELPER_API_BASE__
-    : 'https://stuhelper.example.edu.cn'
+    : PLACEHOLDER_API_BASE
+}
+
+export function resolveCaptchaUrl(store: KeyValueStore): string {
+  const override = store.get(CAPTCHA_URL_OVERRIDE_KEY)
+  if (override && /^https?:\/\/\S+$/.test(override)) return override
+  return typeof __STUHELPER_CAPTCHA_URL__ === 'string' && /^https?:\/\/\S+$/.test(__STUHELPER_CAPTCHA_URL__)
+    ? __STUHELPER_CAPTCHA_URL__
+    : ''
 }

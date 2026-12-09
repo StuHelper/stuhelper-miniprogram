@@ -1,6 +1,8 @@
 import { createIdempotencyKey } from '@stuhelper/sdk/mutation'
-import { localeLabels, pageLocaleData } from '../../../i18n/index'
+import { getLocale, localeLabels, pageLocaleData } from '../../../i18n/index'
+import { signOutMiniProgram } from '../../../services/auth'
 import { getRuntime } from '../../../services/runtime'
+import { PLACEHOLDER_API_BASE } from '../../../services/storage'
 
 function svgIcon(body: string): string {
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="#6e6e73" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${body}</svg>`
@@ -23,26 +25,27 @@ Page({
   data: {
     ...pageLocaleData(),
     icons,
-    localeLabel: '简体中文',
-    isDemo: true,
+    localeLabel: localeLabels[getLocale()],
+    hasCustomBackend: false,
     sessionState: 'loading',
-    cacheSize: '0.4 MB',
+    cacheSize: '0 KB',
   },
 
   onShow() {
     const loc = pageLocaleData()
     const rt = getRuntime()
-    let cacheSize = '0.4 MB'
+    wx.setNavigationBarTitle({ title: loc.t.account.sidebarSettings })
+    let cacheSize = '0 KB'
     try {
       const info = wx.getStorageInfoSync()
-      cacheSize = `${Math.max(1, info.currentSize)} KB`
+      cacheSize = `${Math.max(0, info.currentSize)} KB`
     } catch {
       // Keep fallback label.
     }
     this.setData({
       ...loc,
       localeLabel: localeLabels[loc.locale],
-      isDemo: rt.isDemo,
+      hasCustomBackend: rt.baseUrl !== PLACEHOLDER_API_BASE,
       sessionState: rt.session.state.state,
       cacheSize,
     })
@@ -69,8 +72,10 @@ Page({
     wx.navigateTo({ url: `/packages/account/legal/index?slug=${encodeURIComponent(slug)}` })
   },
 
-  onClearCache() {
-    wx.showToast({ title: '已清理本地临时缓存', icon: 'success' })
+  async onClearCache() {
+    const rt = getRuntime()
+    await rt.clearAccountCaches()
+    wx.showToast({ title: this.data.t.settings.cacheCleared, icon: 'success' })
     this.setData({ cacheSize: '0 KB' })
   },
 
@@ -84,19 +89,31 @@ Page({
 
   async onSignOut() {
     const rt = getRuntime()
-    await rt.session.api.signOut(false).catch(() => {})
-    rt.tokens.clearToken()
-    rt.session.invalidate()
-    wx.showToast({ title: '已退出当前设备', icon: 'none' })
-    this.setData({ sessionState: 'guest' })
+    try {
+      await signOutMiniProgram(rt, false)
+      wx.showToast({ title: this.data.t.settings.signedOutToast, icon: 'none' })
+    } catch {
+      wx.showToast({ title: this.data.t.settings.signOutFailed, icon: 'none' })
+    } finally {
+      this.setData({ sessionState: rt.session.state.state })
+    }
   },
 
   async onUnbindWechat() {
     const rt = getRuntime()
-    await rt.session.api.unbindWechatMiniProgram(createIdempotencyKey()).catch(() => {})
+    const startEpoch = rt.getAuthEpoch()
+    try {
+      await rt.session.api.unbindWechatMiniProgram(createIdempotencyKey())
+    } catch {
+      wx.showToast({ title: this.data.t.settings.unbindFailed, icon: 'none' })
+      return
+    }
+    if (rt.getAuthEpoch() !== startEpoch) return
+    rt.beginAuthTransition()
     rt.tokens.clearToken()
     rt.session.invalidate()
-    wx.showToast({ title: '已解除微信绑定', icon: 'none' })
-    this.setData({ sessionState: 'guest' })
+    await rt.clearAccountCaches()
+    wx.showToast({ title: this.data.t.settings.unboundToast, icon: 'none' })
+    this.setData({ sessionState: rt.session.state.state })
   },
 })

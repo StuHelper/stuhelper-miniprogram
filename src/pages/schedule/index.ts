@@ -1,5 +1,7 @@
-import type { OwnSchedule } from '@stuhelper/sdk/academic'
-import { pageLocaleData } from '../../i18n/index'
+import { queryKeys, staleTimes } from '@stuhelper/sdk/query-keys'
+import { onLocaleReady, pageLocaleData, type Messages } from '../../i18n/index'
+import { formatGuardErrorMessage } from '../../services/guard'
+import { normalizeOwnSchedule, type NormalizedLesson } from '../../services/mappers'
 import { getRuntime } from '../../services/runtime'
 
 interface TermOption {
@@ -7,21 +9,19 @@ interface TermOption {
   name: string
 }
 
-interface FlatLesson {
-  key: string
-  courseId: string
-  courseName: string
-  weekday: number
-  dayLabel: string
-  startTime: string
-  sectionLabel: string
-  location: string
-  teacher: string
-  toneClass: string
+function buildWeekdayTabs(t: Messages) {
+  return [
+    { day: 1, label: t.schedule.mon },
+    { day: 2, label: t.schedule.tue },
+    { day: 3, label: t.schedule.wed },
+    { day: 4, label: t.schedule.thu },
+    { day: 5, label: t.schedule.fri },
+  ]
 }
 
-const dayLabels = ['', '周一', '周二', '周三', '周四', '周五', '周六', '周日']
-const tones = ['', 'tone-orange', 'tone-purple', 'tone-green', 'tone-pink']
+let scheduleReqSeq = 0
+let scheduleController: AbortController | undefined
+let scheduleUnsubLocale: (() => void) | undefined
 
 Page({
   data: {
@@ -30,24 +30,42 @@ Page({
     terms: [] as TermOption[],
     selectedTermId: '',
     selectedDay: 0,
-    weekdays: [
-      { day: 1, label: '周一' },
-      { day: 2, label: '周二' },
-      { day: 3, label: '周三' },
-      { day: 4, label: '周四' },
-      { day: 5, label: '周五' },
-    ],
-    allLessons: [] as FlatLesson[],
-    visibleLessons: [] as FlatLesson[],
+    weekdays: buildWeekdayTabs(pageLocaleData().t),
+    allLessons: [] as NormalizedLesson[],
+    visibleLessons: [] as NormalizedLesson[],
     loading: false,
     error: '',
   },
 
   onShow() {
     const loc = pageLocaleData()
-    this.setData(loc)
+    this.setData({
+      ...loc,
+      weekdays: buildWeekdayTabs(loc.t),
+    })
     wx.setNavigationBarTitle({ title: loc.t.schedule.title })
+    scheduleUnsubLocale?.()
+    scheduleUnsubLocale = onLocaleReady(() => {
+      const updated = pageLocaleData()
+      this.setData({ ...updated, weekdays: buildWeekdayTabs(updated.t) })
+      wx.setNavigationBarTitle({ title: updated.t.schedule.title })
+      void this.loadSchedule()
+    })
     void this.loadSchedule()
+  },
+
+  onHide() {
+    scheduleUnsubLocale?.()
+    scheduleUnsubLocale = undefined
+    scheduleController?.abort()
+    scheduleController = undefined
+  },
+
+  onUnload() {
+    scheduleUnsubLocale?.()
+    scheduleUnsubLocale = undefined
+    scheduleController?.abort()
+    scheduleController = undefined
   },
 
   onSignIn() {
@@ -80,16 +98,42 @@ Page({
 
   async loadSchedule() {
     const rt = getRuntime()
+    scheduleController?.abort()
+    const controller = new AbortController()
+    scheduleController = controller
+    const reqId = ++scheduleReqSeq
+
     if (rt.session.state.state === 'loading') await rt.session.reload()
+    if (reqId !== scheduleReqSeq) return
+
+    const startEpoch = rt.getScopeEpoch()
+    const capStatus = await rt.ensureCapabilities()
+    if (reqId !== scheduleReqSeq || rt.getScopeEpoch() !== startEpoch) return
+
+    const loc = pageLocaleData()
     const state = rt.session.state.state
     this.setData({ sessionState: state })
+    if (capStatus === 'error') {
+      this.setData({ terms: [], allLessons: [], visibleLessons: [], error: loc.t.app.unavailable })
+      return
+    }
+    if (!rt.hasCapability('catalog.enrollments')) {
+      this.setData({ terms: [], allLessons: [], visibleLessons: [], error: loc.t.app.moduleDisabled })
+      return
+    }
     if (state !== 'member') {
-      this.setData({ terms: [], allLessons: [], visibleLessons: [] })
+      this.setData({ terms: [], allLessons: [], visibleLessons: [], error: loc.t.app.loginRequired })
       return
     }
     this.setData({ loading: true, error: '' })
     try {
-      const enrollments = await rt.academic.myEnrollments()
+      const enrollments = await rt.fetchScoped(
+        queryKeys.catalog.enrollments(rt.scope()),
+        (signal) => rt.academic.myEnrollments(signal),
+        staleTimes.directory,
+        controller.signal,
+      )
+      if (reqId !== scheduleReqSeq || rt.getScopeEpoch() !== startEpoch) return
       const termMap = new Map<string, string>()
       for (const e of enrollments) {
         if (e.term_id && !termMap.has(e.term_id)) {
@@ -106,46 +150,47 @@ Page({
       } else {
         this.setData({ allLessons: [], visibleLessons: [] })
       }
-    } catch {
-      this.setData({ error: this.data.t.app.unavailable })
+    } catch (error) {
+      if (reqId !== scheduleReqSeq || rt.getScopeEpoch() !== startEpoch) return
+      this.setData({ terms: [], allLessons: [], visibleLessons: [], error: formatGuardErrorMessage(error, rt.rateLimit) })
     } finally {
-      this.setData({ loading: false })
+      if (reqId === scheduleReqSeq) {
+        this.setData({ loading: false })
+      }
     }
   },
 
   async fetchTerm(termId: string) {
+    const rt = getRuntime()
+    scheduleController?.abort()
+    const controller = new AbortController()
+    scheduleController = controller
+    const reqId = ++scheduleReqSeq
+    const startEpoch = rt.getScopeEpoch()
+
     this.setData({ loading: true, error: '' })
     try {
-      const entries: OwnSchedule[] = await getRuntime().academic.mySchedule(termId)
-      const flat: FlatLesson[] = []
-      entries.forEach((entry, idx) => {
-        const toneClass = tones[idx % tones.length] ?? ''
-        const teacher = entry.teacher_names?.join('、') ?? ''
-        entry.meetings.forEach((m, mIdx) => {
-          flat.push({
-            key: `${entry.id}-${m.weekday}-${mIdx}`,
-            courseId: entry.course_id || entry.id,
-            courseName: entry.course_name,
-            weekday: m.weekday,
-            dayLabel: dayLabels[m.weekday] || `周${m.weekday}`,
-            startTime: m.start_time || `第${m.start_section || 1}节`,
-            sectionLabel: m.start_section && m.end_section ? `${m.start_section}-${m.end_section}节` : '',
-            location: m.location || '',
-            teacher,
-            toneClass,
-          })
-        })
-      })
-      flat.sort((a, b) => a.weekday - b.weekday || a.startTime.localeCompare(b.startTime))
+      const entries = await rt.fetchScoped(
+        queryKeys.catalog.schedule(rt.scope(), { termId }),
+        (signal) => rt.academic.mySchedule(termId, signal),
+        staleTimes.feed,
+        controller.signal,
+      )
+      if (reqId !== scheduleReqSeq || rt.getScopeEpoch() !== startEpoch) return
+      const loc = pageLocaleData().t
+      const flat = normalizeOwnSchedule(entries, loc)
       const day = this.data.selectedDay
       this.setData({
         allLessons: flat,
         visibleLessons: day === 0 ? flat : flat.filter((item) => item.weekday === day),
       })
-    } catch {
-      this.setData({ error: this.data.t.app.unavailable })
+    } catch (error) {
+      if (reqId !== scheduleReqSeq || rt.getScopeEpoch() !== startEpoch) return
+      this.setData({ allLessons: [], visibleLessons: [], error: formatGuardErrorMessage(error, rt.rateLimit) })
     } finally {
-      this.setData({ loading: false })
+      if (reqId === scheduleReqSeq) {
+        this.setData({ loading: false })
+      }
     }
   },
 })

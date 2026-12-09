@@ -1,20 +1,16 @@
-import type { DirectoryItem } from '@stuhelper/sdk/academic'
 import { feature } from '@stuhelper/sdk/capabilities'
+import { queryKeys, staleTimes } from '@stuhelper/sdk/query-keys'
 import { fileExtension, formatBytes, localCategoryName, type ResourceItem } from '@stuhelper/sdk/resources'
-import { pageLocaleData } from '../../i18n/index'
-import { WALL_CHANNELS, type WallPost } from '../../services/community'
+import { onLocaleReady, pageLocaleData } from '../../i18n/index'
+import { bindRateLimitCountdown, hasActiveGuardChallenge, recordRateLimitOrFormatError } from '../../services/guard'
 import { defaultNavMetrics, getNavMetrics } from '../../services/layout'
+import {
+  normalizeDirectoryItem,
+  normalizeNextClassDay,
+  type NormalizedDirectoryEntry,
+  type NormalizedNextLesson,
+} from '../../services/mappers'
 import { getRuntime } from '../../services/runtime'
-
-interface NextClassRow {
-  course_id: string
-  course_name: string
-  start_time: string
-  period_label: string
-  location: string
-  teacher: string
-  tone?: string
-}
 
 interface ResourcePreviewRow {
   id: string
@@ -33,12 +29,12 @@ function extClassOf(ext: string): string {
   return 'file-other'
 }
 
-function toResourceRow(item: ResourceItem, locale: string): ResourcePreviewRow {
+function toResourceRow(item: ResourceItem, locale: string, downloadsSuffix: string): ResourcePreviewRow {
   const cur = item.current
   const ext = fileExtension(cur?.file?.filename)
   const cat = localCategoryName(cur?.category?.names, locale)
   const size = formatBytes(cur?.file?.size)
-  const dl = typeof item.download_count === 'number' ? `${item.download_count}次下载` : ''
+  const dl = typeof item.download_count === 'number' ? `${item.download_count} ${downloadsSuffix}` : ''
   return {
     id: item.id,
     title: cur?.metadata.title || item.id,
@@ -48,113 +44,267 @@ function toResourceRow(item: ResourceItem, locale: string): ResourcePreviewRow {
   }
 }
 
+let homeReqSeq = 0
+let homeController: AbortController | undefined
+let homeSuspendedByGuard = false
+let stopHomeCooldown: (() => void) | undefined
+let stopHomeLocale: (() => void) | undefined
+let rawHotItems: unknown[] = []
+let rawNextDay: unknown = null
+let rawResources: ResourceItem[] = []
+let homeRenderedEpoch: number | null = null
+let homeRenderedPrincipal: string | null = null
+
 Page({
   data: {
     ...pageLocaleData(),
     ...defaultNavMetrics(),
-    topTab: 'explore' as 'following' | 'explore' | 'campus',
-    channels: WALL_CHANNELS,
-    channel: 'all',
-    showSearch: false,
+    topTab: 'campus' as 'following' | 'campus',
     showDrawer: false,
-    query: '',
-    isDemo: false,
     sessionState: 'loading',
-    leftPosts: [] as WallPost[],
-    rightPosts: [] as WallPost[],
+    catalogEnabled: false,
+    scheduleEnabled: false,
+    resourcesEnabled: false,
+    favoritesEnabled: false,
+    verificationEnabled: false,
+    rateLimitSeconds: 0,
+    rateLimitText: '',
+    error: '',
     nextClassDate: '',
-    nextClasses: [] as NextClassRow[],
+    nextClasses: [] as NormalizedNextLesson[],
     latestResources: [] as ResourcePreviewRow[],
-    hotCourses: [] as DirectoryItem[],
+    hotCourses: [] as NormalizedDirectoryEntry[],
+  },
+
+  clearStaleScopeData() {
+    const rt = getRuntime()
+    const epoch = rt.getScopeEpoch()
+    const principal = rt.scope().principalId ?? null
+    if (homeRenderedEpoch !== null && (homeRenderedEpoch !== epoch || homeRenderedPrincipal !== principal)) {
+      rawHotItems = []
+      rawNextDay = null
+      rawResources = []
+      this.setData({
+        nextClassDate: '',
+        nextClasses: [],
+        hotCourses: [],
+        latestResources: [],
+        error: '',
+      })
+    }
+    homeRenderedEpoch = epoch
+    homeRenderedPrincipal = principal
   },
 
   onShow() {
+    this.clearStaleScopeData()
     this.setData({ ...pageLocaleData(), ...getNavMetrics(), showDrawer: false })
     const tabBar = this.getTabBar?.() as { syncLocale?: (selected: number) => void; setHidden?: (h: boolean) => void } | undefined
     tabBar?.setHidden?.(false)
     tabBar?.syncLocale?.(0)
+    stopHomeLocale?.()
+    stopHomeLocale = onLocaleReady(() => {
+      const fresh = pageLocaleData()
+      const sec = this.data.rateLimitSeconds
+      const hotCourses = rawHotItems
+        .slice(0, 5)
+        .map((item) => normalizeDirectoryItem(item, 'course', fresh.t))
+        .filter((c) => Boolean(c.id))
+      const normalizedNext = rawNextDay
+        ? normalizeNextClassDay(rawNextDay, fresh.t)
+        : { state: 'empty' as const, date: '', items: [] }
+      const latestResources = rawResources
+        .slice(0, 4)
+        .map((item) => toResourceRow(item, fresh.locale, fresh.t.resources.downloads))
+      this.setData({
+        ...fresh,
+        hotCourses,
+        nextClassDate: normalizedNext.date,
+        nextClasses: normalizedNext.items.slice(0, 3),
+        latestResources,
+        rateLimitText: sec > 0 ? fresh.t.guard.rateLimited.replace('{seconds}', String(sec)) : '',
+      })
+      tabBar?.syncLocale?.(0)
+    })
+    stopHomeCooldown?.()
+    stopHomeCooldown = bindRateLimitCountdown(getRuntime().rateLimit, (state) => {
+      const sec = state.retryAfterSeconds
+      this.setData({
+        rateLimitSeconds: sec,
+        rateLimitText: sec > 0 ? this.data.t.guard.rateLimited.replace('{seconds}', String(sec)) : '',
+      })
+    })
+    if (homeSuspendedByGuard && homeController) {
+      homeSuspendedByGuard = false
+      return
+    }
     void this.refresh()
   },
 
   onHide() {
+    stopHomeLocale?.()
+    stopHomeLocale = undefined
+    stopHomeCooldown?.()
+    stopHomeCooldown = undefined
     if (this.data.showDrawer) {
       this.setData({ showDrawer: false })
       const tabBar = this.getTabBar?.() as { setHidden?: (h: boolean) => void } | undefined
       tabBar?.setHidden?.(false)
     }
+    if (hasActiveGuardChallenge()) {
+      homeSuspendedByGuard = true
+      return
+    }
+    homeSuspendedByGuard = false
+    homeController?.abort()
+    homeController = undefined
   },
 
-  refreshPosts() {
-    const posts = getRuntime().community.listPosts(this.data.channel, this.data.query)
-    const leftPosts: WallPost[] = []
-    const rightPosts: WallPost[] = []
-    posts.forEach((p, idx) => {
-      if (idx % 2 === 0) leftPosts.push({ ...p })
-      else rightPosts.push({ ...p })
-    })
-    this.setData({ leftPosts, rightPosts })
+  onUnload() {
+    homeSuspendedByGuard = false
+    homeController?.abort()
+    homeController = undefined
+    rawHotItems = []
+    rawNextDay = null
+    rawResources = []
+    homeRenderedEpoch = null
+    homeRenderedPrincipal = null
+    stopHomeLocale?.()
+    stopHomeLocale = undefined
+    stopHomeCooldown?.()
+    stopHomeCooldown = undefined
   },
 
   async refresh() {
     const rt = getRuntime()
-    if (rt.capabilities.state.status === 'idle') {
-      await rt.capabilities.load()
-    }
+    this.clearStaleScopeData()
+    homeController?.abort()
+    const controller = new AbortController()
+    homeController = controller
+    const reqId = ++homeReqSeq
+
+    // Complete session & initial school hydration BEFORE capturing scopeEpoch for page reads.
     if (rt.session.state.state === 'loading') {
       await rt.session.reload()
     }
-    const snap = rt.session.state
-    this.setData({
-      isDemo: rt.isDemo,
-      sessionState: snap.state,
-    })
-    this.refreshPosts()
+    if (reqId !== homeReqSeq) return
+    this.clearStaleScopeData()
 
+    const startEpoch = rt.getScopeEpoch()
+    const capStatus = await rt.ensureCapabilities()
+    if (reqId !== homeReqSeq || rt.getScopeEpoch() !== startEpoch) return
+
+    const snap = rt.session.state
+    const scope = rt.scope()
+    const loc = pageLocaleData()
+    const catalogEnabled = rt.hasCapability('catalog.directory')
+    const scheduleEnabled = rt.hasCapability('catalog.enrollments')
+    const resourcesEnabled = rt.hasCapability(feature.resources)
+    const favoritesEnabled = rt.hasCapability(feature.favorites)
+    const verificationEnabled = rt.hasCapability('verification.read')
+
+    if (capStatus === 'error') {
+      rawHotItems = []
+      rawNextDay = null
+      rawResources = []
+      this.setData({
+        sessionState: snap.state,
+        catalogEnabled: false,
+        scheduleEnabled: false,
+        resourcesEnabled: false,
+        favoritesEnabled: false,
+        verificationEnabled: false,
+        hotCourses: [],
+        nextClassDate: '',
+        nextClasses: [],
+        latestResources: [],
+        error: loc.t.app.unavailable,
+      })
+      return
+    }
+
+    this.setData({
+      sessionState: snap.state,
+      catalogEnabled,
+      scheduleEnabled,
+      resourcesEnabled,
+      favoritesEnabled,
+      verificationEnabled,
+      error: '',
+    })
+
+    const schoolId = rt.getSchoolId() ?? undefined
     const [hot, nextDay, resPage] = await Promise.allSettled([
-      rt.academic.directory({ kind: 'course', sort: 'hot', limit: 5 }),
-      snap.state === 'member' ? rt.academic.nextClassDay() : Promise.resolve({ items: [] }),
-      rt.capabilities.has(feature.resources)
-        ? rt.resources.list({ limit: 4 })
-        : Promise.resolve({ items: [], total: 0, next_cursor: '' }),
+      catalogEnabled
+        ? rt.fetchScoped(
+            queryKeys.catalog.directory(scope, { kind: 'course', sort: 'hot', limit: 5, school_id: schoolId }),
+            (signal) => rt.academic.directory({ kind: 'course', sort: 'hot', limit: 5, school_id: schoolId }, signal),
+            staleTimes.directory,
+            controller.signal,
+          )
+        : Promise.resolve({ items: [] as unknown[] }),
+      snap.state === 'member' && scheduleEnabled
+        ? rt.fetchScoped(
+            queryKeys.catalog.schedule(scope, { view: 'next-day' }),
+            (signal) => rt.academic.nextClassDay(signal),
+            staleTimes.feed,
+            controller.signal,
+          )
+        : Promise.resolve({ state: 'empty', date: null, items: [] }),
+      resourcesEnabled
+        ? rt.fetchScoped(
+            queryKeys.resources.list(scope, { limit: 4, school_id: schoolId }),
+            (signal) => rt.resources.list({ limit: 4, school_id: schoolId }, signal),
+            staleTimes.feed,
+            controller.signal,
+          )
+        : Promise.resolve({ items: [] as ResourceItem[], total: 0, next_cursor: '' }),
     ])
 
-    const hotCourses = hot.status === 'fulfilled' ? hot.value.items.slice(0, 5) : []
-    const nextDayValue = nextDay.status === 'fulfilled' ? (nextDay.value as Record<string, unknown>) : null
-    const nextClassDate = nextDayValue && typeof nextDayValue.date_label === 'string' ? nextDayValue.date_label : ''
-    const nextClasses = nextDayValue && Array.isArray(nextDayValue.items)
-      ? (nextDayValue.items as NextClassRow[]).slice(0, 3)
-      : []
-    const latestResources = resPage.status === 'fulfilled'
-      ? resPage.value.items.slice(0, 4).map((item) => toResourceRow(item, this.data.locale))
-      : []
+    if (reqId !== homeReqSeq || rt.getScopeEpoch() !== startEpoch) return
 
-    this.setData({ hotCourses, nextClassDate, nextClasses, latestResources })
+    const freshLoc = pageLocaleData()
+    let error = ''
+    for (const branch of [hot, resPage, nextDay]) {
+      if (branch.status === 'rejected') {
+        const msg = recordRateLimitOrFormatError(branch.reason, rt.rateLimit)
+        if (msg && !error) error = msg
+      }
+    }
+
+    rawHotItems = hot.status === 'fulfilled' ? hot.value.items : []
+    rawNextDay = nextDay.status === 'fulfilled' ? nextDay.value : null
+    rawResources = resPage.status === 'fulfilled' ? resPage.value.items : []
+
+    const hotCourses = rawHotItems
+      .slice(0, 5)
+      .map((item) => normalizeDirectoryItem(item, 'course', freshLoc.t))
+      .filter((c) => Boolean(c.id))
+    const normalizedNext = rawNextDay
+      ? normalizeNextClassDay(rawNextDay, freshLoc.t)
+      : { state: 'empty' as const, date: '', items: [] }
+    const latestResources = rawResources
+      .slice(0, 4)
+      .map((item) => toResourceRow(item, freshLoc.locale, freshLoc.t.resources.downloads))
+
+    this.setData({
+      hotCourses,
+      nextClassDate: normalizedNext.date,
+      nextClasses: normalizedNext.items.slice(0, 3),
+      latestResources,
+      error,
+    })
+    if (homeController === controller) homeController = undefined
   },
 
   onSwitchTopTab(e: WechatMiniprogram.TouchEvent) {
-    const next = e.currentTarget.dataset.tab as 'following' | 'explore' | 'campus' | undefined
+    const next = e.currentTarget.dataset.tab as 'following' | 'campus' | undefined
     if (!next || next === this.data.topTab) return
     this.setData({ topTab: next })
   },
 
-  onSelectChannel(e: WechatMiniprogram.TouchEvent) {
-    const ch = e.currentTarget.dataset.ch as string | undefined
-    if (!ch || ch === this.data.channel) return
-    this.setData({ channel: ch })
-    this.refreshPosts()
-  },
-
   onToggleSearch() {
     wx.navigateTo({ url: '/packages/community/search/index' })
-  },
-
-  onQueryInput(e: WechatMiniprogram.Input) {
-    this.setData({ query: e.detail.value })
-    this.refreshPosts()
-  },
-
-  onSearchConfirm() {
-    this.refreshPosts()
   },
 
   onToggleDrawer() {
@@ -162,19 +312,6 @@ Page({
     this.setData({ showDrawer: next })
     const tabBar = this.getTabBar?.() as { setHidden?: (h: boolean) => void } | undefined
     tabBar?.setHidden?.(next)
-  },
-
-  onToggleLike(e: WechatMiniprogram.TouchEvent) {
-    const id = e.currentTarget.dataset.id as string | undefined
-    if (!id) return
-    getRuntime().community.toggleLike(id)
-    this.refreshPosts()
-  },
-
-  onOpenPost(e: WechatMiniprogram.TouchEvent) {
-    const id = e.currentTarget.dataset.id as string | undefined
-    if (!id) return
-    wx.navigateTo({ url: `/packages/community/post/index?id=${encodeURIComponent(id)}` })
   },
 
   onOpenCourses() {
@@ -220,7 +357,9 @@ Page({
   },
 
   async onPullDownRefresh() {
-    await this.refresh()
+    if (this.data.rateLimitSeconds === 0) {
+      await this.refresh()
+    }
     wx.stopPullDownRefresh()
   },
 })

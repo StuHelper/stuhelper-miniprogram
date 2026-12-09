@@ -1,0 +1,31 @@
+<view class="page-shell no-tabbar {{rtl ? 'rtl' : ''}}">
+  <web-view
+    wx:if="{{captchaUrl}}"
+    src="{{captchaUrl}}"
+    bindmessage="onWebMessage"
+  />
+  <block wx:elif="{{captchaAppId}}">
+    <t-captcha
+      id="captcha"
+      app-id="{{captchaAppId}}"
+      bindverify="onCaptchaVerify"
+      bindready="onCaptchaReady"
+      bindclose="onCaptchaClose"
+      binderror="onCaptchaError"
+    />
+    <view class="card empty-state">
+      <view class="section-title">{{t.guard.challengeTitle}}</view>
+      <view class="caption" style="margin-top: 8px;">{{t.guard.challengeHint}}</view>
+      <view style="margin-top: 14px;">
+        <button class="btn-secondary" bindtap="onCancel">{{t.guard.challengeCancel}}</button>
+      </view>
+    </view>
+  </block>
+  <view wx:else class="card empty-state">
+    <view class="section-title">{{t.guard.challengeTitle}}</view>
+    <view class="caption" style="margin-top: 8px;">{{t.guard.challengeUnavailable}}</view>
+    <view style="margin-top: 14px;">
+      <button class="btn-secondary" bindtap="onCancel">{{t.guard.challengeCancel}}</button>
+    </view>
+  </view>
+</view>

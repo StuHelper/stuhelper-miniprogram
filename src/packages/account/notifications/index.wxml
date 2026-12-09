@@ -19,11 +19,11 @@
   >
     <view class="row">
       <view>
-        <text wx:if="{{!item.read}}" class="unread-dot" />
-        <text class="card-title">{{item.title_key}}</text>
+        <text wx:if="{{!item.isRead}}" class="unread-dot" />
+        <text class="card-title">{{item.title}}</text>
       </view>
-      <text wx:if="{{!item.read}}" class="badge-danger">{{t.account.unread}}</text>
+      <text wx:if="{{!item.isRead}}" class="badge-danger">{{t.account.unread}}</text>
     </view>
-    <view class="caption" style="margin-top: 8rpx;">{{item.created_at}}</view>
+    <view class="caption" style="margin-top: 8rpx;">{{item.createdAt}}</view>
   </view>
 </view>

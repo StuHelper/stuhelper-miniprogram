@@ -5,8 +5,30 @@
   </view>
   <view wx:elif="{{doc}}" class="card">
     <view class="card-title">{{doc.title}}</view>
-    <view class="caption">{{doc.version}} · {{doc.effective_at || ''}}</view>
+    <view class="caption">{{doc.version}}{{doc.effectiveDate ? ' · ' + doc.effectiveDate : ''}}</view>
     <view class="divider" />
-    <view class="doc-body">{{doc.body}}</view>
+    <scroll-view
+      id="doc-scroll"
+      class="doc-body"
+      scroll-y="{{true}}"
+      style="height: 60vh;"
+      bindscrolltolower="onScrollToLower"
+    >
+      <view id="doc-content">
+        <rich-text wx:if="{{doc.html}}" nodes="{{doc.html}}" />
+        <text wx:else>{{doc.plainText}}</text>
+      </view>
+    </scroll-view>
+
+    <view wx:if="{{confirmMode}}" style="margin-top: 16px;">
+      <view wx:if="{{confirmed}}" class="badge-success">{{t.legalConfirm.confirmed}}</view>
+      <button
+        wx:else
+        class="btn-primary"
+        loading="{{confirming}}"
+        disabled="{{confirming || remainingSeconds > 0 || !scrolledToEnd}}"
+        bindtap="onConfirmReading"
+      >{{confirmButtonText || t.legalConfirm.confirmButton}}</button>
+    </view>
   </view>
 </view>

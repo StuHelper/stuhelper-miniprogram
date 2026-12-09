@@ -1,71 +1,67 @@
 <view class="page-shell set-shell no-tabbar {{rtl ? 'rtl' : ''}}">
-  <!-- Group 1: Account, General, Notifications, Language, Privacy -->
   <view class="set-card">
     <view class="set-row" hover-class="group-row-hover" bindtap="onOpenVerification">
       <image class="set-icon" src="{{icons.account}}" mode="aspectFit" />
-      <text class="set-label">账号与认证安全</text>
+      <text class="set-label">{{t.settings.accountSecurity}}</text>
       <text class="set-val">{{sessionState === 'member' ? t.account.verified : t.account.guest}}</text>
       <text class="chevron">›</text>
     </view>
     <view class="set-row" hover-class="group-row-hover" bindtap="onOpenGeneral">
       <image class="set-icon" src="{{icons.general}}" mode="aspectFit" />
-      <text class="set-label">通用设置</text>
-      <text class="set-val">{{isDemo ? '演示模式' : '直连后端'}}</text>
+      <text class="set-label">{{t.settings.general}}</text>
+      <text class="set-val">{{t.common.connected}}</text>
       <text class="chevron">›</text>
     </view>
     <view class="set-row" hover-class="group-row-hover" bindtap="onOpenNotifications">
       <image class="set-icon" src="{{icons.bell}}" mode="aspectFit" />
-      <text class="set-label">通知设置</text>
+      <text class="set-label">{{t.settings.notifications}}</text>
       <text class="chevron">›</text>
     </view>
     <view class="set-row" hover-class="group-row-hover" bindtap="onOpenLanguage">
       <image class="set-icon" src="{{icons.lang}}" mode="aspectFit" />
-      <text class="set-label">多语言和翻译</text>
+      <text class="set-label">{{t.settings.language}}</text>
       <text class="set-val">{{localeLabel}}</text>
       <text class="chevron">›</text>
     </view>
     <view class="set-row" hover-class="group-row-hover" data-slug="privacy" bindtap="onOpenLegal">
       <image class="set-icon" src="{{icons.lock}}" mode="aspectFit" />
-      <text class="set-label">隐私与协议授权</text>
+      <text class="set-label">{{t.settings.privacyLegal}}</text>
       <text class="chevron">›</text>
     </view>
   </view>
 
-  <!-- Group 2: Storage, Data source, Schedule -->
   <view class="set-card">
     <view class="set-row" hover-class="group-row-hover" bindtap="onClearCache">
       <image class="set-icon" src="{{icons.trash}}" mode="aspectFit" />
-      <text class="set-label">清理本地缓存</text>
+      <text class="set-label">{{t.settings.clearCache}}</text>
       <text class="set-val">{{cacheSize}}</text>
       <text class="chevron">›</text>
     </view>
     <view class="set-row" hover-class="group-row-hover" bindtap="onOpenGeneral">
       <image class="set-icon" src="{{icons.server}}" mode="aspectFit" />
-      <text class="set-label">数据源与后端地址</text>
-      <text class="set-val">{{isDemo ? '内置演示' : '自定义'}}</text>
+      <text class="set-label">{{t.settings.backendAddress}}</text>
+      <text class="set-val">{{hasCustomBackend ? t.settings.backendCustom : t.settings.backendDefault}}</text>
       <text class="chevron">›</text>
     </view>
   </view>
 
-  <!-- Group 3: Help & About -->
   <view class="set-card">
     <view class="set-row" hover-class="group-row-hover" data-slug="review-faq" bindtap="onOpenLegal">
       <image class="set-icon" src="{{icons.help}}" mode="aspectFit" />
-      <text class="set-label">评课规范与帮助</text>
+      <text class="set-label">{{t.settings.reviewGuide}}</text>
       <text class="chevron">›</text>
     </view>
     <view class="set-row" hover-class="group-row-hover" bindtap="onAbout">
       <image class="set-icon" src="{{icons.info}}" mode="aspectFit" />
-      <text class="set-label">关于 StuHelper</text>
+      <text class="set-label">{{t.settings.about}}</text>
       <text class="set-val">v0.1.0</text>
       <text class="chevron">›</text>
     </view>
   </view>
 
-  <!-- Group 4: Centered Switch Account / Sign Out (exact RedNote bottom card) -->
   <view class="set-card">
     <view class="set-center-row" hover-class="group-row-hover" bindtap="onSwitchAccount">
-      <text>{{sessionState === 'member' ? '切换账号 / 重新绑定' : '登录 StuHelper 账号'}}</text>
+      <text>{{sessionState === 'member' ? t.settings.switchAccount : t.settings.signInAccount}}</text>
     </view>
     <view wx:if="{{sessionState === 'member'}}" class="set-center-row" hover-class="group-row-hover" bindtap="onSignOut">
       <text>{{t.auth.signOut}}</text>
@@ -75,10 +71,9 @@
     </view>
   </view>
 
-  <!-- Centered Blue Legal Links Footer -->
   <view class="set-legal-footer">
-    <text class="set-legal-link" data-slug="terms" bindtap="onOpenLegal">《用户服务协议》</text>
-    <text class="set-legal-link" data-slug="privacy" bindtap="onOpenLegal">《隐私政策》</text>
-    <text class="set-legal-link" data-slug="review-faq" bindtap="onOpenLegal">《评课常见问题》</text>
+    <text class="set-legal-link" data-slug="terms" bindtap="onOpenLegal">{{t.settings.legalTermsLink}}</text>
+    <text class="set-legal-link" data-slug="privacy" bindtap="onOpenLegal">{{t.settings.legalPrivacyLink}}</text>
+    <text class="set-legal-link" data-slug="review-faq" bindtap="onOpenLegal">{{t.settings.legalFaqLink}}</text>
   </view>
 </view>

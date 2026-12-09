@@ -9,12 +9,12 @@
         bindtap="onSelectTerm"
       >{{item.name}}</view>
     </view>
-    <text class="caption">{{visibleLessons.length}} 节</text>
+    <text class="caption">{{visibleLessons.length}} {{t.common.lessonsUnit}}</text>
   </view>
 
   <view class="sch-days">
     <scroll-view class="chip-strip" scroll-x show-scrollbar="{{false}}">
-      <view class="chip {{selectedDay === 0 ? 'chip-active' : ''}}" data-day="0" bindtap="onSelectDay">全部</view>
+      <view class="chip {{selectedDay === 0 ? 'chip-active' : ''}}" data-day="0" bindtap="onSelectDay">{{t.common.all}}</view>
       <view
         wx:for="{{weekdays}}"
         wx:key="day"

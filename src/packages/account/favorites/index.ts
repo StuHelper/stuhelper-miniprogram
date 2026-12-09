@@ -1,7 +1,11 @@
+import { feature } from '@stuhelper/sdk/capabilities'
 import type { Favorite } from '@stuhelper/sdk/favorites'
 import { createIdempotencyKey } from '@stuhelper/sdk/mutation'
 import { pageLocaleData } from '../../../i18n/index'
+import { formatGuardErrorMessage } from '../../../services/guard'
 import { getRuntime } from '../../../services/runtime'
+
+let favReqSeq = 0
 
 Page({
   data: {
@@ -20,18 +24,40 @@ Page({
 
   async loadItems() {
     const rt = getRuntime()
+    const reqId = ++favReqSeq
+    if (rt.session.state.state === 'loading') {
+      await rt.session.reload()
+    }
+    if (reqId !== favReqSeq) return
+    const startEpoch = rt.getScopeEpoch()
+
+    const capStatus = await rt.ensureCapabilities()
+    if (reqId !== favReqSeq || rt.getScopeEpoch() !== startEpoch) return
+    const loc = pageLocaleData()
+    if (capStatus === 'error') {
+      this.setData({ error: loc.t.app.unavailable, items: [] })
+      return
+    }
+    if (!rt.hasCapability(feature.favorites)) {
+      this.setData({ error: loc.t.app.moduleDisabled, items: [] })
+      return
+    }
     if (rt.session.state.state !== 'member') {
-      this.setData({ error: this.data.t.app.loginRequired, items: [] })
+      this.setData({ error: loc.t.app.loginRequired, items: [] })
       return
     }
     this.setData({ loading: true, error: '' })
     try {
       const page = await rt.favorites.items({ limit: 50 })
+      if (reqId !== favReqSeq || rt.getScopeEpoch() !== startEpoch) return
       this.setData({ items: page.items })
-    } catch {
-      this.setData({ error: this.data.t.app.unavailable })
+    } catch (error) {
+      if (reqId !== favReqSeq || rt.getScopeEpoch() !== startEpoch) return
+      this.setData({ error: formatGuardErrorMessage(error, rt.rateLimit), items: [] })
     } finally {
-      this.setData({ loading: false })
+      if (reqId === favReqSeq) {
+        this.setData({ loading: false })
+      }
     }
   },
 
@@ -52,11 +78,15 @@ Page({
     const id = e.currentTarget.dataset.id as string | undefined
     const revision = Number(e.currentTarget.dataset.rev)
     if (!id) return
+    const rt = getRuntime()
+    const startEpoch = rt.getScopeEpoch()
     try {
-      await getRuntime().favorites.remove(id, { revision }, createIdempotencyKey())
+      await rt.favorites.remove(id, { revision }, createIdempotencyKey())
+      if (rt.getScopeEpoch() !== startEpoch) return
       this.setData({ items: this.data.items.filter((item) => item.id !== id) })
-    } catch {
-      wx.showToast({ title: this.data.t.app.unavailable, icon: 'none' })
+    } catch (error) {
+      if (rt.getScopeEpoch() !== startEpoch) return
+      wx.showToast({ title: formatGuardErrorMessage(error, rt.rateLimit), icon: 'none' })
     }
   },
 })

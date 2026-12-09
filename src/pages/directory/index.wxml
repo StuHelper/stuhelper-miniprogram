@@ -1,8 +1,7 @@
 <view class="page-shell feed-shell {{rtl ? 'rtl' : ''}}">
-  <!-- Top Bar aligned flush with WeChat capsule -->
   <view class="xhs-nav" style="padding-top: {{navTop}}px;">
     <view class="xhs-nav-row" style="height: {{navHeight}}px; padding-right: {{navRightPad}}px;">
-      <view class="study-schedule-pill" bindtap="onOpenSchedule">课表</view>
+      <view class="study-schedule-pill" bindtap="onOpenSchedule">{{t.directory.scheduleButton}}</view>
       <view class="xhs-nav-tabs">
         <view
           class="xhs-nav-tab {{tab === 'course' ? 'xhs-nav-tab-active' : ''}}"
@@ -30,7 +29,7 @@
       <input
         class="study-search-input"
         value="{{query}}"
-        placeholder="{{tab === 'resource' ? '搜索课件、历年真题、笔记或标签' : tab === 'teacher' ? '搜索教师姓名或所属学院' : t.directory.searchPlaceholder}}"
+        placeholder="{{tab === 'resource' ? t.directory.searchResourcePlaceholder : tab === 'teacher' ? t.directory.searchTeacherPlaceholder : t.directory.searchPlaceholder}}"
         confirm-type="search"
         bindinput="onQueryInput"
         bindconfirm="onSearchConfirm"
@@ -64,19 +63,18 @@
       >{{item.label}}</view>
     </scroll-view>
     <text class="study-count-hint">
-      {{tab === 'course' ? courses.length + ' 门' : tab === 'teacher' ? teachers.length + ' 位' : resources.length + ' 份'}}
+      {{tab === 'course' ? courses.length + ' ' + t.common.coursesUnit : tab === 'teacher' ? teachers.length + ' ' + t.common.teachersUnit : resources.length + ' ' + t.common.resourcesUnit}}
     </text>
   </view>
 
   <view wx:if="{{loading && courses.length === 0 && teachers.length === 0 && resources.length === 0}}" class="empty-state">{{t.app.loading}}</view>
-  <view wx:elif="{{error}}" class="empty-state">
-    <view class="muted">{{error}}</view>
+  <view wx:elif="{{rateLimitSeconds > 0 || error}}" class="empty-state">
+    <view class="muted">{{rateLimitSeconds > 0 ? rateLimitText : error}}</view>
     <view style="margin-top: 8px;">
-      <button class="btn-secondary" bindtap="onReload">{{t.app.retry}}</button>
+      <button class="btn-secondary" disabled="{{rateLimitSeconds > 0}}" bindtap="onReload">{{t.app.retry}}</button>
     </view>
   </view>
 
-  <!-- Tab 1: Compact Course List -->
   <block wx:elif="{{tab === 'course'}}">
     <view wx:if="{{courses.length === 0}}" class="empty-state">{{t.app.empty}}</view>
     <view wx:else class="study-list">
@@ -96,16 +94,18 @@
           </view>
           <text class="course-meta truncate">{{item.metaLine}}</text>
         </view>
-        <view wx:if="{{item.recommendPercent}}" class="course-score">
+        <view wx:if="{{item.recommendPercent !== null}}" class="course-score">
           <text class="course-pct {{item.highScore ? 'course-pct-high' : ''}}">{{item.recommendPercent}}%</text>
-          <text class="course-pct-sub">推荐</text>
+          <text class="course-pct-sub">{{t.common.recommendShort}}</text>
+        </view>
+        <view wx:elif="{{item.recommendationLabel}}" class="course-score">
+          <text class="course-pct-sub">{{item.recommendationLabel}}</text>
         </view>
         <text class="chevron">›</text>
       </view>
     </view>
   </block>
 
-  <!-- Tab 2: 3-Column Portrait Avatar Teacher Grid -->
   <block wx:elif="{{tab === 'teacher'}}">
     <view wx:if="{{teachers.length === 0}}" class="empty-state">{{t.app.empty}}</view>
     <view wx:else class="teacher-grid-wrap">
@@ -124,16 +124,16 @@
           <text class="teacher-name truncate">{{item.name}}</text>
           <text class="teacher-dept truncate">{{item.department}}</text>
           <view class="teacher-stat-pill">
-            <text class="teacher-stat-pct {{item.highScore ? 'teacher-stat-high' : ''}}">{{item.recommendPercent}}%</text>
-            <text class="teacher-stat-sep">·</text>
-            <text class="teacher-stat-cnt">{{item.reviewCount}}评</text>
+            <text wx:if="{{item.recommendPercent !== null}}" class="teacher-stat-pct {{item.highScore ? 'teacher-stat-high' : ''}}">{{item.recommendPercent}}%</text>
+            <text wx:elif="{{item.recommendationLabel}}" class="teacher-stat-pct">{{item.recommendationLabel}}</text>
+            <text wx:if="{{item.recommendPercent !== null || item.recommendationLabel}}" class="teacher-stat-sep">·</text>
+            <text class="teacher-stat-cnt">{{item.reviewCount}} {{t.common.reviewCountShort}}</text>
           </view>
         </view>
       </view>
     </view>
   </block>
 
-  <!-- Tab 3: Compact Refined Resources List -->
   <block wx:else>
     <view wx:if="{{resources.length === 0}}" class="empty-state">{{t.resources.empty}}</view>
     <view wx:else class="study-list">

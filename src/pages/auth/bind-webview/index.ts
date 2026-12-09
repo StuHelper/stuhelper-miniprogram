@@ -7,6 +7,12 @@ Page({
     url: '',
   },
 
+  onShow() {
+    const loc = pageLocaleData()
+    this.setData(loc)
+    wx.setNavigationBarTitle({ title: loc.t.auth.bindingTitle })
+  },
+
   onLoad(query: Record<string, string | undefined>) {
     const raw = query.url ? decodeURIComponent(query.url) : ''
     const base = getRuntime().baseUrl

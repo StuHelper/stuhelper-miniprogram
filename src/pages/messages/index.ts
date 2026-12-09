@@ -1,9 +1,16 @@
 import { feature } from '@stuhelper/sdk/capabilities'
 import type { NotificationItem } from '@stuhelper/sdk/notifications'
-import { pageLocaleData } from '../../i18n/index'
-import type { ChatGroup } from '../../services/community'
+import { queryKeys, staleTimes } from '@stuhelper/sdk/query-keys'
+import { onLocaleReady, pageLocaleData } from '../../i18n/index'
+import { formatGuardErrorMessage, hasActiveGuardChallenge } from '../../services/guard'
 import { defaultNavMetrics, getNavMetrics } from '../../services/layout'
+import { normalizeNotification } from '../../services/mappers'
 import { getRuntime } from '../../services/runtime'
+
+let messagesReqSeq = 0
+let messagesController: AbortController | undefined
+let messagesSuspendedByGuard = false
+let messagesUnsubLocale: (() => void) | undefined
 
 Page({
   data: {
@@ -11,39 +18,127 @@ Page({
     ...defaultNavMetrics(),
     showSearch: false,
     query: '',
-    groups: [] as ChatGroup[],
     notifyUnread: 0,
-    latestSysText: '暂无新系统通知',
-    latestSysTime: '今天',
+    favoritesEnabled: false,
+    verificationEnabled: false,
+    notificationsEnabled: false,
+    reviewsEnabled: false,
+    latestSysText: '',
+    latestSysTime: '',
   },
 
   onShow() {
-    this.setData({ ...pageLocaleData(), ...getNavMetrics() })
+    const loc = pageLocaleData()
+    this.setData({
+      ...loc,
+      ...getNavMetrics(),
+      latestSysText: this.data.latestSysText || loc.t.messages.noNewNotice,
+      latestSysTime: this.data.latestSysTime || loc.t.common.today,
+    })
+    messagesUnsubLocale?.()
+    messagesUnsubLocale = onLocaleReady(() => {
+      const updated = pageLocaleData()
+      this.setData({ ...updated })
+      const tb = this.getTabBar?.() as { syncLocale?: (selected: number) => void } | undefined
+      tb?.syncLocale?.(2)
+      void this.refresh()
+    })
+    if (messagesSuspendedByGuard && messagesController) {
+      messagesSuspendedByGuard = false
+      return
+    }
     void this.refresh()
+  },
+
+  onHide() {
+    messagesUnsubLocale?.()
+    messagesUnsubLocale = undefined
+    if (hasActiveGuardChallenge()) {
+      messagesSuspendedByGuard = true
+      return
+    }
+    messagesSuspendedByGuard = false
+    messagesController?.abort()
+    messagesController = undefined
+  },
+
+  onUnload() {
+    messagesUnsubLocale?.()
+    messagesUnsubLocale = undefined
+    messagesSuspendedByGuard = false
+    messagesController?.abort()
+    messagesController = undefined
   },
 
   async refresh() {
     const rt = getRuntime()
-    const q = this.data.query.trim().toLowerCase()
-    const allGroups = rt.community.listGroups()
-    const groups = (q
-      ? allGroups.filter((g) => g.name.toLowerCase().includes(q) || g.lastText.toLowerCase().includes(q))
-      : allGroups
-    ).map((g) => ({ ...g }))
+    messagesController?.abort()
+    const controller = new AbortController()
+    messagesController = controller
+    const reqId = ++messagesReqSeq
+    if (rt.session.state.state === 'loading') await rt.session.reload()
+    if (reqId !== messagesReqSeq) return
+    const startEpoch = rt.getScopeEpoch()
 
+    await rt.ensureCapabilities()
+    if (reqId !== messagesReqSeq || rt.getScopeEpoch() !== startEpoch) return
+    const loc = pageLocaleData()
+    const favoritesEnabled = rt.hasCapability(feature.favorites)
+    const verificationEnabled = rt.hasCapability('verification.read')
+    const notificationsEnabled = rt.hasCapability(feature.notifications)
+    const reviewsEnabled = rt.hasCapability(feature.reviews)
     let notifications: NotificationItem[] = []
-    if (rt.session.state.state === 'member' && rt.capabilities.has(feature.notifications)) {
-      const page = await rt.notifications.list().catch(() => ({ items: [] as NotificationItem[], next: '' }))
-      notifications = page.items
+
+    if (rt.session.state.state === 'member' && notificationsEnabled) {
+      const [pageRes, summaryRes] = await Promise.allSettled([
+        rt.fetchScoped(
+          queryKeys.notifications.list(rt.scope()),
+          (signal) => rt.notifications.list(undefined, '', signal),
+          staleTimes.realtime,
+          controller.signal,
+        ),
+        rt.fetchScoped(
+          queryKeys.notifications.unread(rt.scope()),
+          (signal) => rt.getUnreadSummary(signal),
+          staleTimes.realtime,
+          controller.signal,
+        ),
+      ])
+      if (reqId !== messagesReqSeq || rt.getScopeEpoch() !== startEpoch) return
+      if (pageRes.status === 'fulfilled') notifications = pageRes.value.items
+      const normalized = notifications.map((item) => normalizeNotification(item, loc.t))
+      const unreadTotal = summaryRes.status === 'fulfilled'
+        ? summaryRes.value.count
+        : normalized.filter((n) => !n.isRead).length
+      const q = this.data.query.trim().toLowerCase()
+      const filtered = q
+        ? normalized.filter((n) => n.title.toLowerCase().includes(q))
+        : normalized
+      const latest = filtered[0]
+      rt.setUnreadNotifications(unreadTotal)
+      this.setData({
+        favoritesEnabled,
+        verificationEnabled,
+        notificationsEnabled,
+        reviewsEnabled,
+        notifyUnread: unreadTotal,
+        latestSysText: latest ? latest.title : loc.t.messages.systemDefaultSub,
+        latestSysTime: latest ? latest.createdAt : loc.t.common.today,
+      })
+    } else {
+      rt.setUnreadNotifications(0)
+      this.setData({
+        favoritesEnabled,
+        verificationEnabled,
+        notificationsEnabled,
+        reviewsEnabled,
+        notifyUnread: 0,
+        latestSysText: loc.t.messages.systemDefaultSub,
+        latestSysTime: loc.t.common.today,
+      })
     }
-    const notifyUnread = notifications.filter((n) => !n.read).length
-    const latest = notifications[0]
-    this.setData({
-      groups,
-      notifyUnread,
-      latestSysText: latest ? latest.title_key : '学生资格核验、审核与安全通知',
-      latestSysTime: latest ? latest.created_at : '今天',
-    })
+
+    if (messagesController === controller) messagesController = undefined
     const tabBar = this.getTabBar?.() as { syncLocale?: (selected: number) => void } | undefined
     tabBar?.syncLocale?.(2)
   },
@@ -57,12 +152,6 @@ Page({
   onQueryInput(e: WechatMiniprogram.Input) {
     this.setData({ query: e.detail.value })
     void this.refresh()
-  },
-
-  onOpenGroup(e: WechatMiniprogram.TouchEvent) {
-    const id = e.currentTarget.dataset.id as string | undefined
-    if (!id) return
-    wx.navigateTo({ url: `/packages/community/chat/index?id=${encodeURIComponent(id)}` })
   },
 
   onOpenFavorites() {
@@ -83,10 +172,21 @@ Page({
 
   async onMarkAllRead() {
     const rt = getRuntime()
-    for (const g of rt.community.listGroups()) rt.community.markGroupRead(g.id)
-    await rt.notifications.readAll().catch(() => {})
-    wx.showToast({ title: '已全部标为已读', icon: 'none' })
-    void this.refresh()
+    if (rt.session.state.state !== 'member' || !rt.hasCapability(feature.notifications)) {
+      return
+    }
+    const startEpoch = rt.getScopeEpoch()
+    try {
+      const summary = await rt.markAllNotificationsRead()
+      if (rt.getScopeEpoch() !== startEpoch) return
+      rt.setUnreadNotifications(summary.count)
+      await rt.queryClient.invalidateQueries({ queryKey: queryKeys.notifications.all(rt.scope()) })
+      wx.showToast({ title: this.data.t.messages.markedAllRead, icon: 'none' })
+      void this.refresh()
+    } catch (error) {
+      if (rt.getScopeEpoch() !== startEpoch) return
+      wx.showToast({ title: formatGuardErrorMessage(error, rt.rateLimit), icon: 'none' })
+    }
   },
 
   async onPullDownRefresh() {
