@@ -20,10 +20,28 @@ interface MiniPageInstance {
 function createMiniProgramHost(
   baseDir: string,
   wxStub: Record<string, unknown>,
-  options: { asyncOnlySubpackage?: boolean; selectComponent?: (selector: string, page: MiniPageInstance) => unknown } = {},
+  options: {
+    asyncOnlySubpackage?: boolean
+    isolatedNoBrowserGlobals?: boolean
+    selectComponent?: (selector: string, page: MiniPageInstance) => unknown
+  } = {},
 ) {
   const cache = new Map<string, { exports: unknown }>()
   const registeredPages = new Map<string, Record<string, unknown>>()
+  const isolatedContext = options.isolatedNoBrowserGlobals
+    ? (() => {
+        const sandbox: Record<string, unknown> = {
+          console,
+          setTimeout,
+          clearTimeout,
+          queueMicrotask,
+          AbortController,
+          AbortSignal,
+        }
+        sandbox.globalThis = sandbox
+        return vm.createContext(sandbox)
+      })()
+    : undefined
 
   const resolveFile = (fromDir: string, request: string): string => {
     const candidate = path.resolve(fromDir, request)
@@ -75,7 +93,11 @@ function createMiniProgramHost(
     currentRel = path.relative(baseDir, absPath).split(path.sep).join('/')
     const code = fs.readFileSync(absPath, 'utf8')
     const wrapper = `(function(exports, require, module, __filename, __dirname, wx, Page, Component, App) {\n${code}\n})`
-    const fn = vm.runInThisContext(wrapper, { filename: absPath }) as (
+    const fn = (
+      isolatedContext
+        ? vm.runInContext(wrapper, isolatedContext, { filename: absPath })
+        : vm.runInThisContext(wrapper, { filename: absPath })
+    ) as (
       e: unknown,
       r: unknown,
       m: { exports: unknown },
@@ -992,5 +1014,51 @@ describe('Built WeChat dist/ runtime & page smoke tests', () => {
     ;(dirPage.onShow as () => void)()
     expect((dirPage.data.categories as Array<{ id: string; label: string }>)[0]?.label).toBe('Class notes')
     ;(dirPage.onUnload as () => void)()
+  })
+
+  it('runs built createRuntime domain batchers in a VM without global URL/Request/Response/Headers', async () => {
+    const seenRequests: Array<{ url: string; clientHeader: string | undefined }> = []
+    const host = createMiniProgramHost(
+      distDir,
+      {
+        getStorageSync: () => '',
+        setStorageSync: () => {},
+        removeStorageSync: () => {},
+      },
+      { isolatedNoBrowserGlobals: true },
+    )
+    const distRuntime = host.load('services/runtime.js') as {
+      createRuntime: (opts: Record<string, unknown>) => {
+        batchers: {
+          catalogObjects: { fetch: (id: string) => Promise<{ id: string; name: string } | undefined> }
+        }
+      }
+    }
+    const distStorage = host.load('services/storage.js') as { createMemoryStorage: () => unknown }
+    const rt = distRuntime.createRuntime({
+      baseUrl: 'https://stuhelper.example.edu.cn',
+      storage: distStorage.createMemoryStorage(),
+      request(opts: {
+        url: string
+        header: Record<string, string>
+        success: (res: { statusCode: number; header?: Record<string, string>; data: string }) => void
+      }) {
+        seenRequests.push({ url: opts.url, clientHeader: opts.header['X-StuHelper-Client'] })
+        opts.success({
+          statusCode: 200,
+          header: { 'content-type': 'application/json' },
+          data: JSON.stringify({ items: [{ id: 'c1', kind: 'course', name: 'No-URL Course' }] }),
+        })
+      },
+    })
+
+    const found = await rt.batchers.catalogObjects.fetch('c1')
+    expect(found?.name).toBe('No-URL Course')
+    expect(seenRequests).toEqual([
+      {
+        url: 'https://stuhelper.example.edu.cn/api/v1/catalog/objects/lookup?ids=c1',
+        clientHeader: 'wechat_miniprogram',
+      },
+    ])
   })
 })

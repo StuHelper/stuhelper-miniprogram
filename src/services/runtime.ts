@@ -8,6 +8,7 @@ import {
   type ReviewBatchSummary,
 } from '@stuhelper/sdk/batch'
 import { CapabilitiesStore, PlatformApi } from '@stuhelper/sdk/capabilities'
+import { createSdkClient, type SdkClient } from '@stuhelper/sdk/domains/client'
 import { ApiError } from '@stuhelper/sdk/errors'
 import { FavoritesClient } from '@stuhelper/sdk/favorites'
 import type { ChallengeHandler, GuardChallengeCoordinator } from '@stuhelper/sdk/guard'
@@ -74,6 +75,7 @@ export interface Runtime {
   readonly baseUrl: string
   readonly storage: KeyValueStore
   readonly tokens: Required<WechatTokenStore>
+  readonly sdk: SdkClient
   readonly http: HttpClient
   readonly etagCache: EtagMemoryCache
   readonly guard: GuardChallengeCoordinator
@@ -188,7 +190,7 @@ function parseUnreadReceipt(value: unknown): UnreadCountReceipt {
 }
 
 function buildBatchers(
-  http: HttpClient,
+  sdk: SdkClient,
   epoch: number,
   getEpoch: () => number,
   scopeSignal: AbortSignal,
@@ -217,46 +219,54 @@ function buildBatchers(
   return {
     catalogObjects: createCatalogObjectBatcher(
       (ids, signal) =>
-        runScoped(signal, (combined) =>
-          http.json(
-            '/api/v1/catalog/objects/lookup',
-            (value) => parseLookupItems<CatalogBatchObject>(value),
-            { query: { ids: [...ids] }, signal: combined },
-          ),
-        ),
+        runScoped(signal, async (combined) => {
+          const data = await sdk.call(
+            sdk.catalog.client.GET('/api/v1/catalog/objects/lookup', {
+              params: { query: { ids: ids.join(',') } },
+              signal: combined,
+            }),
+          )
+          return parseLookupItems<CatalogBatchObject>(data)
+        }),
       opts,
     ),
     courseReviewSummaries: createReviewSummaryBatcher(
       (ids, signal) =>
-        runScoped(signal, (combined) =>
-          http.json(
-            '/api/v1/reviews/summaries',
-            (value) => parseLookupItems<ReviewBatchSummary>(value),
-            { query: { kind: 'course', ids: [...ids] }, signal: combined },
-          ),
-        ),
+        runScoped(signal, async (combined) => {
+          const data = await sdk.call(
+            sdk.reviews.client.GET('/api/v1/reviews/summaries', {
+              params: { query: { kind: 'course', ids: ids.join(',') } },
+              signal: combined,
+            }),
+          )
+          return parseLookupItems<ReviewBatchSummary>(data)
+        }),
       opts,
     ),
     teacherReviewSummaries: createReviewSummaryBatcher(
       (ids, signal) =>
-        runScoped(signal, (combined) =>
-          http.json(
-            '/api/v1/reviews/summaries',
-            (value) => parseLookupItems<ReviewBatchSummary>(value),
-            { query: { kind: 'teacher', ids: [...ids] }, signal: combined },
-          ),
-        ),
+        runScoped(signal, async (combined) => {
+          const data = await sdk.call(
+            sdk.reviews.client.GET('/api/v1/reviews/summaries', {
+              params: { query: { kind: 'teacher', ids: ids.join(',') } },
+              signal: combined,
+            }),
+          )
+          return parseLookupItems<ReviewBatchSummary>(data)
+        }),
       opts,
     ),
     publicProfiles: createPublicProfileBatcher(
       (ids, signal) =>
-        runScoped(signal, (combined) =>
-          http.json(
-            '/api/v1/profiles/lookup',
-            (value) => parseLookupItems<PublicProfileBatchSummary>(value),
-            { query: { ids: [...ids] }, signal: combined },
-          ),
-        ),
+        runScoped(signal, async (combined) => {
+          const data = await sdk.call(
+            sdk.profiles.client.GET('/api/v1/profiles/lookup', {
+              params: { query: { ids: ids.join(',') } },
+              signal: combined,
+            }),
+          )
+          return parseLookupItems<PublicProfileBatchSummary>(data)
+        }),
       opts,
     ),
   }
@@ -272,16 +282,31 @@ export function createRuntime(options: CreateRuntimeOptions = {}): Runtime {
       : (storage.get(SCHOOL_ID_KEY)?.trim() || null)
   let unreadNotifications = 0
   let authEpoch = 1
+  let tokenEpoch = 1
   let scopeEpoch = 1
   let scopeController = new AbortController()
 
+  const ref: { session?: SessionMachine; sdk?: SdkClient; http?: HttpClient; batchers?: RuntimeBatchers; guard?: GuardChallengeCoordinator } = {}
+
   const tokens: Required<WechatTokenStore> = {
     getToken: () => storage.get(TOKEN_KEY),
-    setToken: (token: string) => storage.set(TOKEN_KEY, token),
-    clearToken: () => storage.remove(TOKEN_KEY),
+    setToken: (token: string) => {
+      const prev = storage.get(TOKEN_KEY)
+      storage.set(TOKEN_KEY, token)
+      if (prev !== token) {
+        tokenEpoch++
+        ref.guard?.clearPass()
+      }
+    },
+    clearToken: () => {
+      const prev = storage.get(TOKEN_KEY)
+      storage.remove(TOKEN_KEY)
+      if (prev !== null && prev !== '') {
+        tokenEpoch++
+        ref.guard?.clearPass()
+      }
+    },
   }
-
-  const ref: { session?: SessionMachine; http?: HttpClient; batchers?: RuntimeBatchers } = {}
 
   const scope = (): QueryScope => ({
     principalId: ref.session?.state.session?.profile.id ?? null,
@@ -303,6 +328,7 @@ export function createRuntime(options: CreateRuntimeOptions = {}): Runtime {
     onChallenge: options.onChallenge,
     now: options.now,
   })
+  ref.guard = guard
 
   const requestFn: WechatRequestFn = options.request ?? ((opts) => wx.request({
     url: opts.url,
@@ -329,19 +355,20 @@ export function createRuntime(options: CreateRuntimeOptions = {}): Runtime {
     rawTransport({
       ...req,
       headers: {
-        'X-StuHelper-Client': getGuardClientType(),
         ...req.headers,
+        'X-StuHelper-Client': getGuardClientType(),
       },
     })
+  transport.getScopeKey = () => `${authEpoch}:${tokenEpoch}:${scopeEpoch}`
 
   const rotateScopeController = () => {
     scopeEpoch++
     const prev = scopeController
     scopeController = new AbortController()
     prev.abort()
-    if (ref.http) {
+    if (ref.sdk) {
       ref.batchers = buildBatchers(
-        ref.http,
+        ref.sdk,
         scopeEpoch,
         () => scopeEpoch,
         scopeController.signal,
@@ -366,7 +393,12 @@ export function createRuntime(options: CreateRuntimeOptions = {}): Runtime {
     await resetAccountCache(queryClient)
   }
 
-  const http = new HttpClient(transport, {
+  const sdk = createSdkClient({
+    // When host JS runtime lacks global `URL` (e.g. older WeChat Mini Program JSC), use relative paths so
+    // SDK's normalizeRelativeApiUrl short-circuits without calling `new URL()`, while Node/browser keeps absolute Request URLs.
+    baseUrl: typeof globalThis.URL === 'function' ? undefined : '',
+    transport,
+    client: 'miniprogram',
     guard,
     etagCache,
     defaultHeaders: () => ({ 'Accept-Language': getLocale(storage) }),
@@ -382,9 +414,11 @@ export function createRuntime(options: CreateRuntimeOptions = {}): Runtime {
       }
     },
   })
+  const http = sdk.http
+  ref.sdk = sdk
   ref.http = http
   ref.batchers = buildBatchers(
-    http,
+    sdk,
     scopeEpoch,
     () => scopeEpoch,
     scopeController.signal,
@@ -448,6 +482,7 @@ export function createRuntime(options: CreateRuntimeOptions = {}): Runtime {
     baseUrl,
     storage,
     tokens,
+    sdk,
     http,
     etagCache,
     guard,

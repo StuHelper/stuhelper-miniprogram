@@ -781,4 +781,80 @@ describe('Mini Program native client scenarios (CLIENT-01..CLIENT-05, CACHE/BATC
     expect((await rt.getUnreadSummary()).count).toBe(43)
     expect((await rt.markAllNotificationsRead()).count).toBe(0)
   })
+
+  it('ignores delayed 401 and 403 challenge_required from before credential replacement', async () => {
+    let challengePrompts = 0
+    const pendingStale: Array<(status: number, data: string) => void> = []
+    const storage = createMemoryStorage()
+    const rt = createRuntime({
+      baseUrl: 'https://stuhelper.example.edu.cn',
+      storage,
+      onChallenge: async () => {
+        challengePrompts++
+        return { ticket: 'tkt', randstr: 'rnd' }
+      },
+      request(opts: WechatRequestOptions) {
+        if (opts.url.includes('/api/v1/catalog/objects/')) {
+          pendingStale.push((status, data) => opts.success({ statusCode: status, data }))
+          return
+        }
+        if (opts.url.endsWith('/api/v1/auth/session')) {
+          opts.success({
+            statusCode: 200,
+            data: JSON.stringify({
+              authenticated: true,
+              consent_required: false,
+              csrf_token: 'csrf_new_tok',
+              expires_at: '2030-01-01T00:00:00Z',
+              profile: {
+                id: 'acct-b',
+                nickname: 'Account B',
+                nickname_required: false,
+                bio: '',
+                revision: 1,
+                visibility: { school: true, badge: true, department: true, grade: false, reviews: true, resources: true },
+              },
+            }),
+          })
+          return
+        }
+        opts.success({ statusCode: 200, data: '{}' })
+      },
+    })
+
+    // Start requests before credential replacement (e.g. during transition window after cache reset).
+    rt.tokens.setToken('tok_old')
+    await rt.clearAccountCaches()
+    const stale401 = rt.academic.object('stale-401')
+    const stale403 = rt.academic.object('stale-403')
+    expect(pendingStale).toHaveLength(2)
+
+    // Replace credential with new account token.
+    rt.tokens.setToken('tok_new')
+    await rt.session.reload()
+    expect(rt.session.state.state).toBe('member')
+
+    // Deliver delayed 401 and delayed 403 challenge_required from pre-swap requests.
+    pendingStale[0]?.(401, JSON.stringify({ code: 'unauthenticated' }))
+    pendingStale[1]?.(
+      403,
+      JSON.stringify({
+        code: 'challenge_required',
+        challenge: {
+          category: 'reviews_read',
+          provider: 'tencent_captcha',
+          level: 'L1',
+          nonce: 'n_stale',
+          captcha_app_id: '190000001',
+          expires_at: '2030-01-01T00:00:00Z',
+        },
+      }),
+    )
+
+    await expect(stale401).rejects.toMatchObject({ code: 'cancelled' })
+    await expect(stale403).rejects.toMatchObject({ code: 'cancelled' })
+    expect(rt.tokens.getToken()).toBe('tok_new')
+    expect(rt.session.state.state).toBe('member')
+    expect(challengePrompts).toBe(0)
+  })
 })
