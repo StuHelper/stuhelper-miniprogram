@@ -361,6 +361,8 @@ describe('Mini Program native client scenarios (CLIENT-01..CLIENT-05, CACHE/BATC
       )
       .catch((err: unknown) => err)
     const batchA = rt.batchers.catalogObjects.fetch('course-a').catch((err: unknown) => err)
+    await Promise.resolve()
+    await Promise.resolve()
 
     // Initiate Account A sign-out (server logout stays in flight).
     const signOutA = signOutMiniProgram(rt, false)
@@ -547,6 +549,8 @@ describe('Mini Program native client scenarios (CLIENT-01..CLIENT-05, CACHE/BATC
     c1.abort()
     const c2 = new AbortController()
     const p2 = rt.fetchScoped(key, (s) => rt.academic.directory({ kind: 'course', q: 'calc', limit: 10 }, s), staleTimes.directory, c2.signal)
+    await Promise.resolve()
+    await Promise.resolve()
 
     pending.forEach((fn) => fn())
     await expect(p1).rejects.toMatchObject({ code: 'cancelled' })
@@ -827,6 +831,8 @@ describe('Mini Program native client scenarios (CLIENT-01..CLIENT-05, CACHE/BATC
     await rt.clearAccountCaches()
     const stale401 = rt.academic.object('stale-401')
     const stale403 = rt.academic.object('stale-403')
+    await Promise.resolve()
+    await Promise.resolve()
     expect(pendingStale).toHaveLength(2)
 
     // Replace credential with new account token.

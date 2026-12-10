@@ -1,3 +1,4 @@
+import { createGuardDomain } from '@stuhelper/sdk/domains/guard'
 import { ApiError, type GuardChallenge } from '@stuhelper/sdk/errors'
 import {
   GuardChallengeCoordinator,
@@ -5,7 +6,6 @@ import {
   type ChallengeProof,
 } from '@stuhelper/sdk/guard'
 import type { HttpClient } from '@stuhelper/sdk/transport'
-import { guardPassReceiptSchema, parseWith } from '@stuhelper/sdk/validators'
 import { getLocale, getMessages } from '../i18n/index'
 
 export interface RateLimitState {
@@ -268,15 +268,14 @@ export function createMiniProgramGuard(options: CreateMiniProgramGuardOptions): 
       return defaultHandler(challenge, signal)
     },
     verifyChallenge: (input, signal) =>
-      options.getHttp().json(
-        '/api/v1/guard/challenges/verify',
-        (value) => parseWith(guardPassReceiptSchema, value, 'incompatible'),
+      createGuardDomain(options.getHttp().apiClientOptions({ guard: undefined })).verifyChallenge(
         {
-          method: 'POST',
-          body: input,
-          signal,
-          bypassGuardChallenge: true,
+          nonce: input.nonce,
+          ticket: input.ticket,
+          randstr: input.randstr,
+          client_type: input.client_type === 'web' ? 'web' : 'wechat_miniprogram',
         },
+        signal,
       ),
   })
 }

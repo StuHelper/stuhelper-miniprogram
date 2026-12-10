@@ -261,7 +261,7 @@ Page({
         const snap = st.pendingFaqRetry
         await rt.academic.publish(snap.payload, snap.key)
       } else {
-        await st.submitMutation.run(`POST /api/v1/reviews:${this.data.targetId}`, freshPayload, (snap, key) => {
+        await st.submitMutation.run(`reviews.publish:${this.data.targetId}`, freshPayload, (snap, key) => {
           usedKey = key
           usedPayload = snap
           return rt.academic.publish(snap, key)
