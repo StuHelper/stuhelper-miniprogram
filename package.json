@@ -30,7 +30,7 @@
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",
-    "@stuhelper/engineering-tools": "git+https://github.com/StuHelper/stuhelper-tooling.git#179785805eeb9d63b93eee1a2e1de1016a674958",
+    "@stuhelper/engineering-tools": "github:StuHelper/stuhelper-tooling#0647278b104ba0c3a53e0795d78625d7a73248ab",
     "@tsconfig/node24": "24.0.5",
     "@types/node": "24.19.4",
     "esbuild": "0.28.2",
