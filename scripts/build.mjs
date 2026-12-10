@@ -26,6 +26,7 @@ export const supportedSdkSubpaths = [
   'text-encoding',
   'transport',
   'transport/wechat',
+  'domains/client',
   'capabilities',
   'session',
   'academic',

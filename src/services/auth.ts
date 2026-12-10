@@ -22,6 +22,7 @@ async function activateSessionWithToken(
   if (runtime.getAuthEpoch() !== myEpoch) {
     throw new ApiError('cancelled')
   }
+  runtime.tokens.clearToken()
   runtime.session.invalidate()
   await runtime.clearAccountCaches()
   if (runtime.getAuthEpoch() !== myEpoch) {
