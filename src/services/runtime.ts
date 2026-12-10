@@ -8,7 +8,17 @@ import {
   type ReviewBatchSummary,
 } from '@stuhelper/sdk/batch'
 import { CapabilitiesStore, PlatformApi } from '@stuhelper/sdk/capabilities'
+import { createCatalogDomain } from '@stuhelper/sdk/domains/catalog'
 import { createSdkClient, type SdkClient } from '@stuhelper/sdk/domains/client'
+import {
+  fetchNotificationPreferences,
+  fetchNotificationsUnreadSummary,
+  postNotificationRead,
+  postNotificationsReadAll,
+  putNotificationPreferences,
+} from '@stuhelper/sdk/domains/notifications'
+import { createProfilesDomain } from '@stuhelper/sdk/domains/profiles'
+import { createReviewsDomain } from '@stuhelper/sdk/domains/reviews'
 import { ApiError } from '@stuhelper/sdk/errors'
 import { FavoritesClient } from '@stuhelper/sdk/favorites'
 import type { ChallengeHandler, GuardChallengeCoordinator } from '@stuhelper/sdk/guard'
@@ -27,7 +37,7 @@ import { SessionApi, SessionMachine } from '@stuhelper/sdk/session'
 import {
   EtagMemoryCache,
   HttpClient,
-  segment,
+  unwrapValidated,
   type Transport,
 } from '@stuhelper/sdk/transport'
 import {
@@ -147,18 +157,6 @@ function combineSignals(signals: Array<AbortSignal | undefined>): { signal: Abor
   }
 }
 
-function parseLookupItems<T>(value: unknown): { items: T[]; missing_ids?: string[] } {
-  if (!value || typeof value !== 'object' || Array.isArray(value)) {
-    return { items: [] }
-  }
-  const obj = value as Record<string, unknown>
-  const items = Array.isArray(obj.items) ? (obj.items as T[]) : []
-  const missing = Array.isArray(obj.missing_ids)
-    ? obj.missing_ids.filter((id): id is string => typeof id === 'string')
-    : undefined
-  return missing ? { items, missing_ids: missing } : { items }
-}
-
 function parsePreferences(value: unknown): NotificationPreferences {
   if (!value || typeof value !== 'object' || Array.isArray(value)) {
     throw new ApiError('incompatible')
@@ -197,78 +195,58 @@ function buildBatchers(
   windowMs?: number,
 ): RuntimeBatchers {
   const opts = windowMs !== undefined ? { windowMs } : undefined
-  const runScoped = async <T>(
-    signal: AbortSignal,
-    exec: (combined: AbortSignal) => Promise<T>,
-  ): Promise<T> => {
-    if (epoch !== getEpoch() || scopeSignal.aborted || signal.aborted) {
-      throw new ApiError('cancelled')
-    }
-    const { signal: combined, cleanup } = combineSignals([scopeSignal, signal])
-    try {
-      const result = await exec(combined)
-      if (epoch !== getEpoch() || scopeSignal.aborted) {
+  const scopedTransport: Transport = Object.assign(
+    async (req: Parameters<Transport>[0]) => {
+      if (epoch !== getEpoch() || scopeSignal.aborted || req.signal?.aborted) {
         throw new ApiError('cancelled')
       }
-      return result
-    } finally {
-      cleanup()
-    }
-  }
+      const { signal: combined, cleanup } = combineSignals(req.signal ? [scopeSignal, req.signal] : [scopeSignal])
+      try {
+        const res = await sdk.transport({ ...req, signal: combined })
+        if (epoch !== getEpoch() || scopeSignal.aborted) {
+          throw new ApiError('cancelled')
+        }
+        return res
+      } finally {
+        cleanup()
+      }
+    },
+    sdk.transport.getScopeKey ? { getScopeKey: sdk.transport.getScopeKey } : {},
+  )
+  const scopedOptions = { ...sdk.http.apiClientOptions(), transport: scopedTransport }
+  const catalogDomain = createCatalogDomain(scopedOptions)
+  const reviewsDomain = createReviewsDomain(scopedOptions)
+  const profilesDomain = createProfilesDomain(scopedOptions)
+  const catalogInner = catalogDomain.createObjectBatcher({ windowMs: 0 })
+  const courseReviewInner = reviewsDomain.createSummaryBatcher('course', { windowMs: 0 })
+  const teacherReviewInner = reviewsDomain.createSummaryBatcher('teacher', { windowMs: 0 })
+  const profileInner = profilesDomain.createProfileBatcher({ windowMs: 0 })
 
   return {
-    catalogObjects: createCatalogObjectBatcher(
-      (ids, signal) =>
-        runScoped(signal, async (combined) => {
-          const data = await sdk.call(
-            sdk.catalog.client.GET('/api/v1/catalog/objects/lookup', {
-              params: { query: { ids: ids.join(',') } },
-              signal: combined,
-            }),
-          )
-          return parseLookupItems<CatalogBatchObject>(data)
-        }),
-      opts,
-    ),
-    courseReviewSummaries: createReviewSummaryBatcher(
-      (ids, signal) =>
-        runScoped(signal, async (combined) => {
-          const data = await sdk.call(
-            sdk.reviews.client.GET('/api/v1/reviews/summaries', {
-              params: { query: { kind: 'course', ids: ids.join(',') } },
-              signal: combined,
-            }),
-          )
-          return parseLookupItems<ReviewBatchSummary>(data)
-        }),
-      opts,
-    ),
-    teacherReviewSummaries: createReviewSummaryBatcher(
-      (ids, signal) =>
-        runScoped(signal, async (combined) => {
-          const data = await sdk.call(
-            sdk.reviews.client.GET('/api/v1/reviews/summaries', {
-              params: { query: { kind: 'teacher', ids: ids.join(',') } },
-              signal: combined,
-            }),
-          )
-          return parseLookupItems<ReviewBatchSummary>(data)
-        }),
-      opts,
-    ),
-    publicProfiles: createPublicProfileBatcher(
-      (ids, signal) =>
-        runScoped(signal, async (combined) => {
-          const data = await sdk.call(
-            sdk.profiles.client.GET('/api/v1/profiles/lookup', {
-              params: { query: { ids: ids.join(',') } },
-              signal: combined,
-            }),
-          )
-          return parseLookupItems<PublicProfileBatchSummary>(data)
-        }),
-      opts,
-    ),
+    catalogObjects: createCatalogObjectBatcher(async (ids) => {
+      const items = (await Promise.all(ids.map((id) => catalogInner.fetch(id)))).filter(
+        (item): item is CatalogBatchObject => item !== null,
+      )
+      return { items }
+    }, opts),
+    courseReviewSummaries: createReviewSummaryBatcher(async (ids) => {
+      const items = (await Promise.all(ids.map((id) => courseReviewInner.fetch(id)))).filter(
+        (item): item is ReviewBatchSummary => item !== null,
+      )
+      return { items }
+    }, opts),
+    teacherReviewSummaries: createReviewSummaryBatcher(async (ids) => {
+      const items = (await Promise.all(ids.map((id) => teacherReviewInner.fetch(id)))).filter(
+        (item): item is ReviewBatchSummary => item !== null,
+      )
+      return { items }
+    }, opts),
+    publicProfiles: createPublicProfileBatcher(async (ids) => {
+      const items = (await Promise.all(ids.map((id) => profileInner.fetch(id)))).filter(
+        (item): item is PublicProfileBatchSummary => item !== null,
+      )
+      return { items }
+    }, opts),
   }
 }
 
@@ -574,31 +552,20 @@ export function createRuntime(options: CreateRuntimeOptions = {}): Runtime {
         )
       })
     },
-    getUnreadSummary(signal?: AbortSignal) {
-      return http.json('/api/v1/notifications/unread-count', parseUnreadReceipt, { signal })
+    async getUnreadSummary(signal?: AbortSignal) {
+      return unwrapValidated(await fetchNotificationsUnreadSummary(sdk.notifications, signal), parseUnreadReceipt)
     },
-    markNotificationRead(id: string, signal?: AbortSignal) {
-      return http.json(`/api/v1/notifications/${segment(id)}/read`, parseUnreadReceipt, {
-        method: 'POST',
-        signal,
-      })
+    async markNotificationRead(id: string, signal?: AbortSignal) {
+      return unwrapValidated(await postNotificationRead(sdk.notifications, id, signal), parseUnreadReceipt, { write: true })
     },
-    markAllNotificationsRead(box?: NotificationBox, signal?: AbortSignal) {
-      return http.json('/api/v1/notifications/read-all', parseUnreadReceipt, {
-        method: 'POST',
-        query: box ? { box } : undefined,
-        signal,
-      })
+    async markAllNotificationsRead(box?: NotificationBox, signal?: AbortSignal) {
+      return unwrapValidated(await postNotificationsReadAll(sdk.notifications, box, signal), parseUnreadReceipt, { write: true })
     },
-    getNotificationPreferences(signal?: AbortSignal) {
-      return http.json('/api/v1/notifications/preferences', parsePreferences, { signal })
+    async getNotificationPreferences(signal?: AbortSignal) {
+      return unwrapValidated(await fetchNotificationPreferences(sdk.notifications, signal), parsePreferences)
     },
-    setNotificationPreferences(prefs: Partial<NotificationPreferences>, signal?: AbortSignal) {
-      return http.json('/api/v1/notifications/preferences', parsePreferences, {
-        method: 'PUT',
-        body: prefs,
-        signal,
-      })
+    async setNotificationPreferences(prefs: Partial<NotificationPreferences>, signal?: AbortSignal) {
+      return unwrapValidated(await putNotificationPreferences(sdk.notifications, prefs, signal), parsePreferences, { write: true })
     },
     getUnreadNotifications: () => unreadNotifications,
     setUnreadNotifications: (count: number) => {

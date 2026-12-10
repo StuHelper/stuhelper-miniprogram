@@ -1,5 +1,7 @@
+import { createSessionDomain, postSignOut } from '@stuhelper/sdk/domains/session'
 import { ApiError } from '@stuhelper/sdk/errors'
 import type { WechatLoginResult } from '@stuhelper/sdk/session'
+import { unwrapApiResponse } from '@stuhelper/sdk/transport'
 import type { Runtime } from './runtime'
 import { PENDING_BIND_KEY } from './storage'
 
@@ -101,11 +103,13 @@ export async function signOutMiniProgram(runtime: Runtime, all: boolean): Promis
 
   if (!oldToken) return
   try {
-    await runtime.http.raw(all ? '/api/v1/auth/logout-all' : '/api/v1/auth/logout', {
-      method: 'POST',
-      headers: { Authorization: `Bearer ${oldToken}` },
-      bypassGuardChallenge: true,
-    })
+    const signOutClient = createSessionDomain(
+      runtime.http.apiClientOptions({
+        guard: undefined,
+        defaultHeaders: () => ({ Authorization: `Bearer ${oldToken}` }),
+      }),
+    )
+    unwrapApiResponse(await postSignOut(signOutClient, all), { write: true })
   } catch (error) {
     if (!(error instanceof ApiError) || error.status !== 401) throw error
   }
