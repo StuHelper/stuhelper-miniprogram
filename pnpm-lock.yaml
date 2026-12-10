@@ -16,7 +16,7 @@ importers:
         specifier: 10.0.1
         version: 10.0.1(eslint@10.13.0)
       '@stuhelper/engineering-tools':
-        specifier: github:StuHelper/stuhelper-tooling#0647278b104ba0c3a53e0795d78625d7a73248ab
+        specifier: git+https://github.com/StuHelper/stuhelper-tooling.git#0647278b104ba0c3a53e0795d78625d7a73248ab
         version: https://codeload.github.com/StuHelper/stuhelper-tooling/tar.gz/0647278b104ba0c3a53e0795d78625d7a73248ab
       '@tsconfig/node24':
         specifier: 24.0.5
