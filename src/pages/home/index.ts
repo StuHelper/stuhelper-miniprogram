@@ -2,6 +2,7 @@ import { feature } from '@stuhelper/sdk/capabilities'
 import { queryKeys, staleTimes } from '@stuhelper/sdk/query-keys'
 import { fileExtension, formatBytes, localCategoryName, type ResourceItem } from '@stuhelper/sdk/resources'
 import { onLocaleReady, pageLocaleData } from '../../i18n/index'
+import { isCommunityFeedEnabled } from '../../services/community'
 import { bindRateLimitCountdown, hasActiveGuardChallenge, recordRateLimitOrFormatError } from '../../services/guard'
 import { defaultNavMetrics, getNavMetrics } from '../../services/layout'
 import {
@@ -67,6 +68,7 @@ Page({
     resourcesEnabled: false,
     favoritesEnabled: false,
     verificationEnabled: false,
+    communityEnabled: false,
     rateLimitSeconds: 0,
     rateLimitText: '',
     error: '',
@@ -202,6 +204,7 @@ Page({
     const resourcesEnabled = rt.hasCapability(feature.resources)
     const favoritesEnabled = rt.hasCapability(feature.favorites)
     const verificationEnabled = rt.hasCapability('verification.read')
+    const communityEnabled = isCommunityFeedEnabled(rt.capabilities)
 
     if (capStatus === 'error') {
       rawHotItems = []
@@ -214,6 +217,7 @@ Page({
         resourcesEnabled: false,
         favoritesEnabled: false,
         verificationEnabled: false,
+        communityEnabled: false,
         hotCourses: [],
         nextClassDate: '',
         nextClasses: [],
@@ -230,6 +234,7 @@ Page({
       resourcesEnabled,
       favoritesEnabled,
       verificationEnabled,
+      communityEnabled,
       error: '',
     })
 
@@ -338,6 +343,16 @@ Page({
   onOpenVerification() {
     this.setData({ showDrawer: false })
     wx.navigateTo({ url: '/packages/account/verification/index' })
+  },
+
+  onOpenCommunityFeed() {
+    this.setData({ showDrawer: false })
+    wx.navigateTo({ url: '/packages/community/feed/index' })
+  },
+
+  onOpenBoyaFeed() {
+    this.setData({ showDrawer: false })
+    wx.navigateTo({ url: '/packages/community/feed/index?zone=mutual_aid' })
   },
 
   onOpenConsent() {

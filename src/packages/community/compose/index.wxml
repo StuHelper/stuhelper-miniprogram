@@ -1,0 +1,43 @@
+<view class="page-shell compose-page {{rtl ? 'rtl' : ''}}">
+  <view class="card stack-box">
+    <text class="label">{{t.community.post.channelLabel}}</text>
+    <view class="chip-wrap">
+      <view
+        wx:for="{{channels}}"
+        wx:key="*this"
+        class="chip {{channel === item ? 'chip-active' : ''}}"
+        data-channel="{{item}}"
+        bindtap="onPickChannel"
+      >{{t.community.channels[item]}}</view>
+    </view>
+
+    <text class="label">{{t.community.post.titleLabel}}</text>
+    <input
+      class="field-input"
+      maxlength="120"
+      value="{{title}}"
+      placeholder="{{t.community.post.titlePlaceholder}}"
+      bindinput="onTitleInput"
+    />
+
+    <text class="label">{{t.community.post.bodyLabel}}</text>
+    <textarea
+      class="field-textarea"
+      maxlength="4000"
+      value="{{body}}"
+      placeholder="{{t.community.post.bodyPlaceholder}}"
+      bindinput="onBodyInput"
+    />
+
+    <view class="switch-row">
+      <text class="label">{{t.community.post.anonymous}}</text>
+      <switch checked="{{anonymous}}" bindchange="onToggleAnonymous" />
+    </view>
+
+    <text wx:if="{{error}}" class="error-text">{{error}}</text>
+
+    <button class="submit-btn" disabled="{{submitting}}" bindtap="onSubmit">
+      {{submitting ? t.app.loading : t.community.post.publish}}
+    </button>
+  </view>
+</view>

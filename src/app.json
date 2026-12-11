@@ -33,7 +33,12 @@
       "root": "packages/community",
       "name": "community",
       "pages": [
-        "search/index"
+        "search/index",
+        "feed/index",
+        "post/index",
+        "compose/index",
+        "boya/index",
+        "boya-submit/index"
       ]
     },
     {

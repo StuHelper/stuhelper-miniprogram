@@ -9,8 +9,8 @@ importers:
   .:
     dependencies:
       '@stuhelper/sdk':
-        specifier: git+https://github.com/StuHelper/stuhelper-sdk-ts.git#0ae7d51c9e91e668ca284a4014076e8acee1be30
-        version: https://codeload.github.com/StuHelper/stuhelper-sdk-ts/tar.gz/0ae7d51c9e91e668ca284a4014076e8acee1be30(typescript@5.9.3)
+        specifier: git+https://github.com/StuHelper/stuhelper-sdk-ts.git#cefd831d0b38505e159d2e3946fd69a12726442e
+        version: https://codeload.github.com/StuHelper/stuhelper-sdk-ts/tar.gz/cefd831d0b38505e159d2e3946fd69a12726442e(typescript@5.9.3)
     devDependencies:
       '@eslint/js':
         specifier: 10.0.1
@@ -421,8 +421,8 @@ packages:
     engines: {node: 24.22.1, pnpm: 10.33.4}
     hasBin: true
 
-  '@stuhelper/sdk@https://codeload.github.com/StuHelper/stuhelper-sdk-ts/tar.gz/0ae7d51c9e91e668ca284a4014076e8acee1be30':
-    resolution: {gitHosted: true, integrity: sha512-IOy53Rkfy1yqtbHUTealq7ycXx4vfovPD9Maq3j92jb1QBvj9QlWUNAMvS3fsohEhkvnX2ssCMDMbKSdH2tsdw==, tarball: https://codeload.github.com/StuHelper/stuhelper-sdk-ts/tar.gz/0ae7d51c9e91e668ca284a4014076e8acee1be30}
+  '@stuhelper/sdk@https://codeload.github.com/StuHelper/stuhelper-sdk-ts/tar.gz/cefd831d0b38505e159d2e3946fd69a12726442e':
+    resolution: {gitHosted: true, tarball: https://codeload.github.com/StuHelper/stuhelper-sdk-ts/tar.gz/cefd831d0b38505e159d2e3946fd69a12726442e}
     version: 0.2.0
     engines: {node: 24.22.1, pnpm: 10.33.4}
 
@@ -1568,7 +1568,7 @@ snapshots:
     transitivePeerDependencies:
       - supports-color
 
-  '@stuhelper/sdk@https://codeload.github.com/StuHelper/stuhelper-sdk-ts/tar.gz/0ae7d51c9e91e668ca284a4014076e8acee1be30(typescript@5.9.3)':
+  '@stuhelper/sdk@https://codeload.github.com/StuHelper/stuhelper-sdk-ts/tar.gz/cefd831d0b38505e159d2e3946fd69a12726442e(typescript@5.9.3)':
     dependencies:
       '@tanstack/query-core': 5.108.7
       '@yornaath/batshit': 0.14.0

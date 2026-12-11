@@ -1,0 +1,100 @@
+<view class="page-shell boya-page {{rtl ? 'rtl' : ''}}">
+  <view wx:if="{{loading}}" class="card empty-state">{{t.app.loading}}</view>
+  <view wx:elif="{{error}}" class="card empty-state">{{error}}</view>
+  <block wx:else>
+    <view class="card hero-card">
+      <text class="course-title">{{courseName}}</text>
+      <text wx:if="{{categoryName}}" class="caption">{{categoryName}}</text>
+
+      <view class="att-box att-{{attendanceMode}}">
+        <text class="caption">{{t.community.boya.currentStatus}}</text>
+        <text class="att-val">{{attendanceSummary}}</text>
+      </view>
+
+      <view class="kv-list">
+        <view wx:if="{{timeText}}" class="kv-row">
+          <text class="caption">{{t.community.boya.courseTime}}</text>
+          <text class="kv-val">{{timeText}}</text>
+        </view>
+        <view wx:if="{{location}}" class="kv-row">
+          <text class="caption">{{t.community.boya.location}}</text>
+          <text class="kv-val">{{location}}</text>
+        </view>
+        <view wx:if="{{teacherName}}" class="kv-row">
+          <text class="caption">{{t.community.boya.teacher}}</text>
+          <text class="kv-val">{{teacherName}}</text>
+        </view>
+        <view wx:if="{{collegeName}}" class="kv-row">
+          <text class="caption">{{t.community.boya.college}}</text>
+          <text class="kv-val">{{collegeName}}</text>
+        </view>
+        <view wx:if="{{campusName}}" class="kv-row">
+          <text class="caption">{{t.community.boya.campus}}</text>
+          <text class="kv-val">{{campusName}}</text>
+        </view>
+        <view wx:if="{{selectEndText}}" class="kv-row">
+          <text class="caption">{{t.community.boya.selectEnd}}</text>
+          <text class="kv-val">{{selectEndText}}</text>
+        </view>
+        <view class="kv-row">
+          <text class="caption">{{t.community.boya.capacity}}</text>
+          <text class="kv-val">{{maxCount}}</text>
+        </view>
+      </view>
+
+      <view wx:if="{{homeworkRequirement}}" class="hw-box">
+        <text class="label">{{t.community.boya.homeworkTitle}}</text>
+        <text class="hw-text">{{homeworkRequirement}}</text>
+      </view>
+
+      <button wx:if="{{canWrite}}" class="primary-btn" bindtap="onOpenSubmit">
+        {{t.community.boya.addAttendance}}
+      </button>
+    </view>
+
+    <view wx:if="{{descBlocks.length > 0}}" class="card desc-card">
+      <text class="label">{{t.community.boya.introTitle}}</text>
+      <block wx:for="{{descBlocks}}" wx:key="index">
+        <rich-text wx:if="{{item.type === 'rich'}}" nodes="{{item.html}}" />
+        <image
+          wx:else
+          class="desc-img"
+          src="{{item.src}}"
+          mode="widthFix"
+          data-src="{{item.src}}"
+          bindtap="onPreviewDescImage"
+        />
+      </block>
+    </view>
+
+    <view class="section-head">
+      <text class="section-title">{{t.community.boya.materialsTitle}} ({{materials.length}})</text>
+    </view>
+    <view wx:if="{{materials.length === 0}}" class="card empty-state">{{t.community.boya.noMaterials}}</view>
+    <view wx:else class="mat-list">
+      <view wx:for="{{materials}}" wx:key="id" class="card mat-card">
+        <view class="meta-row">
+          <text class="caption">{{item.authorName}} · {{item.timeText}}</text>
+          <text
+            wx:if="{{item.isViewer}}"
+            class="del-link"
+            data-id="{{item.id}}"
+            data-revision="{{item.revision}}"
+            bindtap="onDeleteMaterial"
+          >{{t.community.post.deletePost}}</text>
+        </view>
+        <view class="tag-row">
+          <text wx:for="{{item.tags}}" wx:for-item="tag" wx:key="*this" class="badge badge-accent">{{tag}}</text>
+        </view>
+        <view wx:if="{{item.checkInPayload}}" class="qr-box" data-payload="{{item.checkInPayload}}" bindtap="onCopyPayload">
+          <text class="caption">{{t.community.boya.checkInSlot}}</text>
+          <text class="qr-text">{{item.checkInPayload}}</text>
+        </view>
+        <view wx:if="{{item.checkOutPayload}}" class="qr-box" data-payload="{{item.checkOutPayload}}" bindtap="onCopyPayload">
+          <text class="caption">{{t.community.boya.checkOutSlot}}</text>
+          <text class="qr-text">{{item.checkOutPayload}}</text>
+        </view>
+      </view>
+    </view>
+  </block>
+</view>

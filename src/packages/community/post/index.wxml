@@ -1,0 +1,54 @@
+<view class="page-shell post-page {{rtl ? 'rtl' : ''}}">
+  <view wx:if="{{loading}}" class="card empty-state">{{t.app.loading}}</view>
+  <view wx:elif="{{error}}" class="card empty-state">{{error}}</view>
+  <block wx:else>
+    <view class="card post-card">
+      <view class="meta-row">
+        <text class="badge">{{channelLabel}}</text>
+        <text class="caption">{{authorName}} · {{timeText}}</text>
+      </view>
+      <text class="post-title">{{title}}</text>
+      <text class="post-body">{{body}}</text>
+      <view class="action-row">
+        <view class="pill-btn {{liked ? 'pill-active' : ''}}" bindtap="onToggleLike">
+          {{t.community.post.like}} {{likeCount}}
+        </view>
+        <view class="pill-btn {{collected ? 'pill-active' : ''}}" bindtap="onToggleCollect">
+          {{t.community.post.collect}} {{collectCount}}
+        </view>
+        <view wx:if="{{isViewer}}" class="pill-btn pill-danger" bindtap="onDeletePost">
+          {{t.community.post.deletePost}}
+        </view>
+      </view>
+    </view>
+
+    <view wx:if="{{canWrite}}" class="card comment-compose">
+      <input
+        class="comment-input"
+        value="{{commentDraft}}"
+        placeholder="{{t.community.post.commentPlaceholder}}"
+        bindinput="onCommentInput"
+      />
+      <view class="compose-foot">
+        <view class="anon-row">
+          <text class="caption">{{t.community.post.anonymous}}</text>
+          <switch checked="{{commentAnonymous}}" bindchange="onCommentAnonChange" />
+        </view>
+        <button class="send-btn" size="mini" disabled="{{submitting}}" bindtap="onSubmitComment">
+          {{t.wall.send}}
+        </button>
+      </view>
+    </view>
+
+    <view class="section-head">
+      <text class="section-title">{{t.community.post.commentsTitle}} ({{comments.length}})</text>
+    </view>
+    <view wx:if="{{comments.length === 0}}" class="card empty-state">{{t.community.post.noComments}}</view>
+    <view wx:else class="comment-list">
+      <view wx:for="{{comments}}" wx:key="id" class="card comment-item">
+        <text class="caption">{{item.authorName}} · {{item.timeText}}</text>
+        <text class="comment-body">{{item.body}}</text>
+      </view>
+    </view>
+  </block>
+</view>

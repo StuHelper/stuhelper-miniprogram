@@ -1,0 +1,81 @@
+<view class="page-shell submit-page {{rtl ? 'rtl' : ''}}">
+  <view class="card stack-box">
+    <text class="label">{{t.community.boya.selectMethods}}</text>
+    <view class="chip-wrap">
+      <view
+        wx:for="{{methods}}"
+        wx:key="*this"
+        class="chip {{selectedMethods[item] ? 'chip-active' : ''}}"
+        data-method="{{item}}"
+        bindtap="onToggleMethod"
+      >{{t.community.attendance.methods[item]}}</view>
+    </view>
+
+    <block wx:for="{{methods}}" wx:key="*this">
+      <view wx:if="{{selectedMethods[item]}}" class="method-box">
+        <text class="method-title">{{t.community.attendance.methods[item]}}</text>
+        <text class="caption">{{t.community.boya.selectStages}}</text>
+        <view class="chip-wrap">
+          <view
+            wx:for="{{stages}}"
+            wx:for-item="stage"
+            wx:key="*this"
+            class="chip {{stageFlags[item][stage] ? 'chip-active' : ''}}"
+            data-method="{{item}}"
+            data-stage="{{stage}}"
+            bindtap="onToggleStage"
+          >{{stage === 'check_in' ? t.community.attendance.stageIn : t.community.attendance.stageOut}}</view>
+        </view>
+
+        <block wx:if="{{item === 'qr'}}">
+          <text class="caption">{{t.community.boya.qrLocation}}</text>
+          <view class="chip-wrap">
+            <view class="chip {{qrLocation === 'unknown' ? 'chip-active' : ''}}" data-loc="unknown" bindtap="onPickQrLocation">{{t.community.boya.locUnknown}}</view>
+            <view class="chip {{qrLocation === 'yes' ? 'chip-active' : ''}}" data-loc="yes" bindtap="onPickQrLocation">{{t.community.boya.locYes}}</view>
+            <view class="chip {{qrLocation === 'no' ? 'chip-active' : ''}}" data-loc="no" bindtap="onPickQrLocation">{{t.community.boya.locNo}}</view>
+          </view>
+
+          <view wx:if="{{stageFlags.qr.check_in}}" class="slot-box">
+            <text class="caption">{{t.community.boya.checkInSlot}}</text>
+            <view wx:if="{{!checkInQr}}" class="slot-actions">
+              <button size="mini" data-slot="check_in" bindtap="onScanQr">{{t.community.boya.scanQr}}</button>
+              <button size="mini" data-slot="check_in" disabled="{{decodingSlot === 'check_in'}}" bindtap="onDecodeFromPhoto">{{t.community.boya.chooseImage}}</button>
+            </view>
+            <view wx:else class="qr-ready">
+              <text class="qr-text">{{checkInQr}}</text>
+              <text class="clear-link" data-slot="check_in" bindtap="onClearSlot">{{t.community.boya.clearQr}}</text>
+            </view>
+          </view>
+
+          <view wx:if="{{stageFlags.qr.check_out}}" class="slot-box">
+            <text class="caption">{{t.community.boya.checkOutSlot}}</text>
+            <view wx:if="{{!checkOutQr}}" class="slot-actions">
+              <button size="mini" data-slot="check_out" bindtap="onScanQr">{{t.community.boya.scanQr}}</button>
+              <button size="mini" data-slot="check_out" disabled="{{decodingSlot === 'check_out'}}" bindtap="onDecodeFromPhoto">{{t.community.boya.chooseImage}}</button>
+            </view>
+            <view wx:else class="qr-ready">
+              <text class="qr-text">{{checkOutQr}}</text>
+              <text class="clear-link" data-slot="check_out" bindtap="onClearSlot">{{t.community.boya.clearQr}}</text>
+            </view>
+          </view>
+        </block>
+      </view>
+    </block>
+
+    <view class="preview-box">
+      <text class="caption">{{t.community.boya.previewLabel}}</text>
+      <text class="preview-val">{{previewSummary}}</text>
+    </view>
+
+    <view class="switch-row">
+      <text class="label">{{t.community.post.anonymous}}</text>
+      <switch checked="{{anonymous}}" bindchange="onToggleAnonymous" />
+    </view>
+
+    <text wx:if="{{error}}" class="error-text">{{error}}</text>
+
+    <button class="submit-btn" disabled="{{submitting || decodingSlot !== ''}}" bindtap="onSubmit">
+      {{submitting ? t.app.loading : t.community.boya.submit}}
+    </button>
+  </view>
+</view>

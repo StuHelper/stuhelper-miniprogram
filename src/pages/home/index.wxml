@@ -101,6 +101,31 @@
       </view>
     </view>
 
+    <block wx:if="{{communityEnabled}}">
+      <view class="section-head">
+        <text class="section-title">{{t.community.title}}</text>
+        <text class="section-link" bindtap="onOpenCommunityFeed">{{t.home.allLink}} ›</text>
+      </view>
+      <view class="group">
+        <view class="group-row has-icon" hover-class="group-row-hover" bindtap="onOpenCommunityFeed">
+          <view class="icon-tile tile-blue">{{t.community.zoneSquare}}</view>
+          <view class="group-body">
+            <text class="group-title truncate">{{t.community.title}}</text>
+            <text class="group-sub truncate">{{t.community.feedEntrySub}}</text>
+          </view>
+          <text class="chevron">›</text>
+        </view>
+        <view class="group-row has-icon" hover-class="group-row-hover" bindtap="onOpenBoyaFeed">
+          <view class="icon-tile tile-green">{{t.community.zoneBoya}}</view>
+          <view class="group-body">
+            <text class="group-title truncate">{{t.community.boyaEntry}}</text>
+            <text class="group-sub truncate">{{t.community.boyaEntrySub}}</text>
+          </view>
+          <text class="chevron">›</text>
+        </view>
+      </view>
+    </block>
+
     <block wx:if="{{catalogEnabled}}">
       <view class="section-head">
         <text class="section-title">{{t.home.hotCourses}}</text>
@@ -163,6 +188,10 @@
       </view>
     </view>
     <view class="group">
+      <view wx:if="{{communityEnabled}}" class="group-row has-icon" bindtap="onOpenCommunityFeed">
+        <view class="icon-tile tile-blue">{{t.community.zoneSquare}}</view>
+        <text class="group-title">{{t.community.title}}</text>
+      </view>
       <view wx:if="{{scheduleEnabled}}" class="group-row has-icon" bindtap="onOpenSchedule">
         <view class="icon-tile tile-blue">{{t.common.scheduleShort}}</view>
         <text class="group-title">{{t.schedule.title}}</text>
