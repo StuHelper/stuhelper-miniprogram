@@ -55,7 +55,7 @@ export function createMemoryStorage(): KeyValueStore {
 
 export function resolveApiBase(store: KeyValueStore): string {
   const override = store.get(API_BASE_OVERRIDE_KEY)
-  if (override && /^https?:\/\/[^/\s]+$/.test(override)) return override
+  if (override && /^https:\/\/[^/\s]+$/.test(override)) return override
   return typeof __STUHELPER_API_BASE__ === 'string' && __STUHELPER_API_BASE__
     ? __STUHELPER_API_BASE__
     : PLACEHOLDER_API_BASE

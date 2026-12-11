@@ -15,11 +15,29 @@ Page({
   },
 
   onLoad(query: Record<string, string | undefined>) {
-    const raw = query.url ? decodeURIComponent(query.url) : ''
-    const base = getRuntime().baseUrl
-    // Only open binding URLs on the configured StuHelper origin.
-    if (raw.startsWith(`${base}${wechatMiniProgramBindPath}`)) {
-      this.setData({ url: raw })
+    let raw = ''
+    if (query.url) {
+      try {
+        raw = decodeURIComponent(query.url)
+      } catch {
+        return
+      }
     }
+    const base = getRuntime().baseUrl
+    const expectedPrefix = `${base}${wechatMiniProgramBindPath}`
+    if (!raw.startsWith(expectedPrefix)) {
+      return
+    }
+    const rest = raw.slice(expectedPrefix.length)
+    // Enforce exact path boundary: nothing, ?query, or #fragment — never sibling paths or traversal.
+    if (
+      (rest !== '' && !rest.startsWith('?') && !rest.startsWith('#')) ||
+      raw.includes('..') ||
+      raw.includes('\\') ||
+      /\s/.test(raw)
+    ) {
+      return
+    }
+    this.setData({ url: raw })
   },
 })
