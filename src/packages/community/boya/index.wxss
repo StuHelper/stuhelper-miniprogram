@@ -1,0 +1,125 @@
+.boya-page {
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.hero-card, .desc-card {
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.course-title {
+  font-size: 17px;
+  font-weight: 600;
+  line-height: 1.4;
+}
+.att-box {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: var(--fill, #f3f4f6);
+}
+.att-mutual_aid {
+  background: rgba(37, 99, 235, 0.1);
+}
+.att-val {
+  font-size: 14px;
+  font-weight: 600;
+}
+.kv-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.kv-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  padding-block: 4px;
+  border-block-end: 1rpx solid var(--separator, #e5e7eb);
+}
+.kv-val {
+  font-size: 13px;
+  font-weight: 500;
+  text-align: end;
+}
+.hw-box {
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: rgba(217, 119, 6, 0.12);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.hw-text {
+  font-size: 13px;
+  line-height: 1.5;
+}
+.primary-btn {
+  background: var(--accent, #2563eb);
+  color: #ffffff;
+  border-radius: 10px;
+  font-size: 14px;
+  font-weight: 600;
+}
+.label {
+  font-size: 14px;
+  font-weight: 600;
+}
+.desc-img {
+  inline-size: 100%;
+  border-radius: 8px;
+}
+.mat-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.mat-card {
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.meta-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.del-link {
+  color: #dc2626;
+  font-size: 12px;
+}
+.tag-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.badge {
+  padding-inline: 8px;
+  padding-block: 2px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 600;
+}
+.badge-accent {
+  background: rgba(37, 99, 235, 0.12);
+  color: var(--accent, #2563eb);
+}
+.qr-box {
+  padding: 8px;
+  border-radius: 8px;
+  background: var(--fill, #f3f4f6);
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+.qr-text {
+  font-size: 12px;
+  color: var(--accent, #2563eb);
+  word-break: break-all;
+}

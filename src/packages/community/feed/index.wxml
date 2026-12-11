@@ -1,0 +1,118 @@
+<view class="page-shell {{rtl ? 'rtl' : ''}}">
+  <view wx:if="{{!enabled && !loading}}" class="card empty-state">
+    <text class="muted">{{t.account.communityDisabledHint}}</text>
+  </view>
+
+  <block wx:else>
+    <view class="feed-bar">
+      <view class="seg-tabs">
+        <view
+          class="seg-tab {{zone === 'square' ? 'seg-tab-active' : ''}}"
+          data-zone="square"
+          bindtap="onSwitchZone"
+        >{{t.community.zoneSquare}}</view>
+        <view
+          class="seg-tab {{zone === 'mutual_aid' ? 'seg-tab-active' : ''}}"
+          data-zone="mutual_aid"
+          bindtap="onSwitchZone"
+        >{{t.community.zoneBoya}}</view>
+      </view>
+      <view wx:if="{{canWrite && zone === 'square'}}" class="btn-compose" bindtap="onOpenCompose">
+        {{t.community.compose}}
+      </view>
+    </view>
+
+    <view class="search-row">
+      <input
+        class="search-input"
+        value="{{query}}"
+        placeholder="{{zone === 'mutual_aid' ? t.community.searchBoya : t.community.searchPosts}}"
+        confirm-type="search"
+        bindinput="onSearchInput"
+        bindconfirm="onSearchConfirm"
+      />
+    </view>
+
+    <scroll-view wx:if="{{zone === 'square'}}" scroll-x class="chip-scroll">
+      <view class="chip-list">
+        <view class="chip {{channel === '' ? 'chip-active' : ''}}" data-channel="" bindtap="onPickChannel">
+          {{t.community.channels.all}}
+        </view>
+        <view
+          wx:for="{{channels}}"
+          wx:key="*this"
+          class="chip {{channel === item ? 'chip-active' : ''}}"
+          data-channel="{{item}}"
+          bindtap="onPickChannel"
+        >
+          {{t.community.channels[item]}}
+        </view>
+      </view>
+    </scroll-view>
+
+    <view wx:if="{{rateLimitSeconds > 0 || error}}" class="card notice-box">
+      <text class="muted">{{rateLimitSeconds > 0 ? rateLimitText : error}}</text>
+      <view class="retry-link" bindtap="onRetry">{{t.app.retry}}</view>
+    </view>
+
+    <view wx:if="{{loading}}" class="card empty-state">{{t.app.loading}}</view>
+
+    <block wx:elif="{{zone === 'square'}}">
+      <view wx:if="{{posts.length === 0}}" class="card empty-state">{{t.community.emptyPosts}}</view>
+      <view wx:else class="feed-list">
+        <view wx:for="{{posts}}" wx:key="id" class="card feed-card" data-id="{{item.id}}" bindtap="onOpenPost">
+          <view class="meta-row">
+            <text class="badge">{{item.channelLabel}}</text>
+            <text wx:if="{{item.pendingReview}}" class="badge badge-warn">{{t.community.states.pending_review}}</text>
+            <text class="caption">{{item.timeText}}</text>
+          </view>
+          <text class="card-title">{{item.title}}</text>
+          <text class="card-body">{{item.body}}</text>
+          <view class="foot-row">
+            <text class="caption">{{item.authorName}}</text>
+            <view class="react-row">
+              <view class="react-pill {{item.liked ? 'react-active' : ''}}" data-id="{{item.id}}" catchtap="onToggleLike">
+                {{t.community.post.like}} {{item.likeCount}}
+              </view>
+              <text class="caption">{{t.community.post.commentsTitle}} {{item.commentCount}}</text>
+            </view>
+          </view>
+        </view>
+      </view>
+      <view wx:if="{{postsNextCursor}}" class="more-btn" bindtap="onLoadMore">
+        {{loadingMore ? t.app.loading : t.directory.loadMore}}
+      </view>
+    </block>
+
+    <block wx:else>
+      <view wx:if="{{boyaCourses.length === 0}}" class="card empty-state">{{t.community.emptyBoya}}</view>
+      <view wx:else class="feed-list">
+        <view wx:for="{{boyaCourses}}" wx:key="id" class="card feed-card" data-id="{{item.id}}" bindtap="onOpenBoya">
+          <view class="meta-row">
+            <text class="badge badge-accent">{{item.categoryName}}</text>
+            <text wx:if="{{item.campusName}}" class="badge">{{item.campusName}}</text>
+            <text class="caption">{{item.startTimeText}}</text>
+          </view>
+          <text class="card-title">{{item.courseName}}</text>
+          <view class="att-box att-{{item.attendanceMode}}">
+            <text class="caption">{{t.community.boya.currentStatus}}</text>
+            <text class="att-val">{{item.attendanceSummary}}</text>
+          </view>
+          <text wx:if="{{item.teacherMeta}}" class="caption">{{item.teacherMeta}}</text>
+          <text wx:if="{{item.location}}" class="caption">{{item.location}}</text>
+          <view class="foot-row">
+            <view wx:if="{{canWrite}}" class="btn-mini btn-primary" data-id="{{item.id}}" catchtap="onOpenBoyaSubmit">
+              {{t.community.boya.addAttendance}}
+            </view>
+            <view class="btn-mini" data-id="{{item.id}}" catchtap="onOpenBoya">
+              {{t.community.boya.viewDetail}}
+            </view>
+          </view>
+        </view>
+      </view>
+      <view wx:if="{{boyaNextCursor}}" class="more-btn" bindtap="onLoadMore">
+        {{loadingMore ? t.app.loading : t.directory.loadMore}}
+      </view>
+    </block>
+  </block>
+</view>

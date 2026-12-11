@@ -1,0 +1,61 @@
+.compose-page {
+  padding: 12px;
+}
+.stack-box {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px;
+}
+.label {
+  font-size: 13px;
+  font-weight: 600;
+}
+.chip-wrap {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.chip {
+  padding-inline: 12px;
+  padding-block: 5px;
+  border-radius: 999px;
+  background: var(--fill, #eef1f5);
+  font-size: 12px;
+}
+.chip-active {
+  background: var(--accent, #2563eb);
+  color: #ffffff;
+  font-weight: 600;
+}
+.field-input {
+  background: var(--fill, #f3f4f6);
+  border-radius: 8px;
+  padding: 10px;
+  font-size: 14px;
+}
+.field-textarea {
+  inline-size: 100%;
+  min-block-size: 120px;
+  box-sizing: border-box;
+  background: var(--fill, #f3f4f6);
+  border-radius: 8px;
+  padding: 10px;
+  font-size: 14px;
+}
+.switch-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.error-text {
+  color: #dc2626;
+  font-size: 13px;
+}
+.submit-btn {
+  background: var(--accent, #2563eb);
+  color: #ffffff;
+  border-radius: 10px;
+  font-size: 15px;
+  font-weight: 600;
+}
