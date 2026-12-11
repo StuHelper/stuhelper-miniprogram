@@ -4,13 +4,15 @@ import type { Favorite } from '@stuhelper/sdk/favorites'
 import { createIdempotencyKey } from '@stuhelper/sdk/mutation'
 import { queryKeys, staleTimes } from '@stuhelper/sdk/query-keys'
 import { pageLocaleData } from '../../../i18n/index'
-import { formatGuardErrorMessage } from '../../../services/guard'
+import { formatGuardErrorMessage, hasActiveGuardChallenge } from '../../../services/guard'
 import { getRuntime } from '../../../services/runtime'
 import { safeDecodeURIComponent } from '../../../services/storage'
 
 interface TeacherPageState {
   reqSeq: number
   controller?: AbortController
+  suspendedByGuard: boolean
+  favoriteBusy: boolean
 }
 
 const teacherPageStates = new WeakMap<object, TeacherPageState>()
@@ -18,7 +20,7 @@ const teacherPageStates = new WeakMap<object, TeacherPageState>()
 function teacherStateOf(page: object): TeacherPageState {
   let state = teacherPageStates.get(page)
   if (!state) {
-    state = { reqSeq: 0 }
+    state = { reqSeq: 0, suspendedByGuard: false, favoriteBusy: false }
     teacherPageStates.set(page, state)
   }
   return state
@@ -42,19 +44,30 @@ Page({
 
   onShow() {
     const loc = pageLocaleData()
+    const st = teacherStateOf(this)
     this.setData(loc)
     wx.setNavigationBarTitle({ title: loc.t.academic.teacherDetail })
+    if (st.suspendedByGuard && st.controller) {
+      st.suspendedByGuard = false
+      return
+    }
     if (this.data.teacherId) void this.loadTeacher()
   },
 
   onHide() {
     const st = teacherStateOf(this)
+    if (hasActiveGuardChallenge()) {
+      st.suspendedByGuard = true
+      return
+    }
+    st.suspendedByGuard = false
     st.controller?.abort()
     st.controller = undefined
   },
 
   onUnload() {
     const st = teacherStateOf(this)
+    st.suspendedByGuard = false
     st.controller?.abort()
     st.controller = undefined
   },
@@ -121,11 +134,14 @@ Page({
   },
 
   async onToggleFavorite() {
+    const st = teacherStateOf(this)
+    if (st.favoriteBusy) return
     const rt = getRuntime()
     if (rt.session.state.state !== 'member') {
       wx.navigateTo({ url: '/pages/auth/login/index' })
       return
     }
+    st.favoriteBusy = true
     try {
       const current = this.data.favorite
       if (current) {
@@ -138,6 +154,8 @@ Page({
       await rt.queryClient.invalidateQueries({ queryKey: queryKeys.favorites.all(rt.scope()) })
     } catch (error) {
       wx.showToast({ title: formatGuardErrorMessage(error, rt.rateLimit), icon: 'none' })
+    } finally {
+      st.favoriteBusy = false
     }
   },
 })

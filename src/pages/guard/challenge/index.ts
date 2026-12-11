@@ -23,7 +23,12 @@ Page({
     const loc = pageLocaleData()
     wx.setNavigationBarTitle({ title: loc.t.guard.challengeTitle })
     if (!session) {
-      this.setData({ ...loc, challengeId: id, captchaAppId: '', captchaUrl: '', settled: false })
+      settledPages.add(this)
+      this.setData({ ...loc, challengeId: id, captchaAppId: '', captchaUrl: '', settled: true })
+      const pages = typeof getCurrentPages === 'function' ? getCurrentPages() : []
+      if (pages.length > 1) {
+        wx.navigateBack()
+      }
       return
     }
     this.setData(

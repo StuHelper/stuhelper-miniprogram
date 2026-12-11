@@ -47,6 +47,7 @@ Page({
     ...pageLocaleData(),
     query: '',
     searched: false,
+    loading: false,
     emptyText: '',
     error: '',
     history: [] as string[],
@@ -77,7 +78,7 @@ Page({
     st.currentAbort?.abort()
     st.currentAbort = null
     st.activeSeq++
-    this.setData({ query, searched: false, error: '', courses: [], resources: [] })
+    this.setData({ query, searched: false, loading: false, error: '', courses: [], resources: [] })
   },
 
   onClear() {
@@ -85,7 +86,7 @@ Page({
     st.currentAbort?.abort()
     st.currentAbort = null
     st.activeSeq++
-    this.setData({ query: '', searched: false, error: '', courses: [], resources: [] })
+    this.setData({ query: '', searched: false, loading: false, error: '', courses: [], resources: [] })
   },
 
   onPickKeyword(e: WechatMiniprogram.TouchEvent) {
@@ -121,6 +122,7 @@ Page({
     this.setData({
       history: nextHist,
       searched: true,
+      loading: true,
       error: '',
       courses: [],
       resources: [],
@@ -172,7 +174,7 @@ Page({
           ].filter(Boolean).join(' · '),
         }))
       : []
-    this.setData({ courses, resources, error })
+    this.setData({ courses, resources, error, loading: false })
   },
 
   onClearHistory() {

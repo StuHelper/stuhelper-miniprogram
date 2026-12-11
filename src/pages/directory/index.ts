@@ -133,6 +133,8 @@ let rawDirCourses: unknown[] = []
 let rawDirTeachers: unknown[] = []
 let rawDirResources: ResourceItem[] = []
 let rawDirCategories: ResourceCategory[] = []
+let dirNextCursor = ''
+let dirLoadingMore = false
 
 Page({
   data: {
@@ -292,6 +294,8 @@ Page({
     const controller = new AbortController()
     dirController = controller
     const reqId = ++dirReqSeq
+    dirNextCursor = ''
+    dirLoadingMore = false
     const startEpoch = rt.getScopeEpoch()
 
     // Freeze query parameters before async work so stale responses cannot mismatch current UI.
@@ -350,6 +354,7 @@ Page({
         if (reqId !== dirReqSeq || rt.getScopeEpoch() !== startEpoch) return
         const freshLoc = pageLocaleData()
         rawDirResources = page.items
+        dirNextCursor = page.next_cursor || ''
         const patch: Record<string, unknown> = {
           resources: page.items.map((item) => mapResource(item, freshLoc.locale, freshLoc.t)),
         }
@@ -379,6 +384,7 @@ Page({
         if (reqId !== dirReqSeq || rt.getScopeEpoch() !== startEpoch) return
         const freshLoc = pageLocaleData()
         rawDirTeachers = res.items
+        dirNextCursor = (res as { next_cursor?: string; next?: string }).next_cursor || (res as { next?: string }).next || ''
         this.setData({
           teachers: res.items
             .map((item) => mapTeacher(item, freshLoc.t))
@@ -405,6 +411,7 @@ Page({
         if (reqId !== dirReqSeq || rt.getScopeEpoch() !== startEpoch) return
         const freshLoc = pageLocaleData()
         rawDirCourses = res.items
+        dirNextCursor = (res as { next_cursor?: string; next?: string }).next_cursor || (res as { next?: string }).next || ''
         this.setData({
           courses: res.items
             .map((item) => mapCourse(item, freshLoc.t))
@@ -447,6 +454,64 @@ Page({
     const id = e.currentTarget.dataset.id as string | undefined
     if (!id) return
     wx.navigateTo({ url: `/packages/resources/detail/index?id=${encodeURIComponent(id)}` })
+  },
+
+  async onReachBottom() {
+    if (this.data.loading || dirLoadingMore || !dirNextCursor || this.data.rateLimitSeconds > 0) return
+    const rt = getRuntime()
+    const tab = this.data.tab
+    const q = this.data.query.trim() || undefined
+    const sort = this.data.sort
+    const schoolId = rt.getSchoolId() ?? undefined
+    const selectedCategory = this.data.selectedCategory || undefined
+    const cursor = dirNextCursor
+    const startEpoch = rt.getScopeEpoch()
+    const reqId = dirReqSeq
+    dirLoadingMore = true
+    try {
+      const freshLoc = pageLocaleData()
+      if (tab === 'resource') {
+        const page = await rt.resources.list({
+          category_id: selectedCategory,
+          query: q,
+          school_id: schoolId,
+          cursor,
+          limit: 30,
+        })
+        if (reqId !== dirReqSeq || rt.getScopeEpoch() !== startEpoch) return
+        dirNextCursor = page.next_cursor || ''
+        rawDirResources = [...rawDirResources, ...page.items]
+        this.setData({
+          resources: rawDirResources.map((item) => mapResource(item, freshLoc.locale, freshLoc.t)),
+        })
+      } else {
+        const kind: DirectoryKind = tab === 'teacher' ? 'teacher' : 'course'
+        const res = await rt.academic.directory({ kind, q, sort, school_id: schoolId, cursor, limit: 30 })
+        if (reqId !== dirReqSeq || rt.getScopeEpoch() !== startEpoch) return
+        dirNextCursor = (res as { next_cursor?: string; next?: string }).next_cursor || (res as { next?: string }).next || ''
+        if (kind === 'teacher') {
+          rawDirTeachers = [...rawDirTeachers, ...res.items]
+          this.setData({
+            teachers: rawDirTeachers
+              .map((item) => mapTeacher(item, freshLoc.t))
+              .filter((item): item is TeacherViewItem => item !== null),
+          })
+        } else {
+          rawDirCourses = [...rawDirCourses, ...res.items]
+          this.setData({
+            courses: rawDirCourses
+              .map((item) => mapCourse(item, freshLoc.t))
+              .filter((item): item is CourseViewItem => item !== null),
+          })
+        }
+      }
+    } catch {
+      // Keep already-loaded items on pagination failure; user can scroll again to retry.
+    } finally {
+      if (reqId === dirReqSeq) {
+        dirLoadingMore = false
+      }
+    }
   },
 
   async onPullDownRefresh() {

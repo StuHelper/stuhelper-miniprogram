@@ -258,10 +258,11 @@ Page({
         return
       }
 
-      if (st.pendingFaqRetry) {
+      if (st.pendingFaqRetry && JSON.stringify(st.pendingFaqRetry.payload) === JSON.stringify(freshPayload)) {
         const snap = st.pendingFaqRetry
         await rt.academic.publish(snap.payload, snap.key)
       } else {
+        st.pendingFaqRetry = null
         await st.submitMutation.run(`reviews.publish:${this.data.targetId}`, freshPayload, (snap, key) => {
           usedKey = key
           usedPayload = snap
@@ -273,6 +274,7 @@ Page({
       st.pendingFaqRetry = null
       await rt.queryClient.invalidateQueries({ queryKey: queryKeys.reviews.all(rt.scope()) })
       this.setData({ uncertain: false })
+      wx.showToast({ title: this.data.t.common.save, icon: 'success' })
       wx.navigateBack()
     } catch (error) {
       if (rt.getScopeEpoch() !== startEpoch || rt.scope().principalId !== startPrincipal) return

@@ -228,7 +228,14 @@ export function createWechatPageChallengeHandler(getCaptchaBaseUrl: () => string
         signal?.removeEventListener('abort', onAbort)
         resolve(proof)
       }
-      const onAbort = () => finish(null)
+      const onAbort = () => {
+        finish(null)
+        const pages = typeof getCurrentPages === 'function' ? getCurrentPages() : []
+        const top = pages[pages.length - 1]
+        if (top && top.route === 'pages/guard/challenge/index' && pages.length > 1) {
+          wx.navigateBack()
+        }
+      }
       signal?.addEventListener('abort', onAbort, { once: true })
 
       pendingChallenges.set(id, {

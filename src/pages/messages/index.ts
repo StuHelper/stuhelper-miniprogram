@@ -11,6 +11,8 @@ let messagesReqSeq = 0
 let messagesController: AbortController | undefined
 let messagesSuspendedByGuard = false
 let messagesUnsubLocale: (() => void) | undefined
+let messagesQueryTimer: ReturnType<typeof setTimeout> | undefined
+let markingAllRead = false
 
 Page({
   data: {
@@ -53,6 +55,10 @@ Page({
   onHide() {
     messagesUnsubLocale?.()
     messagesUnsubLocale = undefined
+    if (messagesQueryTimer) {
+      clearTimeout(messagesQueryTimer)
+      messagesQueryTimer = undefined
+    }
     if (hasActiveGuardChallenge()) {
       messagesSuspendedByGuard = true
       return
@@ -65,6 +71,10 @@ Page({
   onUnload() {
     messagesUnsubLocale?.()
     messagesUnsubLocale = undefined
+    if (messagesQueryTimer) {
+      clearTimeout(messagesQueryTimer)
+      messagesQueryTimer = undefined
+    }
     messagesSuspendedByGuard = false
     messagesController?.abort()
     messagesController = undefined
@@ -151,7 +161,11 @@ Page({
 
   onQueryInput(e: WechatMiniprogram.Input) {
     this.setData({ query: e.detail.value })
-    void this.refresh()
+    if (messagesQueryTimer) clearTimeout(messagesQueryTimer)
+    messagesQueryTimer = setTimeout(() => {
+      messagesQueryTimer = undefined
+      void this.refresh()
+    }, 280)
   },
 
   onOpenFavorites() {
@@ -171,10 +185,12 @@ Page({
   },
 
   async onMarkAllRead() {
+    if (markingAllRead) return
     const rt = getRuntime()
     if (rt.session.state.state !== 'member' || !rt.hasCapability(feature.notifications)) {
       return
     }
+    markingAllRead = true
     const startEpoch = rt.getScopeEpoch()
     try {
       const summary = await rt.markAllNotificationsRead()
@@ -186,6 +202,8 @@ Page({
     } catch (error) {
       if (rt.getScopeEpoch() !== startEpoch) return
       wx.showToast({ title: formatGuardErrorMessage(error, rt.rateLimit), icon: 'none' })
+    } finally {
+      markingAllRead = false
     }
   },
 

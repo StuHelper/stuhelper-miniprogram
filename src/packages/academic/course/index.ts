@@ -38,6 +38,8 @@ interface CoursePageState {
   controller?: AbortController
   suspendedByGuard: boolean
   stopCooldown?: () => void
+  favoriteBusy: boolean
+  votingIds: Set<string>
 }
 
 const coursePageStates = new WeakMap<object, CoursePageState>()
@@ -45,7 +47,7 @@ const coursePageStates = new WeakMap<object, CoursePageState>()
 function courseStateOf(page: object): CoursePageState {
   let state = coursePageStates.get(page)
   if (!state) {
-    state = { reqSeq: 0, suspendedByGuard: false }
+    state = { reqSeq: 0, suspendedByGuard: false, favoriteBusy: false, votingIds: new Set<string>() }
     coursePageStates.set(page, state)
   }
   return state
@@ -264,11 +266,14 @@ Page({
   },
 
   async onToggleFavorite() {
+    const st = courseStateOf(this)
+    if (st.favoriteBusy) return
     const rt = getRuntime()
     if (rt.session.state.state !== 'member') {
       wx.navigateTo({ url: '/pages/auth/login/index' })
       return
     }
+    st.favoriteBusy = true
     try {
       if (this.data.favorite) {
         await rt.favorites.remove(this.data.favorite.id, { revision: this.data.favorite.revision }, createIdempotencyKey())
@@ -280,6 +285,8 @@ Page({
       await rt.queryClient.invalidateQueries({ queryKey: queryKeys.favorites.all(rt.scope()) })
     } catch (error) {
       wx.showToast({ title: formatGuardErrorMessage(error, rt.rateLimit), icon: 'none' })
+    } finally {
+      st.favoriteBusy = false
     }
   },
 
@@ -290,13 +297,17 @@ Page({
       return
     }
     const reviewId = e.currentTarget.dataset.id as string | undefined
-    if (!reviewId) return
+    const st = courseStateOf(this)
+    if (!reviewId || st.votingIds.has(reviewId)) return
+    st.votingIds.add(reviewId)
     try {
       await rt.academic.vote(reviewId, 1, createIdempotencyKey())
       await rt.queryClient.invalidateQueries({ queryKey: queryKeys.reviews.all(rt.scope()) })
       void this.loadCourse()
     } catch (error) {
       wx.showToast({ title: formatGuardErrorMessage(error, rt.rateLimit), icon: 'none' })
+    } finally {
+      st.votingIds.delete(reviewId)
     }
   },
 })
