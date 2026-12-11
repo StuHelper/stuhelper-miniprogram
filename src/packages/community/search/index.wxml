@@ -35,8 +35,12 @@
   </block>
 
   <view wx:else class="srch-results">
-    <view wx:if="{{error}}" class="card">
+    <view wx:if="{{loading}}" class="empty-state">
+      {{t.common.loading}}
+    </view>
+    <view wx:elif="{{error}}" class="card">
       <view class="muted">{{error}}</view>
+      <view class="srch-btn" bindtap="onSearch">{{t.common.retry}}</view>
     </view>
     <view wx:elif="{{courses.length === 0 && resources.length === 0}}" class="empty-state">
       {{emptyText}}

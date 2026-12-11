@@ -7,6 +7,7 @@ import { fileExtension, formatBytes, localCategoryName } from '@stuhelper/sdk/re
 import { pageLocaleData } from '../../../i18n/index'
 import { bindRateLimitCountdown, formatGuardErrorMessage, hasActiveGuardChallenge, recordRateLimitOrFormatError } from '../../../services/guard'
 import { getRuntime } from '../../../services/runtime'
+import { safeDecodeURIComponent } from '../../../services/storage'
 
 interface DimBar {
   key: string
@@ -32,10 +33,25 @@ function extClassOf(ext: string): string {
   return 'file-other'
 }
 
-let courseReqSeq = 0
-let courseController: AbortController | undefined
-let courseSuspendedByGuard = false
-let stopCourseCooldown: (() => void) | undefined
+interface CoursePageState {
+  reqSeq: number
+  controller?: AbortController
+  suspendedByGuard: boolean
+  stopCooldown?: () => void
+  favoriteBusy: boolean
+  votingIds: Set<string>
+}
+
+const coursePageStates = new WeakMap<object, CoursePageState>()
+
+function courseStateOf(page: object): CoursePageState {
+  let state = coursePageStates.get(page)
+  if (!state) {
+    state = { reqSeq: 0, suspendedByGuard: false, favoriteBusy: false, votingIds: new Set<string>() }
+    coursePageStates.set(page, state)
+  }
+  return state
+}
 
 Page({
   data: {
@@ -58,47 +74,50 @@ Page({
   },
 
   onLoad(query: Record<string, string>) {
-    const courseId = decodeURIComponent(query.id || '')
+    const courseId = safeDecodeURIComponent(query.id)
     this.setData({ courseId })
   },
 
   onShow() {
     const loc = pageLocaleData()
+    const st = courseStateOf(this)
     this.setData(loc)
     wx.setNavigationBarTitle({ title: loc.t.academic.courseDetail })
-    stopCourseCooldown?.()
-    stopCourseCooldown = bindRateLimitCountdown(getRuntime().rateLimit, (state) => {
+    st.stopCooldown?.()
+    st.stopCooldown = bindRateLimitCountdown(getRuntime().rateLimit, (state) => {
       const sec = state.retryAfterSeconds
       this.setData({
         rateLimitSeconds: sec,
         rateLimitText: sec > 0 ? this.data.t.guard.rateLimited.replace('{seconds}', String(sec)) : '',
       })
     })
-    if (courseSuspendedByGuard && courseController) {
-      courseSuspendedByGuard = false
+    if (st.suspendedByGuard && st.controller) {
+      st.suspendedByGuard = false
       return
     }
     if (this.data.courseId) void this.loadCourse()
   },
 
   onHide() {
-    stopCourseCooldown?.()
-    stopCourseCooldown = undefined
+    const st = courseStateOf(this)
+    st.stopCooldown?.()
+    st.stopCooldown = undefined
     if (hasActiveGuardChallenge()) {
-      courseSuspendedByGuard = true
+      st.suspendedByGuard = true
       return
     }
-    courseSuspendedByGuard = false
-    courseController?.abort()
-    courseController = undefined
+    st.suspendedByGuard = false
+    st.controller?.abort()
+    st.controller = undefined
   },
 
   onUnload() {
-    courseSuspendedByGuard = false
-    courseController?.abort()
-    courseController = undefined
-    stopCourseCooldown?.()
-    stopCourseCooldown = undefined
+    const st = courseStateOf(this)
+    st.suspendedByGuard = false
+    st.controller?.abort()
+    st.controller = undefined
+    st.stopCooldown?.()
+    st.stopCooldown = undefined
   },
 
   onReload() {
@@ -109,16 +128,17 @@ Page({
   async loadCourse() {
     const id = this.data.courseId
     const rt = getRuntime()
-    courseController?.abort()
+    const st = courseStateOf(this)
+    st.controller?.abort()
     const controller = new AbortController()
-    courseController = controller
-    const reqId = ++courseReqSeq
+    st.controller = controller
+    const reqId = ++st.reqSeq
     const startEpoch = rt.getScopeEpoch()
 
     this.setData({ loading: true, error: '' })
     try {
       const capStatus = await rt.ensureCapabilities()
-      if (reqId !== courseReqSeq || rt.getScopeEpoch() !== startEpoch) return
+      if (reqId !== st.reqSeq || rt.getScopeEpoch() !== startEpoch) return
       const loc = pageLocaleData()
       if (capStatus === 'error') {
         this.setData({ course: null, reviews: [], resources: [], error: loc.t.app.unavailable })
@@ -163,7 +183,7 @@ Page({
             ).catch(() => ({ items: [], total: 0, next_cursor: '' }))
           : Promise.resolve({ items: [], total: 0, next_cursor: '' }),
       ])
-      if (reqId !== courseReqSeq || rt.getScopeEpoch() !== startEpoch) return
+      if (reqId !== st.reqSeq || rt.getScopeEpoch() !== startEpoch) return
 
       const rawDims = (course.dimensions ?? {}) as Record<string, number>
       const t = loc.t
@@ -219,17 +239,17 @@ Page({
         void rt.academic.recordRecentCourse(id).catch(() => {})
         if (favoritesEnabled) {
           const favMap = await rt.favorites.lookup('course', [id], controller.signal).catch(() => new Map<string, Favorite>())
-          if (reqId === courseReqSeq && rt.getScopeEpoch() === startEpoch) {
+          if (reqId === st.reqSeq && rt.getScopeEpoch() === startEpoch) {
             this.setData({ favorite: favMap.get(id) ?? null })
           }
         }
       }
     } catch (error) {
-      if (reqId !== courseReqSeq || rt.getScopeEpoch() !== startEpoch) return
+      if (reqId !== st.reqSeq || rt.getScopeEpoch() !== startEpoch) return
       this.setData({ course: null, reviews: [], resources: [], error: recordRateLimitOrFormatError(error, rt.rateLimit) })
     } finally {
-      if (courseController === controller) courseController = undefined
-      if (reqId === courseReqSeq) {
+      if (st.controller === controller) st.controller = undefined
+      if (reqId === st.reqSeq) {
         this.setData({ loading: false })
       }
     }
@@ -246,11 +266,14 @@ Page({
   },
 
   async onToggleFavorite() {
+    const st = courseStateOf(this)
+    if (st.favoriteBusy) return
     const rt = getRuntime()
     if (rt.session.state.state !== 'member') {
       wx.navigateTo({ url: '/pages/auth/login/index' })
       return
     }
+    st.favoriteBusy = true
     try {
       if (this.data.favorite) {
         await rt.favorites.remove(this.data.favorite.id, { revision: this.data.favorite.revision }, createIdempotencyKey())
@@ -262,6 +285,8 @@ Page({
       await rt.queryClient.invalidateQueries({ queryKey: queryKeys.favorites.all(rt.scope()) })
     } catch (error) {
       wx.showToast({ title: formatGuardErrorMessage(error, rt.rateLimit), icon: 'none' })
+    } finally {
+      st.favoriteBusy = false
     }
   },
 
@@ -272,13 +297,17 @@ Page({
       return
     }
     const reviewId = e.currentTarget.dataset.id as string | undefined
-    if (!reviewId) return
+    const st = courseStateOf(this)
+    if (!reviewId || st.votingIds.has(reviewId)) return
+    st.votingIds.add(reviewId)
     try {
       await rt.academic.vote(reviewId, 1, createIdempotencyKey())
       await rt.queryClient.invalidateQueries({ queryKey: queryKeys.reviews.all(rt.scope()) })
       void this.loadCourse()
     } catch (error) {
       wx.showToast({ title: formatGuardErrorMessage(error, rt.rateLimit), icon: 'none' })
+    } finally {
+      st.votingIds.delete(reviewId)
     }
   },
 })

@@ -34,7 +34,7 @@
 .score-sub {
   font-size: 12px;
   color: var(--label-3);
-  margin-left: 5px;
+  margin-inline-start: 5px;
 }
 
 .dim-list {

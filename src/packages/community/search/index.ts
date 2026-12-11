@@ -7,8 +7,21 @@ import { normalizeDirectoryItem, type NormalizedDirectoryEntry } from '../../../
 import { getRuntime } from '../../../services/runtime'
 import { SEARCH_HISTORY_ENABLED_KEY, SEARCH_HISTORY_KEY } from '../../../services/storage'
 
-let currentAbort: AbortController | null = null
-let activeSeq = 0
+interface SearchPageState {
+  currentAbort: AbortController | null
+  activeSeq: number
+}
+
+const searchPageStates = new WeakMap<object, SearchPageState>()
+
+function searchStateOf(page: object): SearchPageState {
+  let state = searchPageStates.get(page)
+  if (!state) {
+    state = { currentAbort: null, activeSeq: 0 }
+    searchPageStates.set(page, state)
+  }
+  return state
+}
 
 function readHistory(): string[] {
   const rt = getRuntime()
@@ -34,6 +47,7 @@ Page({
     ...pageLocaleData(),
     query: '',
     searched: false,
+    loading: false,
     emptyText: '',
     error: '',
     history: [] as string[],
@@ -52,24 +66,27 @@ Page({
   },
 
   onUnload() {
-    currentAbort?.abort()
-    currentAbort = null
-    activeSeq++
+    const st = searchStateOf(this)
+    st.currentAbort?.abort()
+    st.currentAbort = null
+    st.activeSeq++
   },
 
   onInput(e: WechatMiniprogram.Input) {
     const query = e.detail.value
-    currentAbort?.abort()
-    currentAbort = null
-    activeSeq++
-    this.setData({ query, searched: false, error: '', courses: [], resources: [] })
+    const st = searchStateOf(this)
+    st.currentAbort?.abort()
+    st.currentAbort = null
+    st.activeSeq++
+    this.setData({ query, searched: false, loading: false, error: '', courses: [], resources: [] })
   },
 
   onClear() {
-    currentAbort?.abort()
-    currentAbort = null
-    activeSeq++
-    this.setData({ query: '', searched: false, error: '', courses: [], resources: [] })
+    const st = searchStateOf(this)
+    st.currentAbort?.abort()
+    st.currentAbort = null
+    st.activeSeq++
+    this.setData({ query: '', searched: false, loading: false, error: '', courses: [], resources: [] })
   },
 
   onPickKeyword(e: WechatMiniprogram.TouchEvent) {
@@ -89,10 +106,11 @@ Page({
   },
 
   async runSearch(q: string) {
-    currentAbort?.abort()
+    const st = searchStateOf(this)
+    st.currentAbort?.abort()
     const controller = new AbortController()
-    currentAbort = controller
-    const seq = ++activeSeq
+    st.currentAbort = controller
+    const seq = ++st.activeSeq
 
     const rt = getRuntime()
     const startEpoch = rt.getScopeEpoch()
@@ -104,6 +122,7 @@ Page({
     this.setData({
       history: nextHist,
       searched: true,
+      loading: true,
       error: '',
       courses: [],
       resources: [],
@@ -112,7 +131,7 @@ Page({
     if (historyEnabled) writeHistory(nextHist)
 
     await rt.ensureCapabilities()
-    if (seq !== activeSeq || startEpoch !== rt.getScopeEpoch() || controller.signal.aborted) return
+    if (seq !== st.activeSeq || startEpoch !== rt.getScopeEpoch() || controller.signal.aborted) return
 
     const scope = rt.scope()
     const schoolId = rt.getSchoolId() ?? undefined
@@ -135,7 +154,7 @@ Page({
         : Promise.resolve({ items: [], total: 0, next_cursor: '' }),
     ])
 
-    if (seq !== activeSeq || startEpoch !== rt.getScopeEpoch() || controller.signal.aborted) return
+    if (seq !== st.activeSeq || startEpoch !== rt.getScopeEpoch() || controller.signal.aborted) return
 
     let error = ''
     if (courseRes.status === 'rejected' && fileRes.status === 'rejected') {
@@ -155,7 +174,7 @@ Page({
           ].filter(Boolean).join(' · '),
         }))
       : []
-    this.setData({ courses, resources, error })
+    this.setData({ courses, resources, error, loading: false })
   },
 
   onClearHistory() {

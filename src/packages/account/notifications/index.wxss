@@ -8,5 +8,5 @@
   height: 14rpx;
   border-radius: 50%;
   background-color: var(--danger);
-  margin-right: 10rpx;
+  margin-inline-end: 10rpx;
 }

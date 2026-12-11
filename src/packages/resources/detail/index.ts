@@ -13,6 +13,7 @@ import {
   parseRetryAfterHeader,
 } from '../../../services/guard'
 import { getRuntime } from '../../../services/runtime'
+import { safeDecodeURIComponent } from '../../../services/storage'
 
 function readJsonTempFile(filePath: string | undefined): unknown {
   if (!filePath || typeof wx === 'undefined' || typeof wx.getFileSystemManager !== 'function') {
@@ -43,11 +44,32 @@ function extClassOf(ext: string): string {
   return 'file-other'
 }
 
-let resDetailReqSeq = 0
-let resDetailController: AbortController | undefined
-let activeDownloadController: AbortController | undefined
-let resDetailSuspendedByGuard = false
-let stopResCooldown: (() => void) | undefined
+interface ResourceFileRow {
+  fileVersionId: string
+  filename: string
+  fileSize: string
+  ext: string
+  extClass: string
+}
+
+interface ResourceDetailPageState {
+  reqSeq: number
+  controller?: AbortController
+  activeDownloadController?: AbortController
+  suspendedByGuard: boolean
+  stopCooldown?: () => void
+}
+
+const resDetailStates = new WeakMap<object, ResourceDetailPageState>()
+
+function resDetailStateOf(page: object): ResourceDetailPageState {
+  let state = resDetailStates.get(page)
+  if (!state) {
+    state = { reqSeq: 0, suspendedByGuard: false }
+    resDetailStates.set(page, state)
+  }
+  return state
+}
 
 Page({
   data: {
@@ -60,6 +82,8 @@ Page({
     fileSize: '',
     ext: 'FILE',
     extClass: 'file-other',
+    files: [] as ResourceFileRow[],
+    selectedFileVersionId: '',
     categoryName: '',
     downloads: 0,
     downloadAllowed: false,
@@ -76,16 +100,17 @@ Page({
   },
 
   onLoad(query: Record<string, string>) {
-    const resourceId = decodeURIComponent(query.id || '')
+    const resourceId = safeDecodeURIComponent(query.id)
     this.setData({ resourceId })
   },
 
   onShow() {
     const loc = pageLocaleData()
+    const st = resDetailStateOf(this)
     this.setData(loc)
     wx.setNavigationBarTitle({ title: loc.t.resources.title })
-    stopResCooldown?.()
-    stopResCooldown = bindRateLimitCountdown(getRuntime().rateLimit, (state) => {
+    st.stopCooldown?.()
+    st.stopCooldown = bindRateLimitCountdown(getRuntime().rateLimit, (state) => {
       const t = this.data.t
       this.setData({
         rateLimitSeconds: state.retryAfterSeconds,
@@ -94,49 +119,52 @@ Page({
           : '',
       })
     })
-    if (resDetailSuspendedByGuard && (resDetailController || this.data.downloading)) {
-      resDetailSuspendedByGuard = false
+    if (st.suspendedByGuard && (st.controller || this.data.downloading)) {
+      st.suspendedByGuard = false
       return
     }
     if (this.data.resourceId) void this.load()
   },
 
   onHide() {
-    stopResCooldown?.()
-    stopResCooldown = undefined
+    const st = resDetailStateOf(this)
+    st.stopCooldown?.()
+    st.stopCooldown = undefined
     if (hasActiveGuardChallenge()) {
-      resDetailSuspendedByGuard = true
+      st.suspendedByGuard = true
       return
     }
-    resDetailSuspendedByGuard = false
-    resDetailController?.abort()
-    resDetailController = undefined
-    activeDownloadController?.abort()
-    activeDownloadController = undefined
+    st.suspendedByGuard = false
+    st.controller?.abort()
+    st.controller = undefined
+    st.activeDownloadController?.abort()
+    st.activeDownloadController = undefined
   },
 
   onUnload() {
-    resDetailSuspendedByGuard = false
-    resDetailController?.abort()
-    resDetailController = undefined
-    activeDownloadController?.abort()
-    activeDownloadController = undefined
-    stopResCooldown?.()
-    stopResCooldown = undefined
+    const st = resDetailStateOf(this)
+    st.suspendedByGuard = false
+    st.controller?.abort()
+    st.controller = undefined
+    st.activeDownloadController?.abort()
+    st.activeDownloadController = undefined
+    st.stopCooldown?.()
+    st.stopCooldown = undefined
   },
 
   async load() {
     const rt = getRuntime()
-    resDetailController?.abort()
+    const st = resDetailStateOf(this)
+    st.controller?.abort()
     const controller = new AbortController()
-    resDetailController = controller
-    const reqId = ++resDetailReqSeq
+    st.controller = controller
+    const reqId = ++st.reqSeq
     const startEpoch = rt.getScopeEpoch()
 
     this.setData({ loading: true, error: '' })
     try {
       const capStatus = await rt.ensureCapabilities()
-      if (reqId !== resDetailReqSeq || rt.getScopeEpoch() !== startEpoch) return
+      if (reqId !== st.reqSeq || rt.getScopeEpoch() !== startEpoch) return
       const loc = pageLocaleData()
       if (capStatus === 'error') {
         this.setData({ item: null, error: loc.t.app.unavailable })
@@ -154,11 +182,29 @@ Page({
         staleTimes.detail,
         controller.signal,
       )
-      if (reqId !== resDetailReqSeq || rt.getScopeEpoch() !== startEpoch) return
+      if (reqId !== st.reqSeq || rt.getScopeEpoch() !== startEpoch) return
 
       const cur = item.current
-      const filename = cur?.file?.filename || item.id
-      const ext = fileExtension(filename)
+      const rawCur = cur as unknown as {
+        files?: Array<{ id?: string; file_version_id?: string; filename?: string; size?: number }>
+      } | undefined
+      const multiFiles: ResourceFileRow[] = Array.isArray(rawCur?.files) && rawCur.files.length > 0
+        ? rawCur.files.map((entry, idx) => {
+            const name = entry.filename || `${item.id}-${idx + 1}`
+            const fExt = fileExtension(name)
+            return {
+              fileVersionId: entry.file_version_id || entry.id || '',
+              filename: name,
+              fileSize: formatBytes(entry.size),
+              ext: fExt,
+              extClass: extClassOf(fExt),
+            }
+          })
+        : []
+      const primary = multiFiles[0]
+      const filename = primary?.filename || cur?.file?.filename || item.id
+      const ext = primary?.ext || fileExtension(filename)
+      const fileSize = primary?.fileSize || formatBytes(cur?.file?.size)
       const assoc = cur?.metadata.associations
       const rawItem = item as unknown as Record<string, unknown>
       const downloadAllowed = rawItem.download_allowed !== false
@@ -167,9 +213,11 @@ Page({
         title: cur?.metadata.title || item.id,
         description: cur?.metadata.description || '',
         filename,
-        fileSize: formatBytes(cur?.file?.size),
+        fileSize,
         ext,
         extClass: extClassOf(ext),
+        files: multiFiles,
+        selectedFileVersionId: primary?.fileVersionId || '',
         categoryName: localCategoryName(cur?.category?.names, loc.locale),
         downloads: item.download_count ?? 0,
         downloadAllowed,
@@ -180,33 +228,39 @@ Page({
       })
       if (rt.session.state.state === 'member' && favoritesEnabled) {
         const favMap = await rt.favorites.lookup('resource', [item.id], controller.signal).catch(() => new Map<string, Favorite>())
-        if (reqId === resDetailReqSeq && rt.getScopeEpoch() === startEpoch) {
+        if (reqId === st.reqSeq && rt.getScopeEpoch() === startEpoch) {
           this.setData({ favorite: favMap.get(item.id) ?? null })
         }
       }
     } catch (error) {
-      if (reqId !== resDetailReqSeq || rt.getScopeEpoch() !== startEpoch) return
+      if (reqId !== st.reqSeq || rt.getScopeEpoch() !== startEpoch) return
       this.setData({ item: null, error: formatGuardErrorMessage(error, rt.rateLimit) })
     } finally {
-      if (resDetailController === controller) resDetailController = undefined
-      if (reqId === resDetailReqSeq) {
+      if (st.controller === controller) st.controller = undefined
+      if (reqId === st.reqSeq) {
         this.setData({ loading: false })
       }
     }
   },
 
-  async onPreviewOrDownload() {
+  async onPreviewOrDownload(e?: WechatMiniprogram.TouchEvent) {
     if (this.data.downloading || !this.data.downloadAllowed || this.data.rateLimitSeconds > 0) return
     const rt = getRuntime()
+    const st = resDetailStateOf(this)
     const t = this.data.t
     const startEpoch = rt.getScopeEpoch()
     const scopeSignal = rt.getScopeSignal()
-    const downloadPath = rt.resources.downloadPath(this.data.resourceId)
+    const datasetVersion = (e?.currentTarget?.dataset as { fileVersionId?: string } | undefined)?.fileVersionId
+    const fileVersionId = datasetVersion || this.data.selectedFileVersionId
+    const baseDownloadPath = rt.resources.downloadPath(this.data.resourceId)
+    const downloadPath = fileVersionId
+      ? `${baseDownloadPath}?file_version_id=${encodeURIComponent(fileVersionId)}`
+      : baseDownloadPath
     const url = `${rt.baseUrl}${downloadPath}`
 
-    activeDownloadController?.abort()
+    st.activeDownloadController?.abort()
     const pageAbort = new AbortController()
-    activeDownloadController = pageAbort
+    st.activeDownloadController = pageAbort
     const combinedAbort = new AbortController()
     const forwardAbort = () => combinedAbort.abort()
     if (scopeSignal.aborted || pageAbort.signal.aborted) {
@@ -268,6 +322,14 @@ Page({
                 }
                 const problem = readJsonTempFile(res.tempFilePath)
                 const retryAfterHeader = findHeader(responseHeaders, 'retry-after')
+                if (res.statusCode === 401) {
+                  rt.beginAuthTransition()
+                  rt.tokens.clearToken()
+                  rt.session.invalidate()
+                  void rt.clearAccountCaches()
+                  reject(buildApiError(401, problem, { retryAfterHeader }))
+                  return
+                }
                 if (res.statusCode === 429) {
                   const err = buildApiError(429, problem, { retryAfterHeader })
                   const headerSec = parseRetryAfterHeader(retryAfterHeader)
@@ -311,7 +373,7 @@ Page({
     } finally {
       scopeSignal.removeEventListener('abort', forwardAbort)
       pageAbort.signal.removeEventListener('abort', forwardAbort)
-      if (activeDownloadController === pageAbort) activeDownloadController = undefined
+      if (st.activeDownloadController === pageAbort) st.activeDownloadController = undefined
       this.setData({ downloading: false })
     }
   },

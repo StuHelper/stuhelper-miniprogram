@@ -7,6 +7,7 @@ import { queryKeys } from '@stuhelper/sdk/query-keys'
 import { pageLocaleData } from '../../../i18n/index'
 import { bindRateLimitCountdown, formatGuardErrorMessage } from '../../../services/guard'
 import { getRuntime } from '../../../services/runtime'
+import { safeDecodeURIComponent } from '../../../services/storage'
 
 interface PendingFaqRetry {
   scopeEpoch: number
@@ -118,7 +119,7 @@ Page({
     const loc = pageLocaleData()
     this.setData({
       kind: rawKind === 'teacher' || rawKind === 'mentor' ? 'mentor' : 'course',
-      targetId: rawTarget ? decodeURIComponent(rawTarget) : '',
+      targetId: safeDecodeURIComponent(rawTarget),
       title: '',
       body: '',
       signed: false,
@@ -257,10 +258,11 @@ Page({
         return
       }
 
-      if (st.pendingFaqRetry) {
+      if (st.pendingFaqRetry && JSON.stringify(st.pendingFaqRetry.payload) === JSON.stringify(freshPayload)) {
         const snap = st.pendingFaqRetry
         await rt.academic.publish(snap.payload, snap.key)
       } else {
+        st.pendingFaqRetry = null
         await st.submitMutation.run(`reviews.publish:${this.data.targetId}`, freshPayload, (snap, key) => {
           usedKey = key
           usedPayload = snap
@@ -272,6 +274,7 @@ Page({
       st.pendingFaqRetry = null
       await rt.queryClient.invalidateQueries({ queryKey: queryKeys.reviews.all(rt.scope()) })
       this.setData({ uncertain: false })
+      wx.showToast({ title: this.data.t.common.save, icon: 'success' })
       wx.navigateBack()
     } catch (error) {
       if (rt.getScopeEpoch() !== startEpoch || rt.scope().principalId !== startPrincipal) return

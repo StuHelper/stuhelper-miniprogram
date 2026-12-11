@@ -53,9 +53,40 @@ export function createMemoryStorage(): KeyValueStore {
   }
 }
 
+export const STRICT_HTTPS_ORIGIN_RE = /^https:\/\/[A-Za-z0-9.-]+(?::\d{1,5})?$/
+
+export function safeDecodeURIComponent(value: string | undefined): string {
+  if (!value) return ''
+  try {
+    return decodeURIComponent(value)
+  } catch {
+    return ''
+  }
+}
+
+export function isValidHttpsOrigin(raw: string): boolean {
+  if (!STRICT_HTTPS_ORIGIN_RE.test(raw)) return false
+  const hostPort = raw.slice('https://'.length)
+  const colon = hostPort.lastIndexOf(':')
+  const host = colon >= 0 ? hostPort.slice(0, colon) : hostPort
+  if (!host || host.startsWith('.') || host.endsWith('.') || host.includes('..')) return false
+  if (colon >= 0) {
+    const port = Number(hostPort.slice(colon + 1))
+    if (!Number.isInteger(port) || port < 1 || port > 65535) return false
+  }
+  return true
+}
+
+export function isValidHttpsUrl(raw: string): boolean {
+  if (!/^https:\/\/[A-Za-z0-9.-]+(?::\d{1,5})?(?:\/[^\s#]*)?$/.test(raw)) return false
+  const slash = raw.indexOf('/', 'https://'.length)
+  const origin = slash >= 0 ? raw.slice(0, slash) : raw
+  return isValidHttpsOrigin(origin)
+}
+
 export function resolveApiBase(store: KeyValueStore): string {
   const override = store.get(API_BASE_OVERRIDE_KEY)
-  if (override && /^https?:\/\/[^/\s]+$/.test(override)) return override
+  if (override && isValidHttpsOrigin(override)) return override
   return typeof __STUHELPER_API_BASE__ === 'string' && __STUHELPER_API_BASE__
     ? __STUHELPER_API_BASE__
     : PLACEHOLDER_API_BASE
@@ -63,8 +94,8 @@ export function resolveApiBase(store: KeyValueStore): string {
 
 export function resolveCaptchaUrl(store: KeyValueStore): string {
   const override = store.get(CAPTCHA_URL_OVERRIDE_KEY)
-  if (override && /^https?:\/\/\S+$/.test(override)) return override
-  return typeof __STUHELPER_CAPTCHA_URL__ === 'string' && /^https?:\/\/\S+$/.test(__STUHELPER_CAPTCHA_URL__)
+  if (override && isValidHttpsUrl(override)) return override
+  return typeof __STUHELPER_CAPTCHA_URL__ === 'string' && isValidHttpsUrl(__STUHELPER_CAPTCHA_URL__)
     ? __STUHELPER_CAPTCHA_URL__
     : ''
 }

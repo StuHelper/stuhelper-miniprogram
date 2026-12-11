@@ -47,7 +47,7 @@
 .set-val {
   font-size: 13px;
   color: var(--label-3);
-  margin-right: 2px;
+  margin-inline-end: 2px;
 }
 
 .set-center-row {

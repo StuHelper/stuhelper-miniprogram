@@ -2,6 +2,7 @@ import { ApiError } from '@stuhelper/sdk/errors'
 import { pageLocaleData } from '../../../i18n/index'
 import { formatGuardErrorMessage } from '../../../services/guard'
 import { getRuntime } from '../../../services/runtime'
+import { safeDecodeURIComponent } from '../../../services/storage'
 
 interface NormalizedLegalDoc {
   slug: string
@@ -14,7 +15,20 @@ interface NormalizedLegalDoc {
   plainText: string
 }
 
-let readingTimer: ReturnType<typeof setInterval> | undefined
+interface LegalPageState {
+  readingTimer?: ReturnType<typeof setInterval>
+}
+
+const legalPageStates = new WeakMap<object, LegalPageState>()
+
+function legalStateOf(page: object): LegalPageState {
+  let state = legalPageStates.get(page)
+  if (!state) {
+    state = {}
+    legalPageStates.set(page, state)
+  }
+  return state
+}
 
 function normalizeLegalDoc(raw: unknown, fallbackLocale: string): NormalizedLegalDoc | null {
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null
@@ -54,7 +68,7 @@ Page({
   },
 
   onLoad(query: Record<string, string | undefined>) {
-    const slug = query.slug ? decodeURIComponent(query.slug) : 'terms'
+    const slug = safeDecodeURIComponent(query.slug) || 'terms'
     const confirmMode = query.confirm === '1'
     this.setData({ slug, confirmMode })
   },
@@ -74,9 +88,10 @@ Page({
   },
 
   stopTimer() {
-    if (readingTimer !== undefined) {
-      clearInterval(readingTimer)
-      readingTimer = undefined
+    const st = legalStateOf(this)
+    if (st.readingTimer !== undefined) {
+      clearInterval(st.readingTimer)
+      st.readingTimer = undefined
     }
   },
 
@@ -101,7 +116,8 @@ Page({
     this.updateConfirmLabel(initial, this.data.scrolledToEnd)
     if (initial <= 0) return
 
-    readingTimer = setInterval(() => {
+    const st = legalStateOf(this)
+    st.readingTimer = setInterval(() => {
       const left = computeRemaining()
       this.updateConfirmLabel(left, this.data.scrolledToEnd)
       if (left <= 0) this.stopTimer()

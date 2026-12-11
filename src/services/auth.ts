@@ -96,6 +96,34 @@ export async function completeWechatBindCallback(
  */
 export async function signOutMiniProgram(runtime: Runtime, all: boolean): Promise<void> {
   const oldToken = runtime.tokens.getToken()
+  const sendRevocation = async (token: string) => {
+    const signOutClient = createSessionDomain(
+      runtime.http.apiClientOptions({
+        guard: undefined,
+        onDenied: undefined,
+        onUnavailable: undefined,
+        etagCache: undefined,
+        defaultHeaders: () => ({ Authorization: `Bearer ${token}` }),
+      }),
+    )
+    unwrapApiResponse(await postSignOut(signOutClient, all), { write: true })
+  }
+
+  if (all) {
+    if (oldToken) {
+      try {
+        await sendRevocation(oldToken)
+      } catch (error) {
+        if (!(error instanceof ApiError) || error.status !== 401) throw error
+      }
+    }
+    runtime.beginAuthTransition()
+    runtime.tokens.clearToken()
+    runtime.session.invalidate()
+    await runtime.clearAccountCaches()
+    return
+  }
+
   runtime.beginAuthTransition()
   runtime.tokens.clearToken()
   runtime.session.invalidate()
@@ -103,13 +131,7 @@ export async function signOutMiniProgram(runtime: Runtime, all: boolean): Promis
 
   if (!oldToken) return
   try {
-    const signOutClient = createSessionDomain(
-      runtime.http.apiClientOptions({
-        guard: undefined,
-        defaultHeaders: () => ({ Authorization: `Bearer ${oldToken}` }),
-      }),
-    )
-    unwrapApiResponse(await postSignOut(signOutClient, all), { write: true })
+    await sendRevocation(oldToken)
   } catch (error) {
     if (!(error instanceof ApiError) || error.status !== 401) throw error
   }

@@ -1,5 +1,6 @@
 import { pageLocaleData } from '../../../i18n/index'
 import { getPendingChallenge, resolvePendingChallenge } from '../../../services/guard'
+import { safeDecodeURIComponent } from '../../../services/storage'
 
 const settledPages = new WeakSet<object>()
 const shownPages = new WeakSet<object>()
@@ -17,12 +18,17 @@ Page({
   onLoad(query: Record<string, string | undefined>) {
     settledPages.delete(this)
     shownPages.delete(this)
-    const id = query.id ? decodeURIComponent(query.id) : ''
+    const id = safeDecodeURIComponent(query.id)
     const session = id ? getPendingChallenge(id) : undefined
     const loc = pageLocaleData()
     wx.setNavigationBarTitle({ title: loc.t.guard.challengeTitle })
     if (!session) {
-      this.setData({ ...loc, challengeId: id, captchaAppId: '', captchaUrl: '', settled: false })
+      settledPages.add(this)
+      this.setData({ ...loc, challengeId: id, captchaAppId: '', captchaUrl: '', settled: true })
+      const pages = typeof getCurrentPages === 'function' ? getCurrentPages() : []
+      if (pages.length > 1) {
+        wx.navigateBack()
+      }
       return
     }
     this.setData(

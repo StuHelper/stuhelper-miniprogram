@@ -4,11 +4,27 @@ import type { Favorite } from '@stuhelper/sdk/favorites'
 import { createIdempotencyKey } from '@stuhelper/sdk/mutation'
 import { queryKeys, staleTimes } from '@stuhelper/sdk/query-keys'
 import { pageLocaleData } from '../../../i18n/index'
-import { formatGuardErrorMessage } from '../../../services/guard'
+import { formatGuardErrorMessage, hasActiveGuardChallenge } from '../../../services/guard'
 import { getRuntime } from '../../../services/runtime'
+import { safeDecodeURIComponent } from '../../../services/storage'
 
-let teacherReqSeq = 0
-let teacherController: AbortController | undefined
+interface TeacherPageState {
+  reqSeq: number
+  controller?: AbortController
+  suspendedByGuard: boolean
+  favoriteBusy: boolean
+}
+
+const teacherPageStates = new WeakMap<object, TeacherPageState>()
+
+function teacherStateOf(page: object): TeacherPageState {
+  let state = teacherPageStates.get(page)
+  if (!state) {
+    state = { reqSeq: 0, suspendedByGuard: false, favoriteBusy: false }
+    teacherPageStates.set(page, state)
+  }
+  return state
+}
 
 Page({
   data: {
@@ -22,25 +38,38 @@ Page({
   },
 
   onLoad(query: Record<string, string | undefined>) {
-    const id = query.id ? decodeURIComponent(query.id) : ''
+    const id = safeDecodeURIComponent(query.id)
     this.setData({ teacherId: id })
   },
 
   onShow() {
     const loc = pageLocaleData()
+    const st = teacherStateOf(this)
     this.setData(loc)
     wx.setNavigationBarTitle({ title: loc.t.academic.teacherDetail })
+    if (st.suspendedByGuard && st.controller) {
+      st.suspendedByGuard = false
+      return
+    }
     if (this.data.teacherId) void this.loadTeacher()
   },
 
   onHide() {
-    teacherController?.abort()
-    teacherController = undefined
+    const st = teacherStateOf(this)
+    if (hasActiveGuardChallenge()) {
+      st.suspendedByGuard = true
+      return
+    }
+    st.suspendedByGuard = false
+    st.controller?.abort()
+    st.controller = undefined
   },
 
   onUnload() {
-    teacherController?.abort()
-    teacherController = undefined
+    const st = teacherStateOf(this)
+    st.suspendedByGuard = false
+    st.controller?.abort()
+    st.controller = undefined
   },
 
   onReload() {
@@ -50,16 +79,17 @@ Page({
   async loadTeacher() {
     const id = this.data.teacherId
     const rt = getRuntime()
-    teacherController?.abort()
+    const st = teacherStateOf(this)
+    st.controller?.abort()
     const controller = new AbortController()
-    teacherController = controller
-    const reqId = ++teacherReqSeq
+    st.controller = controller
+    const reqId = ++st.reqSeq
     const startEpoch = rt.getScopeEpoch()
 
     this.setData({ loading: true, error: '' })
     try {
       const capStatus = await rt.ensureCapabilities()
-      if (reqId !== teacherReqSeq || rt.getScopeEpoch() !== startEpoch) return
+      if (reqId !== st.reqSeq || rt.getScopeEpoch() !== startEpoch) return
       const loc = pageLocaleData()
       if (capStatus === 'error') {
         this.setData({ teacher: null, reviews: [], error: loc.t.app.unavailable })
@@ -84,30 +114,34 @@ Page({
             )
           : Promise.resolve({ items: [] as ReviewView[], next: '' }),
       ])
-      if (reqId !== teacherReqSeq || rt.getScopeEpoch() !== startEpoch) return
+      if (reqId !== st.reqSeq || rt.getScopeEpoch() !== startEpoch) return
       this.setData({ teacher, reviews: reviewPage.items })
       if (rt.session.state.state === 'member' && favoritesEnabled) {
         const favMap = await rt.favorites.lookup('teacher', [id], controller.signal).catch(() => new Map<string, Favorite>())
-        if (reqId === teacherReqSeq && rt.getScopeEpoch() === startEpoch) {
+        if (reqId === st.reqSeq && rt.getScopeEpoch() === startEpoch) {
           this.setData({ favorite: favMap.get(id) ?? null })
         }
       }
     } catch (error) {
-      if (reqId !== teacherReqSeq || rt.getScopeEpoch() !== startEpoch) return
+      if (reqId !== st.reqSeq || rt.getScopeEpoch() !== startEpoch) return
       this.setData({ teacher: null, reviews: [], error: formatGuardErrorMessage(error, rt.rateLimit) })
     } finally {
-      if (reqId === teacherReqSeq) {
+      if (st.controller === controller) st.controller = undefined
+      if (reqId === st.reqSeq) {
         this.setData({ loading: false })
       }
     }
   },
 
   async onToggleFavorite() {
+    const st = teacherStateOf(this)
+    if (st.favoriteBusy) return
     const rt = getRuntime()
     if (rt.session.state.state !== 'member') {
       wx.navigateTo({ url: '/pages/auth/login/index' })
       return
     }
+    st.favoriteBusy = true
     try {
       const current = this.data.favorite
       if (current) {
@@ -120,6 +154,8 @@ Page({
       await rt.queryClient.invalidateQueries({ queryKey: queryKeys.favorites.all(rt.scope()) })
     } catch (error) {
       wx.showToast({ title: formatGuardErrorMessage(error, rt.rateLimit), icon: 'none' })
+    } finally {
+      st.favoriteBusy = false
     }
   },
 })
