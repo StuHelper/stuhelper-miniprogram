@@ -20,7 +20,22 @@
 
       <view wx:if="{{description}}" class="res-desc">{{description}}</view>
 
-      <view class="res-file-box">
+      <block wx:if="{{files.length > 1}}">
+        <view
+          wx:for="{{files}}"
+          wx:key="fileVersionId"
+          class="res-file-box"
+          data-file-version-id="{{item.fileVersionId}}"
+          bindtap="onPreviewOrDownload"
+        >
+          <view class="group-body">
+            <text class="group-title truncate">{{item.filename}}</text>
+            <text class="group-sub">{{item.fileSize}} · {{t.resources.nativePreviewHint}}</text>
+          </view>
+          <text class="tag-info">{{item.ext}}</text>
+        </view>
+      </block>
+      <view wx:else class="res-file-box">
         <view class="group-body">
           <text class="group-title truncate">{{filename}}</text>
           <text class="group-sub">{{t.resources.nativePreviewHint}}</text>

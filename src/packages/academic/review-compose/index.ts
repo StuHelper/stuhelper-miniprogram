@@ -7,6 +7,7 @@ import { queryKeys } from '@stuhelper/sdk/query-keys'
 import { pageLocaleData } from '../../../i18n/index'
 import { bindRateLimitCountdown, formatGuardErrorMessage } from '../../../services/guard'
 import { getRuntime } from '../../../services/runtime'
+import { safeDecodeURIComponent } from '../../../services/storage'
 
 interface PendingFaqRetry {
   scopeEpoch: number
@@ -118,7 +119,7 @@ Page({
     const loc = pageLocaleData()
     this.setData({
       kind: rawKind === 'teacher' || rawKind === 'mentor' ? 'mentor' : 'course',
-      targetId: rawTarget ? decodeURIComponent(rawTarget) : '',
+      targetId: safeDecodeURIComponent(rawTarget),
       title: '',
       body: '',
       signed: false,

@@ -127,7 +127,7 @@ page {
 .xhs-nav-row {
   display: flex;
   align-items: center;
-  padding-left: 12px;
+  padding-inline-start: 12px;
   box-sizing: border-box;
 }
 
