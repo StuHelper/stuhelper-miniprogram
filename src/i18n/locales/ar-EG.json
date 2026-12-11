@@ -436,7 +436,11 @@
       "reportPrompt": "اذكر سبب الإبلاغ",
       "reportSubmitted": "تم إرسال البلاغ",
       "like": "إعجاب",
-      "collect": "حفظ"
+      "collect": "حفظ",
+      "opBadge": "كاتب المنشور",
+      "images": "الصور",
+      "addImage": "إضافة صورة",
+      "deleteCommentConfirm": "هل تريد حذف هذا التعليق؟"
     },
     "boya": {
       "detailTitle": "تفاصيل دورة بويا",
@@ -473,7 +477,10 @@
       "methodRequired": "اختر طريقة حضور واحدة على الأقل",
       "stageRequired": "اختر الحضور أو الانصراف لكل طريقة",
       "deleteMaterialConfirm": "حذف هذا السجل؟",
-      "previewLabel": "معاينة"
+      "previewLabel": "معاينة",
+      "longPressQrHint": "اضغط مطولًا على الصورة لمسح الرمز",
+      "uploadPhoto": "رفع رمز أو صورة",
+      "imageUploaded": "تم رفع صورة الحضور"
     },
     "attendance": {
       "none": "لا توجد تقارير",

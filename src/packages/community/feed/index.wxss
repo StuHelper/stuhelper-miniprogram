@@ -19,11 +19,11 @@
   border-radius: 999px;
   font-size: 13px;
   font-weight: 500;
-  color: var(--muted, #667085);
+  color: var(--label-2, #667085);
 }
 .seg-tab-active {
   background: var(--surface, #ffffff);
-  color: var(--text, #111827);
+  color: var(--label, #111827);
   font-weight: 600;
 }
 .btn-compose {
@@ -41,6 +41,7 @@
 }
 .search-input {
   background: var(--surface, #ffffff);
+  color: var(--label, #111827);
   border-radius: 10px;
   padding-inline: 12px;
   padding-block: 8px;
@@ -61,7 +62,7 @@
   border-radius: 999px;
   background: var(--fill, #eef1f5);
   font-size: 12px;
-  color: var(--muted, #475467);
+  color: var(--label-2, #475467);
 }
 .chip-active {
   background: var(--accent, #2563eb);
@@ -92,6 +93,7 @@
   padding-block: 2px;
   border-radius: 999px;
   background: var(--fill, #eef1f5);
+  color: var(--label-2, #475467);
   font-size: 11px;
   font-weight: 600;
 }
@@ -106,16 +108,28 @@
 .card-title {
   font-size: 15px;
   font-weight: 600;
+  color: var(--label, #111827);
   line-height: 1.4;
 }
 .card-body {
   font-size: 13px;
-  color: var(--muted, #475467);
+  color: var(--label-2, #475467);
   line-height: 1.5;
   display: -webkit-box;
   -webkit-line-clamp: 3;
   -webkit-box-orient: vertical;
   overflow: hidden;
+}
+.thumb-row {
+  display: flex;
+  gap: 6px;
+  margin-block-start: 2px;
+}
+.thumb-img {
+  inline-size: 86px;
+  block-size: 86px;
+  border-radius: 8px;
+  background: var(--fill, #eef1f5);
 }
 .att-box {
   display: flex;
@@ -132,6 +146,7 @@
 .att-val {
   font-size: 13px;
   font-weight: 600;
+  color: var(--label, #111827);
 }
 .foot-row {
   display: flex;
@@ -148,7 +163,7 @@
 }
 .react-pill {
   font-size: 12px;
-  color: var(--muted, #475467);
+  color: var(--label-2, #475467);
 }
 .react-active {
   color: var(--accent, #2563eb);
@@ -159,6 +174,7 @@
   padding-block: 5px;
   border-radius: 8px;
   font-size: 12px;
+  color: var(--label, #111827);
   background: var(--fill, #eef1f5);
 }
 .btn-primary {
@@ -166,16 +182,20 @@
   color: #ffffff;
 }
 .notice-box {
-  margin: 10px 12px;
-  padding: 10px 12px;
+  margin-block: 10px;
+  margin-inline: 12px;
+  padding-block: 10px;
+  padding-inline: 12px;
   display: flex;
   align-items: center;
   justify-content: space-between;
+  gap: 8px;
 }
 .retry-link {
   color: var(--accent, #2563eb);
   font-size: 13px;
   font-weight: 600;
+  flex-shrink: 0;
 }
 .more-btn {
   text-align: center;

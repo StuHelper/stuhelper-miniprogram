@@ -436,7 +436,11 @@
       "reportPrompt": "Indica el motivo del reporte",
       "reportSubmitted": "Reporte enviado",
       "like": "Me gusta",
-      "collect": "Guardar"
+      "collect": "Guardar",
+      "opBadge": "Autor",
+      "images": "Imágenes",
+      "addImage": "Añadir imagen",
+      "deleteCommentConfirm": "¿Eliminar este comentario?"
     },
     "boya": {
       "detailTitle": "Curso Boya",
@@ -473,7 +477,10 @@
       "methodRequired": "Selecciona al menos un método",
       "stageRequired": "Selecciona entrada o salida para cada método",
       "deleteMaterialConfirm": "¿Eliminar este registro?",
-      "previewLabel": "Vista previa"
+      "previewLabel": "Vista previa",
+      "longPressQrHint": "Mantén pulsada la imagen para escanear el código",
+      "uploadPhoto": "Subir foto / código",
+      "imageUploaded": "Imagen de asistencia subida"
     },
     "attendance": {
       "none": "Sin registros",

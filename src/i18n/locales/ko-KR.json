@@ -436,7 +436,11 @@
       "reportPrompt": "신고 사유를 입력하세요",
       "reportSubmitted": "신고가 접수되었습니다",
       "like": "좋아요",
-      "collect": "저장"
+      "collect": "저장",
+      "opBadge": "작성자",
+      "images": "이미지",
+      "addImage": "이미지 추가",
+      "deleteCommentConfirm": "이 댓글을 삭제할까요?"
     },
     "boya": {
       "detailTitle": "보야 강좌 상세",
@@ -473,7 +477,10 @@
       "methodRequired": "출석 방식을 하나 이상 선택하세요",
       "stageRequired": "각 방식에 입실 또는 퇴실을 선택하세요",
       "deleteMaterialConfirm": "이 기록을 삭제할까요?",
-      "previewLabel": "미리보기"
+      "previewLabel": "미리보기",
+      "longPressQrHint": "이미지를 길게 눌러 QR 또는 미니프로그램 코드 스캔",
+      "uploadPhoto": "코드/사진 업로드",
+      "imageUploaded": "출석 이미지를 업로드했습니다"
     },
     "attendance": {
       "none": "제보 없음",

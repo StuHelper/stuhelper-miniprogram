@@ -436,7 +436,11 @@
       "reportPrompt": "请说明举报原因",
       "reportSubmitted": "举报已提交",
       "like": "点赞",
-      "collect": "收藏"
+      "collect": "收藏",
+      "opBadge": "楼主",
+      "images": "配图",
+      "addImage": "添加图片",
+      "deleteCommentConfirm": "确认删除这条评论？"
     },
     "boya": {
       "detailTitle": "博雅课程详情",
@@ -473,7 +477,10 @@
       "methodRequired": "请至少选择一种签到方式",
       "stageRequired": "请为每种方式至少选择签到或签退",
       "deleteMaterialConfirm": "确认删除这条记录？",
-      "previewLabel": "本次提交预览"
+      "previewLabel": "本次提交预览",
+      "longPressQrHint": "长按图片识别二维码或小程序码",
+      "uploadPhoto": "上传小程序码/照片",
+      "imageUploaded": "已上传考勤图片"
     },
     "attendance": {
       "none": "暂无互助记录",

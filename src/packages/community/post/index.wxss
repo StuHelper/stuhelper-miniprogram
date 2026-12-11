@@ -97,3 +97,61 @@
   font-size: 14px;
   line-height: 1.5;
 }
+.post-gallery {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.post-img {
+  inline-size: 100px;
+  block-size: 100px;
+  border-radius: 8px;
+  background: var(--fill, #eef1f5);
+}
+.comment-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.comment-author-row {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.badge-op {
+  background: rgba(37, 99, 235, 0.14);
+  color: var(--accent, #2563eb);
+}
+.comment-ops {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  flex-shrink: 0;
+}
+.op-link {
+  font-size: 12px;
+  color: var(--label-2, #475467);
+}
+.op-danger {
+  color: #dc2626;
+}
+.notice-box {
+  padding: 10px 12px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.retry-link {
+  color: var(--accent, #2563eb);
+  font-size: 13px;
+  font-weight: 600;
+}
+.more-btn {
+  text-align: center;
+  padding: 12px;
+  color: var(--accent, #2563eb);
+  font-size: 13px;
+}

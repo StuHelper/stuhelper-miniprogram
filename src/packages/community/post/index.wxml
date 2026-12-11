@@ -1,6 +1,13 @@
 <view class="page-shell post-page {{rtl ? 'rtl' : ''}}">
+  <view wx:if="{{rateLimitSeconds > 0}}" class="card notice-box">
+    <text class="muted">{{rateLimitText}}</text>
+    <text class="retry-link" bindtap="onRetry">{{t.app.retry}}</text>
+  </view>
   <view wx:if="{{loading}}" class="card empty-state">{{t.app.loading}}</view>
-  <view wx:elif="{{error}}" class="card empty-state">{{error}}</view>
+  <view wx:elif="{{error}}" class="card empty-state">
+    <text class="muted">{{error}}</text>
+    <text class="retry-link" bindtap="onRetry">{{t.app.retry}}</text>
+  </view>
   <block wx:else>
     <view class="card post-card">
       <view class="meta-row">
@@ -9,12 +16,26 @@
       </view>
       <text class="post-title">{{title}}</text>
       <text class="post-body">{{body}}</text>
+      <view wx:if="{{imagePaths.length > 0}}" class="post-gallery">
+        <image
+          wx:for="{{imagePaths}}"
+          wx:key="*this"
+          class="post-img"
+          src="{{item}}"
+          mode="aspectFill"
+          data-src="{{item}}"
+          bindtap="onPreviewImage"
+        />
+      </view>
       <view class="action-row">
         <view class="pill-btn {{liked ? 'pill-active' : ''}}" bindtap="onToggleLike">
           {{t.community.post.like}} {{likeCount}}
         </view>
         <view class="pill-btn {{collected ? 'pill-active' : ''}}" bindtap="onToggleCollect">
           {{t.community.post.collect}} {{collectCount}}
+        </view>
+        <view class="pill-btn" bindtap="onReportPost">
+          {{t.community.post.report}}
         </view>
         <view wx:if="{{isViewer}}" class="pill-btn pill-danger" bindtap="onDeletePost">
           {{t.community.post.deletePost}}
@@ -41,14 +62,33 @@
     </view>
 
     <view class="section-head">
-      <text class="section-title">{{t.community.post.commentsTitle}} ({{comments.length}})</text>
+      <text class="section-title">{{t.community.post.commentsTitle}} ({{commentCount}})</text>
     </view>
     <view wx:if="{{comments.length === 0}}" class="card empty-state">{{t.community.post.noComments}}</view>
     <view wx:else class="comment-list">
       <view wx:for="{{comments}}" wx:key="id" class="card comment-item">
-        <text class="caption">{{item.authorName}} · {{item.timeText}}</text>
+        <view class="comment-head">
+          <view class="comment-author-row">
+            <text class="caption">{{item.authorName}}</text>
+            <text wx:if="{{item.isPostAuthor}}" class="badge badge-op">{{t.community.post.opBadge}}</text>
+            <text class="caption">· {{item.timeText}}</text>
+          </view>
+          <view class="comment-ops">
+            <text class="op-link" data-id="{{item.id}}" bindtap="onReportComment">{{t.community.post.report}}</text>
+            <text
+              wx:if="{{item.isViewer}}"
+              class="op-link op-danger"
+              data-id="{{item.id}}"
+              data-revision="{{item.revision}}"
+              bindtap="onDeleteComment"
+            >{{t.community.post.deletePost}}</text>
+          </view>
+        </view>
         <text class="comment-body">{{item.body}}</text>
       </view>
+    </view>
+    <view wx:if="{{commentsNextCursor}}" class="more-btn" bindtap="onLoadMoreComments">
+      {{loadingMoreComments ? t.app.loading : t.directory.loadMore}}
     </view>
   </block>
 </view>

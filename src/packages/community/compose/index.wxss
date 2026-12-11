@@ -48,6 +48,50 @@
   align-items: center;
   justify-content: space-between;
 }
+.img-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.img-tile {
+  position: relative;
+  inline-size: 76px;
+  block-size: 76px;
+  border-radius: 8px;
+  overflow: hidden;
+  background: var(--fill, #eef1f5);
+}
+.img-preview {
+  inline-size: 100%;
+  block-size: 100%;
+}
+.img-del {
+  position: absolute;
+  inset-block-start: 2px;
+  inset-inline-end: 2px;
+  inline-size: 20px;
+  block-size: 20px;
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.6);
+  color: #ffffff;
+  font-size: 13px;
+  line-height: 20px;
+  text-align: center;
+}
+.img-add {
+  inline-size: 76px;
+  block-size: 76px;
+  border-radius: 8px;
+  background: var(--fill, #eef1f5);
+  color: var(--label-2, #475467);
+  font-size: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 4px;
+  box-sizing: border-box;
+}
 .error-text {
   color: #dc2626;
   font-size: 13px;

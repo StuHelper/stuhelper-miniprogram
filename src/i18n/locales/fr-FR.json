@@ -436,7 +436,11 @@
       "reportPrompt": "Indiquez la raison du signalement",
       "reportSubmitted": "Signalement envoyé",
       "like": "J'aime",
-      "collect": "Enregistrer"
+      "collect": "Enregistrer",
+      "opBadge": "Auteur",
+      "images": "Images",
+      "addImage": "Ajouter",
+      "deleteCommentConfirm": "Supprimer ce commentaire ?"
     },
     "boya": {
       "detailTitle": "Cours Boya",
@@ -473,7 +477,10 @@
       "methodRequired": "Sélectionnez au moins une méthode",
       "stageRequired": "Choisissez entrée ou sortie pour chaque méthode",
       "deleteMaterialConfirm": "Supprimer ce relevé ?",
-      "previewLabel": "Aperçu"
+      "previewLabel": "Aperçu",
+      "longPressQrHint": "Appui long sur l’image pour scanner le code",
+      "uploadPhoto": "Importer une photo",
+      "imageUploaded": "Image de présence importée"
     },
     "attendance": {
       "none": "Aucun relevé",

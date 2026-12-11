@@ -6,21 +6,31 @@ import {
   attendanceStages,
   createCommunityClient,
   formatAttendanceSummary,
+  isCommunityWriteEnabled,
   normalizeAttendanceStages,
   sanitizeQrPayload,
   type BoyaAttendanceMethod,
   type BoyaAttendanceStage,
   type BoyaAttendanceTag,
   type BoyaMaterialInput,
+  type BoyaQrAttachment,
 } from '../../../services/community'
 import { formatGuardErrorMessage } from '../../../services/guard'
+import {
+  readBoundedImageForQrDecode,
+  uploadCommunityMedia,
+} from '../../../services/media'
 import { getRuntime } from '../../../services/runtime'
 import { safeDecodeURIComponent } from '../../../services/storage'
+
+type SlotName = 'check_in' | 'check_out'
 
 interface BoyaSubmitState {
   courseId: string
   submitting: boolean
   idempotencyKey: string
+  unloaded: boolean
+  slotSeq: Record<SlotName, number>
 }
 
 const submitStates = new WeakMap<object, BoyaSubmitState>()
@@ -28,18 +38,16 @@ const submitStates = new WeakMap<object, BoyaSubmitState>()
 function stateOf(page: object): BoyaSubmitState {
   let st = submitStates.get(page)
   if (!st) {
-    st = { courseId: '', submitting: false, idempotencyKey: '' }
+    st = {
+      courseId: '',
+      submitting: false,
+      idempotencyKey: '',
+      unloaded: false,
+      slotSeq: { check_in: 0, check_out: 0 },
+    }
     submitStates.set(page, st)
   }
   return st
-}
-
-function guessImageContentType(filePath: string): string {
-  const low = filePath.toLowerCase()
-  if (low.endsWith('.png')) return 'image/png'
-  if (low.endsWith('.webp')) return 'image/webp'
-  if (low.endsWith('.gif')) return 'image/gif'
-  return 'image/jpeg'
 }
 
 function buildStageFlags(
@@ -59,6 +67,7 @@ function buildStageFlags(
 Page({
   data: {
     ...pageLocaleData(),
+    canWrite: true,
     methods: attendanceMethods as readonly BoyaAttendanceMethod[],
     stages: attendanceStages as readonly BoyaAttendanceStage[],
     selectedMethods: { self: false, qr: false, signature: false, roll_call: false } as Record<BoyaAttendanceMethod, boolean>,
@@ -76,11 +85,16 @@ Page({
     } as Record<BoyaAttendanceMethod, Record<BoyaAttendanceStage, boolean>>,
     qrLocation: 'unknown' as 'unknown' | 'yes' | 'no',
     checkInQr: '',
+    checkInImageId: '',
+    checkInImagePreview: '',
     checkOutQr: '',
+    checkOutImageId: '',
+    checkOutImagePreview: '',
     anonymous: false,
     previewSummary: '',
     submitting: false,
-    decodingSlot: '',
+    busyCheckIn: false,
+    busyCheckOut: false,
     error: '',
   },
 
@@ -93,6 +107,34 @@ Page({
     this.setData({ ...loc })
     wx.setNavigationBarTitle({ title: loc.t.community.boya.submitTitle })
     this.updatePreview()
+    void this.checkAccess()
+  },
+
+  onUnload() {
+    const st = stateOf(this)
+    st.unloaded = true
+    st.slotSeq.check_in += 1
+    st.slotSeq.check_out += 1
+  },
+
+  async checkAccess() {
+    const st = stateOf(this)
+    const rt = getRuntime()
+    if (rt.session.state.state === 'loading') {
+      await rt.session.reload()
+    }
+    if (st.unloaded) return
+    const capStatus = await rt.ensureCapabilities()
+    if (st.unloaded) return
+    if (capStatus === 'error') {
+      this.setData({ canWrite: false, error: this.data.t.app.unavailable })
+      return
+    }
+    const canWrite = isCommunityWriteEnabled(rt.capabilities)
+    this.setData({
+      canWrite,
+      error: canWrite ? '' : this.data.t.account.communityDisabledHint,
+    })
   },
 
   buildDraftTags(): BoyaAttendanceTag[] {
@@ -119,32 +161,36 @@ Page({
   onToggleMethod(e: WechatMiniprogram.TouchEvent) {
     const method = String(e.currentTarget.dataset.method ?? '') as BoyaAttendanceMethod
     if (!attendanceMethods.includes(method)) return
-    stateOf(this).idempotencyKey = ''
+    const st = stateOf(this)
+    st.idempotencyKey = ''
     const next = !this.data.selectedMethods[method]
     const selectedMethods = { ...this.data.selectedMethods, [method]: next }
     const stagesByMethod = { ...this.data.stagesByMethod }
-    let checkInQr = this.data.checkInQr
-    let checkOutQr = this.data.checkOutQr
-    let qrLocation = this.data.qrLocation
+    const patch: Record<string, unknown> = {
+      selectedMethods,
+      stagesByMethod,
+      error: '',
+    }
     if (!next) {
       stagesByMethod[method] = []
       if (method === 'qr') {
-        qrLocation = 'unknown'
-        checkInQr = ''
-        checkOutQr = ''
+        st.slotSeq.check_in += 1
+        st.slotSeq.check_out += 1
+        patch.qrLocation = 'unknown'
+        patch.checkInQr = ''
+        patch.checkInImageId = ''
+        patch.checkInImagePreview = ''
+        patch.checkOutQr = ''
+        patch.checkOutImageId = ''
+        patch.checkOutImagePreview = ''
+        patch.busyCheckIn = false
+        patch.busyCheckOut = false
       }
     } else if (method === 'self') {
       stagesByMethod.self = ['check_in', 'check_out']
     }
-    this.setData({
-      selectedMethods,
-      stagesByMethod,
-      stageFlags: buildStageFlags(stagesByMethod),
-      qrLocation,
-      checkInQr,
-      checkOutQr,
-      error: '',
-    })
+    patch.stageFlags = buildStageFlags(stagesByMethod)
+    this.setData(patch)
     this.updatePreview()
   },
 
@@ -152,7 +198,8 @@ Page({
     const method = String(e.currentTarget.dataset.method ?? '') as BoyaAttendanceMethod
     const stage = String(e.currentTarget.dataset.stage ?? '') as BoyaAttendanceStage
     if (!attendanceMethods.includes(method) || !attendanceStages.includes(stage)) return
-    stateOf(this).idempotencyKey = ''
+    const st = stateOf(this)
+    st.idempotencyKey = ''
     const cur = this.data.stagesByMethod[method] ?? []
     const nextStages = cur.includes(stage)
       ? cur.filter((s) => s !== stage)
@@ -164,8 +211,18 @@ Page({
       error: '',
     }
     if (method === 'qr' && !nextStages.includes(stage)) {
-      if (stage === 'check_in') patch.checkInQr = ''
-      else patch.checkOutQr = ''
+      st.slotSeq[stage] += 1
+      if (stage === 'check_in') {
+        patch.checkInQr = ''
+        patch.checkInImageId = ''
+        patch.checkInImagePreview = ''
+        patch.busyCheckIn = false
+      } else {
+        patch.checkOutQr = ''
+        patch.checkOutImageId = ''
+        patch.checkOutImagePreview = ''
+        patch.busyCheckOut = false
+      }
     }
     this.setData(patch)
     this.updatePreview()
@@ -180,25 +237,32 @@ Page({
   },
 
   onScanQr(e: WechatMiniprogram.TouchEvent) {
-    const slot = e.currentTarget.dataset.slot === 'check_out' ? 'check_out' : 'check_in'
+    const slot: SlotName = e.currentTarget.dataset.slot === 'check_out' ? 'check_out' : 'check_in'
     wx.scanCode({
-      scanType: ['qrCode'],
+      scanType: ['qrCode', 'wxCode'],
       success: (res) => {
         const clean = sanitizeQrPayload(res.result ?? '')
         if (!clean) {
           wx.showToast({ title: this.data.t.community.boya.qrNotMatched, icon: 'none' })
           return
         }
-        stateOf(this).idempotencyKey = ''
-        this.setData(slot === 'check_in' ? { checkInQr: clean } : { checkOutQr: clean })
+        const st = stateOf(this)
+        st.idempotencyKey = ''
+        st.slotSeq[slot] += 1
+        this.setData(
+          slot === 'check_in'
+            ? { checkInQr: clean, checkInImageId: '', checkInImagePreview: '' }
+            : { checkOutQr: clean, checkOutImageId: '', checkOutImagePreview: '' },
+        )
         wx.showToast({ title: this.data.t.community.boya.qrDecoded, icon: 'none' })
       },
     })
   },
 
   onDecodeFromPhoto(e: WechatMiniprogram.TouchEvent) {
-    const slot = e.currentTarget.dataset.slot === 'check_out' ? 'check_out' : 'check_in'
-    if (this.data.decodingSlot) return
+    const slot: SlotName = e.currentTarget.dataset.slot === 'check_out' ? 'check_out' : 'check_in'
+    const isBusy = slot === 'check_in' ? this.data.busyCheckIn : this.data.busyCheckOut
+    if (isBusy) return
     wx.chooseMedia({
       count: 1,
       mediaType: ['image'],
@@ -206,42 +270,94 @@ Page({
       success: (res) => {
         const tempFilePath = res.tempFiles?.[0]?.tempFilePath
         if (!tempFilePath) return
-        void this.decodeImageViaServer(slot, tempFilePath)
+        void this.decodeOrUploadPhoto(slot, tempFilePath, true)
       },
     })
   },
 
-  async decodeImageViaServer(slot: 'check_in' | 'check_out', tempFilePath: string) {
+  onUploadPhotoOnly(e: WechatMiniprogram.TouchEvent) {
+    const slot: SlotName = e.currentTarget.dataset.slot === 'check_out' ? 'check_out' : 'check_in'
+    const isBusy = slot === 'check_in' ? this.data.busyCheckIn : this.data.busyCheckOut
+    if (isBusy) return
+    wx.chooseMedia({
+      count: 1,
+      mediaType: ['image'],
+      sizeType: ['compressed'],
+      success: (res) => {
+        const tempFilePath = res.tempFiles?.[0]?.tempFilePath
+        if (!tempFilePath) return
+        void this.decodeOrUploadPhoto(slot, tempFilePath, false)
+      },
+    })
+  },
+
+  async decodeOrUploadPhoto(slot: SlotName, tempFilePath: string, tryDecodeFirst: boolean) {
+    const st = stateOf(this)
     const rt = getRuntime()
+    const startEpoch = rt.getScopeEpoch()
     const client = createCommunityClient(rt)
-    if (!client) return
-    this.setData({ decodingSlot: slot, error: '' })
+    if (!client) {
+      this.setData({ error: this.data.t.app.loginRequired })
+      return
+    }
+    const seq = ++st.slotSeq[slot]
+    const isStale = () => st.unloaded || seq !== st.slotSeq[slot] || rt.getScopeEpoch() !== startEpoch
+    this.setData(slot === 'check_in' ? { busyCheckIn: true, error: '' } : { busyCheckOut: true, error: '' })
     try {
-      const raw = wx.getFileSystemManager().readFileSync(tempFilePath)
-      if (!(raw instanceof ArrayBuffer) || raw.byteLength === 0) {
-        wx.showToast({ title: this.data.t.community.boya.qrNotMatched, icon: 'none' })
-        return
+      let uploadPath = tempFilePath
+      if (tryDecodeFirst) {
+        try {
+          const bounded = await readBoundedImageForQrDecode(tempFilePath)
+          if (isStale()) return
+          uploadPath = bounded.filePath
+          const res = await client.decodeBoyaQrCode(bounded.bytes, bounded.contentType)
+          if (isStale()) return
+          const clean = res.matched && res.qr_payload ? sanitizeQrPayload(res.qr_payload) : null
+          if (clean) {
+            st.idempotencyKey = ''
+            this.setData(
+              slot === 'check_in'
+                ? { checkInQr: clean, checkInImageId: '', checkInImagePreview: '' }
+                : { checkOutQr: clean, checkOutImageId: '', checkOutImagePreview: '' },
+            )
+            wx.showToast({ title: this.data.t.community.boya.qrDecoded, icon: 'none' })
+            return
+          }
+        } catch {
+          // If server QR decoding does not match (e.g. WeChat mini-program code), fall back to uploading the image.
+          if (isStale()) return
+        }
       }
-      const res = await client.decodeBoyaQrCode(new Uint8Array(raw), guessImageContentType(tempFilePath))
-      const clean = res.matched && res.qr_payload ? sanitizeQrPayload(res.qr_payload) : null
-      if (!clean) {
-        wx.showToast({ title: this.data.t.community.boya.qrNotMatched, icon: 'none' })
-        return
-      }
-      stateOf(this).idempotencyKey = ''
-      this.setData(slot === 'check_in' ? { checkInQr: clean } : { checkOutQr: clean })
-      wx.showToast({ title: this.data.t.community.boya.qrDecoded, icon: 'none' })
+      const versionId = await uploadCommunityMedia(rt, uploadPath, 'boya_material_image')
+      if (isStale()) return
+      st.idempotencyKey = ''
+      this.setData(
+        slot === 'check_in'
+          ? { checkInQr: '', checkInImageId: versionId, checkInImagePreview: uploadPath }
+          : { checkOutQr: '', checkOutImageId: versionId, checkOutImagePreview: uploadPath },
+      )
+      wx.showToast({ title: this.data.t.community.boya.imageUploaded, icon: 'none' })
     } catch (err) {
-      this.setData({ error: formatGuardErrorMessage(err, rt.rateLimit) })
+      if (!isStale()) {
+        this.setData({ error: formatGuardErrorMessage(err, rt.rateLimit) })
+      }
     } finally {
-      this.setData({ decodingSlot: '' })
+      if (seq === st.slotSeq[slot] && !st.unloaded) {
+        this.setData(slot === 'check_in' ? { busyCheckIn: false } : { busyCheckOut: false })
+      }
     }
   },
 
   onClearSlot(e: WechatMiniprogram.TouchEvent) {
-    const slot = e.currentTarget.dataset.slot === 'check_out' ? 'check_out' : 'check_in'
-    stateOf(this).idempotencyKey = ''
-    this.setData(slot === 'check_in' ? { checkInQr: '' } : { checkOutQr: '' })
+    const slot: SlotName = e.currentTarget.dataset.slot === 'check_out' ? 'check_out' : 'check_in'
+    const st = stateOf(this)
+    st.idempotencyKey = ''
+    st.slotSeq[slot] += 1
+    this.setData(
+      slot === 'check_in'
+        ? { checkInQr: '', checkInImageId: '', checkInImagePreview: '', busyCheckIn: false }
+        : { checkOutQr: '', checkOutImageId: '', checkOutImagePreview: '', busyCheckOut: false },
+    )
   },
 
   onToggleAnonymous(e: WechatMiniprogram.SwitchChange) {
@@ -249,9 +365,23 @@ Page({
     this.setData({ anonymous: Boolean(e.detail.value) })
   },
 
+  buildSlotAttachment(slot: SlotName): BoyaQrAttachment | undefined {
+    if (!this.data.selectedMethods.qr || !this.data.stagesByMethod.qr.includes(slot)) {
+      return undefined
+    }
+    if (slot === 'check_in') {
+      if (this.data.checkInQr) return { qr_payload: this.data.checkInQr }
+      if (this.data.checkInImageId) return { image: this.data.checkInImageId }
+      return undefined
+    }
+    if (this.data.checkOutQr) return { qr_payload: this.data.checkOutQr }
+    if (this.data.checkOutImageId) return { image: this.data.checkOutImageId }
+    return undefined
+  },
+
   async onSubmit() {
     const st = stateOf(this)
-    if (st.submitting || !st.courseId) return
+    if (st.submitting || this.data.busyCheckIn || this.data.busyCheckOut || !st.courseId || !this.data.canWrite) return
     const tags = this.buildDraftTags()
     if (!tags.length) {
       this.setData({ error: this.data.t.community.boya.methodRequired })
@@ -262,31 +392,37 @@ Page({
       return
     }
     const rt = getRuntime()
+    if (rt.session.state.state === 'loading') {
+      await rt.session.reload()
+    }
     const client = createCommunityClient(rt)
     if (!client) {
       this.setData({ error: this.data.t.app.loginRequired })
       return
     }
+    const checkInAttachment = this.buildSlotAttachment('check_in')
+    const checkOutAttachment = this.buildSlotAttachment('check_out')
     const payload: BoyaMaterialInput = {
       attendance_tags: tags,
-      ...(this.data.selectedMethods.qr && this.data.stagesByMethod.qr.includes('check_in') && this.data.checkInQr
-        ? { check_in_attachment: { qr_payload: this.data.checkInQr } }
-        : {}),
-      ...(this.data.selectedMethods.qr && this.data.stagesByMethod.qr.includes('check_out') && this.data.checkOutQr
-        ? { check_out_attachment: { qr_payload: this.data.checkOutQr } }
-        : {}),
+      ...(checkInAttachment ? { check_in_attachment: checkInAttachment } : {}),
+      ...(checkOutAttachment ? { check_out_attachment: checkOutAttachment } : {}),
       anonymous: this.data.anonymous,
     }
     st.submitting = true
     if (!st.idempotencyKey) st.idempotencyKey = createIdempotencyKey()
     this.setData({ submitting: true, error: '' })
     try {
-      await client.createBoyaMaterial(st.courseId, payload, st.idempotencyKey)
+      const receipt = await client.createBoyaMaterial(st.courseId, payload, st.idempotencyKey)
       st.idempotencyKey = ''
       void rt.queryClient.invalidateQueries({ queryKey: queryKeys.community.boyaCourse(rt.scope(), st.courseId) })
       void rt.queryClient.invalidateQueries({ queryKey: queryKeys.community.boyaMaterials(rt.scope(), st.courseId) })
       void rt.queryClient.invalidateQueries({ queryKey: queryKeys.community.boyaCourses(rt.scope()) })
-      wx.showToast({ title: this.data.t.community.boya.submitted, icon: 'none' })
+      wx.showToast({
+        title: receipt.state === 'pending_review'
+          ? this.data.t.community.post.submittedReview
+          : this.data.t.community.boya.submitted,
+        icon: 'none',
+      })
       wx.navigateBack()
     } catch (err) {
       this.setData({ error: formatGuardErrorMessage(err, rt.rateLimit) })

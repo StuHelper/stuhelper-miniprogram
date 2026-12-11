@@ -29,6 +29,17 @@
       bindinput="onBodyInput"
     />
 
+    <text class="label">{{t.community.post.images}} ({{images.length}}/9)</text>
+    <view class="img-grid">
+      <view wx:for="{{images}}" wx:key="id" class="img-tile">
+        <image class="img-preview" src="{{item.previewPath}}" mode="aspectFill" />
+        <view class="img-del" data-index="{{index}}" bindtap="onRemoveImage">×</view>
+      </view>
+      <view wx:if="{{images.length < 9}}" class="img-add" bindtap="onChooseImages">
+        <text>{{uploading ? t.app.loading : t.community.post.addImage}}</text>
+      </view>
+    </view>
+
     <view class="switch-row">
       <text class="label">{{t.community.post.anonymous}}</text>
       <switch checked="{{anonymous}}" bindchange="onToggleAnonymous" />
@@ -36,7 +47,7 @@
 
     <text wx:if="{{error}}" class="error-text">{{error}}</text>
 
-    <button class="submit-btn" disabled="{{submitting}}" bindtap="onSubmit">
+    <button class="submit-btn" disabled="{{submitting || uploading || !canWrite}}" bindtap="onSubmit">
       {{submitting ? t.app.loading : t.community.post.publish}}
     </button>
   </view>

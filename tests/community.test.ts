@@ -185,9 +185,10 @@ describe('Mini Program Community & Boya module', () => {
     const firstBlock = parsed.blocks[0]
     expect(firstBlock?.type).toBe('rich')
     if (firstBlock && firstBlock.type === 'rich') {
-      expect(firstBlock.html).toContain('Welcome')
-      expect(firstBlock.html).not.toContain('onclick')
-      expect(firstBlock.html).not.toContain('script')
+      const serialized = JSON.stringify(firstBlock.nodes)
+      expect(serialized).toContain('Welcome')
+      expect(serialized).not.toContain('onclick')
+      expect(serialized).not.toContain('script')
     }
     expect(parsed.blocks[1]).toEqual({
       type: 'image',

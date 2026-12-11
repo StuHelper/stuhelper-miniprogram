@@ -153,8 +153,16 @@ function rewriteSdkImportsPlugin() {
         if (!rel.startsWith('.')) rel = `./${rel}`
         return { path: rel, external: true }
       })
+      pluginBuild.onResolve({ filter: /^qrcode$/ }, (args) =>
+        pluginBuild.resolve('qrcode/lib/core/qrcode.js', {
+          importer: args.importer,
+          resolveDir: args.resolveDir,
+          kind: args.kind,
+        }),
+      )
       pluginBuild.onResolve({ filter: /^\./ }, (args) => {
         if (args.kind !== 'import-statement' && args.kind !== 'require-call') return null
+        if (!args.importer.startsWith(`${srcDir}${path.sep}`)) return null
         if (args.path.endsWith('.json')) return null
         const normalized = args.path.replace(/\.ts$/, '')
         return { path: normalized, external: true }
@@ -172,6 +180,7 @@ async function compileSources() {
     bundle: true,
     format: 'cjs',
     platform: 'neutral',
+    mainFields: ['browser', 'module', 'main'],
     target: 'es2017',
     sourcemap: false,
     define: {

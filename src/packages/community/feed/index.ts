@@ -2,6 +2,7 @@ import { createIdempotencyKey } from '@stuhelper/sdk/mutation'
 import { queryKeys, staleTimes } from '@stuhelper/sdk/query-keys'
 import { pageLocaleData } from '../../../i18n/index'
 import {
+  consumePendingFeedChannel,
   createCommunityClient,
   formatCourseAttendance,
   formatShortDateTime,
@@ -19,6 +20,7 @@ import {
   hasActiveGuardChallenge,
   recordRateLimitOrFormatError,
 } from '../../../services/guard'
+import { downloadCommunityMedia } from '../../../services/media'
 import { getRuntime } from '../../../services/runtime'
 import { safeDecodeURIComponent } from '../../../services/storage'
 
@@ -35,6 +37,7 @@ interface FeedPostRow {
   collectCount: number
   commentCount: number
   pendingReview: boolean
+  imagePaths: string[]
 }
 
 interface FeedBoyaRow {
@@ -56,6 +59,9 @@ interface FeedPageState {
   stopCooldown?: () => void
   rawPosts: CommunityPost[]
   rawBoya: BoyaCourse[]
+  mediaPaths: Map<string, string>
+  reactingIds: Set<string>
+  appliedQuery: string
 }
 
 const feedStates = new WeakMap<object, FeedPageState>()
@@ -63,7 +69,15 @@ const feedStates = new WeakMap<object, FeedPageState>()
 function stateOf(page: object): FeedPageState {
   let st = feedStates.get(page)
   if (!st) {
-    st = { reqSeq: 0, suspendedByGuard: false, rawPosts: [], rawBoya: [] }
+    st = {
+      reqSeq: 0,
+      suspendedByGuard: false,
+      rawPosts: [],
+      rawBoya: [],
+      mediaPaths: new Map(),
+      reactingIds: new Set(),
+      appliedQuery: '',
+    }
     feedStates.set(page, st)
   }
   return st
@@ -77,7 +91,7 @@ Page({
     zone: 'square' as CommunityZone,
     channel: '' as '' | CommunityChannel,
     channels: squareChannels as readonly CommunityChannel[],
-    query: '',
+    searchDraft: '',
     loading: false,
     loadingMore: false,
     postsNextCursor: '',
@@ -116,6 +130,20 @@ Page({
       st.suspendedByGuard = false
       return
     }
+    const createdChannel = consumePendingFeedChannel()
+    if (createdChannel) {
+      st.appliedQuery = ''
+      this.setData({
+        zone: 'square',
+        channel: createdChannel,
+        searchDraft: '',
+        postsNextCursor: '',
+      })
+      void this.loadList(true).then(() => {
+        wx.pageScrollTo?.({ scrollTop: 0, duration: 200 })
+      })
+      return
+    }
     void this.loadList(true)
   },
 
@@ -141,11 +169,15 @@ Page({
     st.stopCooldown = undefined
     st.rawPosts = []
     st.rawBoya = []
+    st.mediaPaths.clear()
+    st.reactingIds.clear()
   },
 
   onSwitchZone(e: WechatMiniprogram.TouchEvent) {
     const next = e.currentTarget.dataset.zone === 'mutual_aid' ? 'mutual_aid' : 'square'
     if (next === this.data.zone) return
+    const st = stateOf(this)
+    st.appliedQuery = this.data.searchDraft.trim()
     this.setData({ zone: next, channel: '', postsNextCursor: '', boyaNextCursor: '' })
     void this.loadList(true)
   },
@@ -161,10 +193,11 @@ Page({
   },
 
   onSearchInput(e: WechatMiniprogram.Input) {
-    this.setData({ query: e.detail.value })
+    this.setData({ searchDraft: e.detail.value })
   },
 
   onSearchConfirm() {
+    stateOf(this).appliedQuery = this.data.searchDraft.trim()
     void this.loadList(true)
   },
 
@@ -177,6 +210,15 @@ Page({
     const id = String(e.currentTarget.dataset.id ?? '')
     if (!id) return
     wx.navigateTo({ url: `/packages/community/post/index?id=${encodeURIComponent(id)}` })
+  },
+
+  onPreviewPostImage(e: WechatMiniprogram.TouchEvent) {
+    const postId = String(e.currentTarget.dataset.id ?? '')
+    const src = String(e.currentTarget.dataset.src ?? '')
+    if (!src) return
+    const row = this.data.posts.find((p) => p.id === postId)
+    const urls = row?.imagePaths.length ? row.imagePaths : [src]
+    wx.previewImage({ current: src, urls })
   },
 
   onOpenBoya(e: WechatMiniprogram.TouchEvent) {
@@ -194,17 +236,23 @@ Page({
   async onToggleLike(e: WechatMiniprogram.TouchEvent) {
     const id = String(e.currentTarget.dataset.id ?? '')
     if (!id) return
+    const st = stateOf(this)
+    if (st.reactingIds.has(id)) return
     const rt = getRuntime()
     const client = createCommunityClient(rt)
-    const st = stateOf(this)
     const existing = st.rawPosts.find((p) => p.id === id)
     if (!client || !existing) return
+    st.reactingIds.add(id)
     try {
       const receipt = await client.setLike(id, !existing.liked, createIdempotencyKey())
       st.rawPosts = st.rawPosts.map((p) => (p.id === id ? { ...p, liked: receipt.active, like_count: receipt.count } : p))
+      void rt.queryClient.invalidateQueries({ queryKey: queryKeys.community.post(rt.scope(), id) })
+      void rt.queryClient.invalidateQueries({ queryKey: queryKeys.community.posts(rt.scope()) })
       this.renderLists()
     } catch (err) {
       wx.showToast({ title: formatGuardErrorMessage(err, rt.rateLimit), icon: 'none' })
+    } finally {
+      st.reactingIds.delete(id)
     }
   },
 
@@ -226,7 +274,7 @@ Page({
       title: p.title ?? '',
       body: p.body ?? '',
       channelLabel: t.community.channels[p.channel] ?? p.channel,
-      authorName: p.author?.display_name || t.common.anonymousStudent,
+      authorName: p.author?.anonymous ? t.common.anonymousStudent : (p.author?.display_name || t.common.anonymousStudent),
       timeText: formatShortDateTime(p.created_at),
       liked: Boolean(p.liked),
       likeCount: p.like_count ?? 0,
@@ -234,6 +282,10 @@ Page({
       collectCount: p.collect_count ?? 0,
       commentCount: p.comment_count ?? 0,
       pendingReview: p.state === 'pending_review',
+      imagePaths: (p.images ?? [])
+        .slice(0, 3)
+        .map((refId) => st.mediaPaths.get(refId) ?? '')
+        .filter(Boolean),
     }))
     const boyaCourses: FeedBoyaRow[] = st.rawBoya.map((c) => {
       const att = formatCourseAttendance(c, t)
@@ -252,6 +304,35 @@ Page({
     this.setData({ posts, boyaCourses })
   },
 
+  hydratePostImages(posts: readonly CommunityPost[], seq: number, startEpoch: number, signal: AbortSignal) {
+    const st = stateOf(this)
+    const rt = getRuntime()
+    const missingRefs: string[] = []
+    for (const p of posts) {
+      for (const refId of (p.images ?? []).slice(0, 3)) {
+        if (refId && !st.mediaPaths.has(refId) && !missingRefs.includes(refId)) {
+          missingRefs.push(refId)
+        }
+      }
+    }
+    if (!missingRefs.length) return
+    void Promise.all(
+      missingRefs.map(async (refId) => {
+        try {
+          const localPath = await downloadCommunityMedia(rt, refId, signal)
+          if (seq !== st.reqSeq || startEpoch !== rt.getScopeEpoch() || signal.aborted) return
+          st.mediaPaths.set(refId, localPath)
+        } catch {
+          // Skip individual image download failures without breaking the feed.
+        }
+      }),
+    ).then(() => {
+      if (seq === st.reqSeq && startEpoch === rt.getScopeEpoch() && !signal.aborted) {
+        this.renderLists()
+      }
+    })
+  },
+
   async loadList(reset: boolean) {
     const st = stateOf(this)
     st.controller?.abort()
@@ -260,11 +341,19 @@ Page({
     const seq = ++st.reqSeq
 
     const rt = getRuntime()
-    const startEpoch = rt.getScopeEpoch()
     this.setData({ loading: reset, loadingMore: !reset, error: '' })
     try {
-      await rt.ensureCapabilities()
+      if (rt.session.state.state === 'loading') {
+        await rt.session.reload()
+      }
+      if (seq !== st.reqSeq) return
+      const startEpoch = rt.getScopeEpoch()
+      const capStatus = await rt.ensureCapabilities()
       if (seq !== st.reqSeq || startEpoch !== rt.getScopeEpoch()) return
+      if (capStatus === 'error') {
+        this.setData({ loading: false, loadingMore: false, error: this.data.t.app.unavailable })
+        return
+      }
       const enabled = isCommunityFeedEnabled(rt.capabilities)
       const canWrite = isCommunityWriteEnabled(rt.capabilities)
       this.setData({ enabled, canWrite })
@@ -280,7 +369,7 @@ Page({
         return
       }
 
-      const q = this.data.query.trim()
+      const q = st.appliedQuery
       if (this.data.zone === 'mutual_aid') {
         const cursor = reset ? '' : this.data.boyaNextCursor
         const page = await rt.fetchScoped(
@@ -304,10 +393,11 @@ Page({
         if (seq !== st.reqSeq || startEpoch !== rt.getScopeEpoch()) return
         st.rawPosts = reset ? page.items : [...st.rawPosts, ...page.items]
         this.setData({ loading: false, loadingMore: false, postsNextCursor: page.next_cursor ?? '' })
+        this.hydratePostImages(page.items, seq, startEpoch, controller.signal)
       }
       this.renderLists()
     } catch (err) {
-      if (seq !== st.reqSeq || startEpoch !== rt.getScopeEpoch()) return
+      if (seq !== st.reqSeq) return
       this.setData({
         loading: false,
         loadingMore: false,

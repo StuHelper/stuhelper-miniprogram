@@ -37,24 +37,34 @@
 
           <view wx:if="{{stageFlags.qr.check_in}}" class="slot-box">
             <text class="caption">{{t.community.boya.checkInSlot}}</text>
-            <view wx:if="{{!checkInQr}}" class="slot-actions">
-              <button size="mini" data-slot="check_in" bindtap="onScanQr">{{t.community.boya.scanQr}}</button>
-              <button size="mini" data-slot="check_in" disabled="{{decodingSlot === 'check_in'}}" bindtap="onDecodeFromPhoto">{{t.community.boya.chooseImage}}</button>
+            <view wx:if="{{!checkInQr && !checkInImageId}}" class="slot-actions">
+              <button size="mini" data-slot="check_in" disabled="{{busyCheckIn}}" bindtap="onScanQr">{{t.community.boya.scanQr}}</button>
+              <button size="mini" data-slot="check_in" disabled="{{busyCheckIn}}" bindtap="onDecodeFromPhoto">{{t.community.boya.chooseImage}}</button>
+              <button size="mini" data-slot="check_in" disabled="{{busyCheckIn}}" bindtap="onUploadPhotoOnly">{{t.community.boya.uploadPhoto}}</button>
             </view>
-            <view wx:else class="qr-ready">
+            <view wx:elif="{{checkInQr}}" class="qr-ready">
               <text class="qr-text">{{checkInQr}}</text>
+              <text class="clear-link" data-slot="check_in" bindtap="onClearSlot">{{t.community.boya.clearQr}}</text>
+            </view>
+            <view wx:else class="img-ready">
+              <image class="slot-img" src="{{checkInImagePreview}}" mode="aspectFill" />
               <text class="clear-link" data-slot="check_in" bindtap="onClearSlot">{{t.community.boya.clearQr}}</text>
             </view>
           </view>
 
           <view wx:if="{{stageFlags.qr.check_out}}" class="slot-box">
             <text class="caption">{{t.community.boya.checkOutSlot}}</text>
-            <view wx:if="{{!checkOutQr}}" class="slot-actions">
-              <button size="mini" data-slot="check_out" bindtap="onScanQr">{{t.community.boya.scanQr}}</button>
-              <button size="mini" data-slot="check_out" disabled="{{decodingSlot === 'check_out'}}" bindtap="onDecodeFromPhoto">{{t.community.boya.chooseImage}}</button>
+            <view wx:if="{{!checkOutQr && !checkOutImageId}}" class="slot-actions">
+              <button size="mini" data-slot="check_out" disabled="{{busyCheckOut}}" bindtap="onScanQr">{{t.community.boya.scanQr}}</button>
+              <button size="mini" data-slot="check_out" disabled="{{busyCheckOut}}" bindtap="onDecodeFromPhoto">{{t.community.boya.chooseImage}}</button>
+              <button size="mini" data-slot="check_out" disabled="{{busyCheckOut}}" bindtap="onUploadPhotoOnly">{{t.community.boya.uploadPhoto}}</button>
             </view>
-            <view wx:else class="qr-ready">
+            <view wx:elif="{{checkOutQr}}" class="qr-ready">
               <text class="qr-text">{{checkOutQr}}</text>
+              <text class="clear-link" data-slot="check_out" bindtap="onClearSlot">{{t.community.boya.clearQr}}</text>
+            </view>
+            <view wx:else class="img-ready">
+              <image class="slot-img" src="{{checkOutImagePreview}}" mode="aspectFill" />
               <text class="clear-link" data-slot="check_out" bindtap="onClearSlot">{{t.community.boya.clearQr}}</text>
             </view>
           </view>
@@ -74,7 +84,7 @@
 
     <text wx:if="{{error}}" class="error-text">{{error}}</text>
 
-    <button class="submit-btn" disabled="{{submitting || decodingSlot !== ''}}" bindtap="onSubmit">
+    <button class="submit-btn" disabled="{{submitting || busyCheckIn || busyCheckOut || !canWrite}}" bindtap="onSubmit">
       {{submitting ? t.app.loading : t.community.boya.submit}}
     </button>
   </view>

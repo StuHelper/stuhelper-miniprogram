@@ -436,7 +436,11 @@
       "reportPrompt": "通報理由を入力してください",
       "reportSubmitted": "通報を送信しました",
       "like": "いいね",
-      "collect": "保存"
+      "collect": "保存",
+      "opBadge": "投稿主",
+      "images": "画像",
+      "addImage": "画像を追加",
+      "deleteCommentConfirm": "このコメントを削除しますか？"
     },
     "boya": {
       "detailTitle": "コース詳細",
@@ -473,7 +477,10 @@
       "methodRequired": "出席方式を1つ以上選択してください",
       "stageRequired": "各方式で開始または終了を選択してください",
       "deleteMaterialConfirm": "この記録を削除しますか？",
-      "previewLabel": "プレビュー"
+      "previewLabel": "プレビュー",
+      "longPressQrHint": "画像を長押しして QR・ミニプログラムコードを読み取り",
+      "uploadPhoto": "画像・コードを送信",
+      "imageUploaded": "出席画像をアップロードしました"
     },
     "attendance": {
       "none": "報告なし",

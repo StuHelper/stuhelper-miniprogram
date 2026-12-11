@@ -436,7 +436,11 @@
       "reportPrompt": "Enter reason for report",
       "reportSubmitted": "Report submitted",
       "like": "Like",
-      "collect": "Save"
+      "collect": "Save",
+      "opBadge": "OP",
+      "images": "Images",
+      "addImage": "Add Image",
+      "deleteCommentConfirm": "Delete this comment?"
     },
     "boya": {
       "detailTitle": "Boya Course",
@@ -473,7 +477,10 @@
       "methodRequired": "Select at least one attendance method",
       "stageRequired": "Select check-in or check-out for each method",
       "deleteMaterialConfirm": "Delete this record?",
-      "previewLabel": "Preview"
+      "previewLabel": "Preview",
+      "longPressQrHint": "Long-press image to scan QR or Mini Program code",
+      "uploadPhoto": "Upload Code / Photo",
+      "imageUploaded": "Attendance image uploaded"
     },
     "attendance": {
       "none": "No reports yet",

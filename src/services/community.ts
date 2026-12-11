@@ -36,6 +36,18 @@ export const squareChannels: readonly CommunityChannel[] = ['course', 'resource'
 export const attendanceMethods: readonly BoyaAttendanceMethod[] = ['self', 'qr', 'signature', 'roll_call']
 export const attendanceStages: readonly BoyaAttendanceStage[] = ['check_in', 'check_out']
 
+let pendingFeedChannel: CommunityChannel | null = null
+
+export function setPendingFeedChannel(channel: CommunityChannel): void {
+  pendingFeedChannel = channel
+}
+
+export function consumePendingFeedChannel(): CommunityChannel | null {
+  const value = pendingFeedChannel
+  pendingFeedChannel = null
+  return value
+}
+
 /** Capability keys matching `stuhelper-community/module.yaml`. */
 export const communityCapabilities = {
   postsRead: 'community.posts.read',

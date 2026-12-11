@@ -436,7 +436,11 @@
       "reportPrompt": "Укажите причину жалобы",
       "reportSubmitted": "Жалоба отправлена",
       "like": "Нравится",
-      "collect": "Сохранить"
+      "collect": "Сохранить",
+      "opBadge": "Автор",
+      "images": "Изображения",
+      "addImage": "Добавить",
+      "deleteCommentConfirm": "Удалить этот комментарий?"
     },
     "boya": {
       "detailTitle": "Курс Боя",
@@ -473,7 +477,10 @@
       "methodRequired": "Выберите хотя бы один способ",
       "stageRequired": "Выберите вход или выход для каждого способа",
       "deleteMaterialConfirm": "Удалить эту запись?",
-      "previewLabel": "Предпросмотр"
+      "previewLabel": "Предпросмотр",
+      "longPressQrHint": "Нажмите и удерживайте изображение для сканирования кода",
+      "uploadPhoto": "Загрузить фото / код",
+      "imageUploaded": "Изображение посещаемости загружено"
     },
     "attendance": {
       "none": "Нет данных",

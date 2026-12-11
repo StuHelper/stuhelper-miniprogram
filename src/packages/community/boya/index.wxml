@@ -1,6 +1,13 @@
 <view class="page-shell boya-page {{rtl ? 'rtl' : ''}}">
+  <view wx:if="{{rateLimitSeconds > 0}}" class="card notice-box">
+    <text class="muted">{{rateLimitText}}</text>
+    <text class="retry-link" bindtap="onRetry">{{t.app.retry}}</text>
+  </view>
   <view wx:if="{{loading}}" class="card empty-state">{{t.app.loading}}</view>
-  <view wx:elif="{{error}}" class="card empty-state">{{error}}</view>
+  <view wx:elif="{{error}}" class="card empty-state">
+    <text class="muted">{{error}}</text>
+    <text class="retry-link" bindtap="onRetry">{{t.app.retry}}</text>
+  </view>
   <block wx:else>
     <view class="card hero-card">
       <text class="course-title">{{courseName}}</text>
@@ -55,7 +62,7 @@
     <view wx:if="{{descBlocks.length > 0}}" class="card desc-card">
       <text class="label">{{t.community.boya.introTitle}}</text>
       <block wx:for="{{descBlocks}}" wx:key="index">
-        <rich-text wx:if="{{item.type === 'rich'}}" nodes="{{item.html}}" />
+        <rich-text wx:if="{{item.type === 'rich'}}" nodes="{{item.nodes}}" />
         <image
           wx:else
           class="desc-img"
@@ -75,26 +82,82 @@
       <view wx:for="{{materials}}" wx:key="id" class="card mat-card">
         <view class="meta-row">
           <text class="caption">{{item.authorName}} · {{item.timeText}}</text>
-          <text
-            wx:if="{{item.isViewer}}"
-            class="del-link"
-            data-id="{{item.id}}"
-            data-revision="{{item.revision}}"
-            bindtap="onDeleteMaterial"
-          >{{t.community.post.deletePost}}</text>
+          <view class="mat-ops">
+            <text class="op-link" data-id="{{item.id}}" bindtap="onReportMaterial">{{t.community.post.report}}</text>
+            <text
+              wx:if="{{item.isViewer}}"
+              class="del-link"
+              data-id="{{item.id}}"
+              data-revision="{{item.revision}}"
+              bindtap="onDeleteMaterial"
+            >{{t.community.post.deletePost}}</text>
+          </view>
         </view>
         <view class="tag-row">
           <text wx:for="{{item.tags}}" wx:for-item="tag" wx:key="*this" class="badge badge-accent">{{tag}}</text>
         </view>
-        <view wx:if="{{item.checkInPayload}}" class="qr-box" data-payload="{{item.checkInPayload}}" bindtap="onCopyPayload">
+
+        <view wx:if="{{item.checkInPayload || item.checkInImagePath}}" class="qr-box">
           <text class="caption">{{t.community.boya.checkInSlot}}</text>
-          <text class="qr-text">{{item.checkInPayload}}</text>
+          <image
+            wx:if="{{item.checkInQrImage}}"
+            class="qr-img"
+            src="{{item.checkInQrImage}}"
+            mode="aspectFit"
+            show-menu-by-longpress="{{true}}"
+            data-src="{{item.checkInQrImage}}"
+            bindtap="onPreviewAttachmentImage"
+          />
+          <image
+            wx:elif="{{item.checkInImagePath}}"
+            class="att-img"
+            src="{{item.checkInImagePath}}"
+            mode="widthFix"
+            show-menu-by-longpress="{{true}}"
+            data-src="{{item.checkInImagePath}}"
+            bindtap="onPreviewAttachmentImage"
+          />
+          <text wx:if="{{item.checkInQrImage || item.checkInImagePath}}" class="caption">{{t.community.boya.longPressQrHint}}</text>
+          <text
+            wx:if="{{item.checkInPayload}}"
+            class="qr-text"
+            data-payload="{{item.checkInPayload}}"
+            bindtap="onCopyPayload"
+          >{{item.checkInPayload}}</text>
         </view>
-        <view wx:if="{{item.checkOutPayload}}" class="qr-box" data-payload="{{item.checkOutPayload}}" bindtap="onCopyPayload">
+
+        <view wx:if="{{item.checkOutPayload || item.checkOutImagePath}}" class="qr-box">
           <text class="caption">{{t.community.boya.checkOutSlot}}</text>
-          <text class="qr-text">{{item.checkOutPayload}}</text>
+          <image
+            wx:if="{{item.checkOutQrImage}}"
+            class="qr-img"
+            src="{{item.checkOutQrImage}}"
+            mode="aspectFit"
+            show-menu-by-longpress="{{true}}"
+            data-src="{{item.checkOutQrImage}}"
+            bindtap="onPreviewAttachmentImage"
+          />
+          <image
+            wx:elif="{{item.checkOutImagePath}}"
+            class="att-img"
+            src="{{item.checkOutImagePath}}"
+            mode="widthFix"
+            show-menu-by-longpress="{{true}}"
+            data-src="{{item.checkOutImagePath}}"
+            bindtap="onPreviewAttachmentImage"
+          />
+          <text wx:if="{{item.checkOutQrImage || item.checkOutImagePath}}" class="caption">{{t.community.boya.longPressQrHint}}</text>
+          <text
+            wx:if="{{item.checkOutPayload}}"
+            class="qr-text"
+            data-payload="{{item.checkOutPayload}}"
+            bindtap="onCopyPayload"
+          >{{item.checkOutPayload}}</text>
         </view>
       </view>
+    </view>
+    <view wx:if="{{materialsNextCursor}}" class="more-btn" bindtap="onLoadMoreMaterials">
+      {{loadingMoreMaterials ? t.app.loading : t.directory.loadMore}}
     </view>
   </block>
 </view>

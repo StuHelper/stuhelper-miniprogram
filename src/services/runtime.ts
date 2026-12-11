@@ -48,6 +48,7 @@ import {
 import { VerificationClient } from '@stuhelper/sdk/verification'
 import { getLocale } from '../i18n/index'
 import { createMiniProgramGuard, RateLimitTracker } from './guard'
+import { clearCommunityMediaCache } from './media'
 import {
   createWxStorage,
   PENDING_BIND_KEY,
@@ -358,6 +359,7 @@ export function createRuntime(options: CreateRuntimeOptions = {}): Runtime {
   const resetCachesSync = () => {
     rotateScopeController()
     etagCache.clear()
+    clearCommunityMediaCache()
     guard.clearPass()
     rateLimit.clear()
     unreadNotifications = 0
@@ -415,6 +417,7 @@ export function createRuntime(options: CreateRuntimeOptions = {}): Runtime {
     }
     rotateScopeController()
     etagCache.clear()
+    clearCommunityMediaCache()
     guard.clearPass()
     await clearScopeQueries(queryClient, previousScope)
   }

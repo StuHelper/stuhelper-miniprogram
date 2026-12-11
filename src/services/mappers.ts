@@ -54,6 +54,8 @@ export interface NormalizedNotification {
   isRead: boolean
   targetKind: string
   targetId: string
+  contextId: string
+  targetStatus: string
 }
 
 const isRecord = (v: unknown): v is Record<string, unknown> =>
@@ -282,5 +284,7 @@ export function normalizeNotification(item: NotificationItem, t: Messages): Norm
     isRead,
     targetKind: asString(target.kind),
     targetId: asString(target.id),
+    contextId: asString(target.context_id),
+    targetStatus: asString(target.status),
   }
 }

@@ -68,6 +68,18 @@
   font-size: 12px;
   flex-shrink: 0;
 }
+.img-ready {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.slot-img {
+  inline-size: 84px;
+  block-size: 84px;
+  border-radius: 8px;
+  background: var(--surface, #ffffff);
+}
 .preview-box {
   padding: 10px;
   border-radius: 8px;
