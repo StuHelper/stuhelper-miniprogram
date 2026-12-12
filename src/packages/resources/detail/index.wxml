@@ -61,7 +61,7 @@
         >
           {{t.resources.download}}
         </button>
-        <button wx:if="{{favoritesEnabled}}" class="{{favorite ? 'btn-fill' : 'btn-secondary'}}" bindtap="onToggleFavorite">
+        <button wx:if="{{favoritesEnabled}}" class="{{favorite ? 'btn-fill' : 'btn-secondary'}}" disabled="{{savingFavorite || loading}}" bindtap="onToggleFavorite">
           {{favorite ? t.academic.favorited : t.academic.favorite}}
         </button>
       </view>

@@ -1,19 +1,14 @@
+import { registerPage, pageAction, isVisible } from '../../../services/page'
 import { ApiError } from '@stuhelper/sdk/errors'
 import { pageLocaleData } from '../../../i18n/index'
 import { completeWechatBindCallback } from '../../../services/auth'
 import { getRuntime } from '../../../services/runtime'
 
-Page({
+registerPage({
   data: {
     ...pageLocaleData(),
     loading: true,
     error: '',
-  },
-
-  onShow() {
-    const loc = pageLocaleData()
-    this.setData(loc)
-    wx.setNavigationBarTitle({ title: loc.t.auth.bindingTitle })
   },
 
   async onLoad(query: Record<string, string | undefined>) {
@@ -21,14 +16,17 @@ Page({
     this.setData(loc)
     const cancelled = query.cancelled === '1' || query.cancelled === 'true'
     const code = query.code
+    const active = pageAction(this, false)
     try {
       const result = await completeWechatBindCallback(getRuntime(), code, cancelled)
+      if (!active() || !isVisible(this)) return
       if (result.kind === 'consent') {
         wx.redirectTo({ url: '/pages/auth/consent/index' })
       } else {
         wx.switchTab({ url: '/pages/home/index' })
       }
     } catch (error) {
+      if (!active()) return
       const msg = error instanceof ApiError && error.code === 'cancelled'
         ? loc.t.auth.bindingCancelled
         : loc.t.auth.bindingFailed
@@ -39,4 +37,4 @@ Page({
   onRetry() {
     wx.redirectTo({ url: '/pages/auth/login/index' })
   },
-})
+}, { title: t => t.auth.bindingTitle, scoped: false })

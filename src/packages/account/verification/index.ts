@@ -1,3 +1,4 @@
+import { registerPage, beginRead } from '../../../services/page'
 import { queryKeys, staleTimes } from '@stuhelper/sdk/query-keys'
 import type { VerificationCredential, VerificationSummary } from '@stuhelper/sdk/verification'
 import { pageLocaleData, type Messages } from '../../../i18n/index'
@@ -47,7 +48,7 @@ function mapCredential(c: VerificationCredential, t: Messages): CredentialRow {
   }
 }
 
-Page({
+registerPage({
   data: {
     ...pageLocaleData(),
     summary: null as VerificationSummary | null,
@@ -57,16 +58,21 @@ Page({
   },
 
   onShow() {
-    const loc = pageLocaleData()
-    this.setData(loc)
-    wx.setNavigationBarTitle({ title: loc.t.account.verification })
     void this.loadStatus()
   },
 
   async loadStatus() {
+    const signal = beginRead(this)
     const rt = getRuntime()
     if (rt.session.state.state === 'loading') {
       await rt.session.reload()
+    }
+    if (signal.aborted) return
+    const status = await rt.ensureCapabilities()
+    if (signal.aborted) return
+    if (!rt.hasCapability('verification.read')) {
+      this.setData({ summary: null, credentials: [], loading: false, error: status === 'error' ? this.data.t.app.unavailable : this.data.t.app.moduleDisabled })
+      return
     }
     if (rt.session.state.state !== 'member') {
       this.setData({ error: this.data.t.app.loginRequired, summary: null, credentials: [] })
@@ -79,23 +85,24 @@ Page({
         rt.fetchScoped(
           queryKeys.verification.summary(scope),
           (signal) => rt.verification.summary(signal),
-          staleTimes.sensitive,
+          staleTimes.sensitive, signal,
         ),
         rt.fetchScoped(
           queryKeys.verification.credentials(scope),
           (signal) => rt.verification.credentials(signal),
-          staleTimes.sensitive,
-        ).catch(() => [] as VerificationCredential[]),
+          staleTimes.sensitive, signal,
+        ),
       ])
+      if (signal.aborted) return
       const t = this.data.t
       this.setData({
         summary,
         credentials: rawCredentials.map((c) => mapCredential(c, t)),
       })
     } catch (error) {
-      this.setData({ error: formatGuardErrorMessage(error, rt.rateLimit), summary: null, credentials: [] })
+      if (!signal.aborted) this.setData({ error: formatGuardErrorMessage(error, rt.rateLimit), summary: null, credentials: [] })
     } finally {
-      this.setData({ loading: false })
+      if (!signal.aborted) this.setData({ loading: false })
     }
   },
-})
+}, { title: t => t.account.verification })

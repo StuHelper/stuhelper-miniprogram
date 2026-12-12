@@ -1,3 +1,4 @@
+import { registerPage, isVisible } from '../../../services/page'
 import { createIdempotencyKey } from '@stuhelper/sdk/mutation'
 import { queryKeys } from '@stuhelper/sdk/query-keys'
 import { pageLocaleData } from '../../../i18n/index'
@@ -32,7 +33,7 @@ function stateOf(page: object): ComposeState {
   return st
 }
 
-Page({
+registerPage({
   data: {
     ...pageLocaleData(),
     channels: squareChannels as readonly CommunityChannel[],
@@ -59,15 +60,14 @@ Page({
     return true
   },
 
+  onScopeReset() { composeStates.delete(this) },
+
   onUnload() {
     composeStates.delete(this)
   },
 
   onShow() {
     this.clearStaleDraft()
-    const loc = pageLocaleData()
-    this.setData({ ...loc })
-    wx.setNavigationBarTitle({ title: loc.t.community.compose })
   },
 
   onPickChannel(e: WechatMiniprogram.TouchEvent) {
@@ -117,6 +117,7 @@ Page({
       if (!active()) return
       st.pending = undefined
       void rt.queryClient.invalidateQueries({ queryKey: queryKeys.community.posts(rt.scope()) })
+      if (!isVisible(this)) return
       wx.showToast({
         title: receipt.state === 'pending_review'
           ? this.data.t.community.post.submittedReview
@@ -131,4 +132,4 @@ Page({
       if (active()) this.setData({ submitting: false })
     }
   },
-})
+}, { title: t => t.community.compose })

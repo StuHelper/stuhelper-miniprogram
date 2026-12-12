@@ -1,26 +1,26 @@
+import { registerPage, pageAction, isVisible } from '../../../services/page'
 import { pageLocaleData } from '../../../i18n/index'
 import { completeWechatCodeLogin, wxLoginCode } from '../../../services/auth'
 import { getRuntime } from '../../../services/runtime'
 
-Page({
+registerPage({
   data: {
     ...pageLocaleData(),
     loading: false,
     error: '',
   },
 
-  onShow() {
-    const loc = pageLocaleData()
-    this.setData(loc)
-    wx.setNavigationBarTitle({ title: loc.t.auth.title })
-  },
-
   async onWechatLogin() {
     if (this.data.loading) return
     this.setData({ loading: true, error: '' })
+    const active = pageAction(this, false)
     try {
+      const rt = getRuntime()
+      const epoch = rt.getAuthEpoch()
       const code = await wxLoginCode()
+      if (!active() || !isVisible(this) || epoch !== rt.getAuthEpoch()) return
       const outcome = await completeWechatCodeLogin(getRuntime(), code)
+      if (!active() || !isVisible(this)) return
       if (outcome.kind === 'bind_required') {
         wx.navigateTo({
           url: `/pages/auth/bind-webview/index?url=${encodeURIComponent(outcome.bindUrl)}`,
@@ -33,9 +33,9 @@ Page({
       }
       wx.switchTab({ url: '/pages/home/index' })
     } catch {
-      this.setData({ error: this.data.t.app.unavailable })
+      if (active()) this.setData({ error: this.data.t.app.unavailable })
     } finally {
-      this.setData({ loading: false })
+      if (active()) this.setData({ loading: false })
     }
   },
-})
+}, { title: t => t.auth.title, scoped: false })

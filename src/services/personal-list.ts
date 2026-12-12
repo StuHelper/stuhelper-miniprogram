@@ -1,7 +1,9 @@
+import { RequestController } from './abort'
 import { ApiError } from '@stuhelper/sdk/errors'
 import { onLocaleReady, pageLocaleData, type Messages } from '../i18n/index'
-import { formatGuardErrorMessage, hasActiveGuardChallenge } from './guard'
+import { formatGuardErrorMessage } from './guard'
 import { getRuntime, type Runtime } from './runtime'
+import { safeDecodeURIComponent } from './storage'
 
 interface ListState<T> {
   items: T[]
@@ -12,14 +14,15 @@ interface ListState<T> {
 }
 
 interface ListPage<T> {
-  data: ListState<T>
-  setData(patch: Partial<ListState<T> & ReturnType<typeof pageLocaleData>>): void
+  data: ListState<T> & { listTarget: string }
+  setData(patch: Partial<ListState<T> & { listTarget: string } & ReturnType<typeof pageLocaleData>>): void
 }
 
 interface PersonalList<T> {
   capability: string
   title: (messages: Messages) => string
-  read: (rt: Runtime, cursor: string, signal: AbortSignal) => Promise<{ items: T[]; next?: string }>
+  localize?: (item: T, t: Messages) => T
+  read: (rt: Runtime, cursor: string, signal: AbortSignal, target: string) => Promise<{ items: T[]; next?: string }>
 }
 
 function empty<T>(): ListState<T> {
@@ -28,26 +31,26 @@ function empty<T>(): ListState<T> {
 
 /** The same page can be opened twice in the navigation stack. Each instance owns its cursor history. */
 export function personalList<T extends { id: string }>(options: PersonalList<T>) {
-  const active = new WeakMap<ListPage<T>, { controller: AbortController; seen: Set<string> }>()
+  const active = new WeakMap<ListPage<T>, { controller: AbortController; seen: Set<string>; visible: boolean }>()
 
   function close(page: ListPage<T>) {
     active.get(page)?.controller.abort()
     active.delete(page)
   }
 
-  async function load(page: ListPage<T>) {
+  async function load(page: ListPage<T>, refresh = false) {
     const current = active.get(page)
     if (!current || page.data.loading || page.data.saving) return
     const { signal } = current.controller
     const rt = getRuntime()
-    const cursor = page.data.next
+    let cursor = refresh ? '' : page.data.next
     page.setData({ loading: true, error: '' })
     try {
       if (rt.session.state.state === 'loading') await rt.session.reload()
       if (signal.aborted) return
       const scope = rt.getScopeSignal()
       const t = pageLocaleData().t
-      if (!cursor) {
+      if (!cursor && !refresh) {
         const reset = () => {
           close(page)
           page.setData({ ...empty<T>(), error: pageLocaleData().t.app.scopeChanged })
@@ -63,13 +66,19 @@ export function personalList<T extends { id: string }>(options: PersonalList<T>)
         page.setData({ ...empty<T>(), error })
         return
       }
-      const result = await options.read(rt, cursor, signal)
-      if (signal.aborted) return
-      const { seen } = current
-      seen.add(cursor)
-      const rows = new Map(page.data.items.map(item => [item.id, item]))
-      for (const item of result.items) rows.set(item.id, item)
-      page.setData({ items: [...rows.values()], next: result.next && !seen.has(result.next) ? result.next : '' })
+      // Revisit only the pages the user reached. Fresh SDK queries resolve from L1.
+      const seen = refresh ? new Set<string>() : current.seen
+      const depth = refresh ? current.seen.size : seen.size + 1
+      const rows = new Map((refresh ? [] : page.data.items).map(item => [item.id, item]))
+      do {
+        const result = await options.read(rt, cursor, signal, page.data.listTarget)
+        if (signal.aborted) return
+        seen.add(cursor)
+        for (const item of result.items) rows.set(item.id, item)
+        cursor = result.next && !seen.has(result.next) ? result.next : ''
+      } while (cursor && seen.size < depth)
+      current.seen = seen
+      page.setData({ items: [...rows.values()], next: cursor })
     } catch (error) {
       if (signal.aborted) return
       const denied = error instanceof ApiError && error.denied
@@ -79,14 +88,23 @@ export function personalList<T extends { id: string }>(options: PersonalList<T>)
     }
   }
 
+  function localize(page: ListPage<T>) {
+    const loc = pageLocaleData()
+    wx.setNavigationBarTitle({ title: options.title(loc.t) })
+    const format = options.localize
+    page.setData({ ...loc, ...(format ? { items: page.data.items.map(row => format(row, loc.t)) } : {}) })
+  }
+
   function start(page: ListPage<T>) {
     close(page)
-    const controller = new AbortController()
-    active.set(page, { controller, seen: new Set() })
+    const controller = new RequestController()
+    active.set(page, { controller, seen: new Set(), visible: true })
     const loc = pageLocaleData()
     page.setData({ ...loc, ...empty<T>() })
     wx.setNavigationBarTitle({ title: options.title(loc.t) })
-    const off = onLocaleReady(() => { void start(page) })
+    const off = onLocaleReady(() => {
+      if (active.get(page)?.visible) localize(page)
+    })
     controller.signal.addEventListener('abort', off, { once: true })
     return load(page)
   }
@@ -96,16 +114,24 @@ export function personalList<T extends { id: string }>(options: PersonalList<T>)
   }
 
   return {
-    data: { ...pageLocaleData(), ...empty<T>() },
+    data: { ...pageLocaleData(), ...empty<T>(), listTarget: '' },
+    onLoad(this: ListPage<T>, query: Record<string, string | undefined>) {
+      this.setData({ listTarget: safeDecodeURIComponent(query.id) })
+    },
     onShow(this: ListPage<T>) {
-      if (!active.has(this)) return start(this)
+      const current = active.get(this)
+      if (!current) return start(this)
+      current.visible = true
+      localize(this)
+      if (!current.seen.size && !this.data.loading) return start(this)
+      if (!this.data.error) return load(this, true)
     },
     onHide(this: ListPage<T>) {
-      if (!hasActiveGuardChallenge()) {
-        close(this)
-        this.setData(empty<T>())
-      }
+      const current = active.get(this)
+      if (current) current.visible = false
     },
+    listSignal(this: ListPage<T>) { return active.get(this)?.controller.signal },
+    listVisible(this: ListPage<T>) { return !!active.get(this)?.visible },
     onUnload(this: ListPage<T>) { close(this) },
     onLoadMore: more,
     onReachBottom: more,
@@ -118,7 +144,10 @@ export function personalList<T extends { id: string }>(options: PersonalList<T>)
 
 /** Review and favorite cards link to the subject of the entry. */
 export function openPersonalTarget(event: WechatMiniprogram.TouchEvent) {
-  const { kind, id } = event.currentTarget.dataset
+  const { kind, id, root } = event.currentTarget.dataset
+  if (kind === 'reply' && typeof root === 'string' && root) {
+    return wx.navigateTo({ url: '/packages/academic/review/index?id=' + encodeURIComponent(root) })
+  }
   if (typeof id !== 'string' || !id) return
   const target = encodeURIComponent(id)
   switch (kind) {

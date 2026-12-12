@@ -26,11 +26,12 @@
     "check": "pnpm run check:i18n && pnpm run typecheck && pnpm run lint && pnpm run build && pnpm run check:bundle && pnpm test"
   },
   "dependencies": {
-    "@stuhelper/sdk": "git+https://github.com/StuHelper/stuhelper-sdk-ts.git#4fadb950cd7770f17784098058e61e466d65cad0"
+    "@stuhelper/sdk": "git+https://github.com/StuHelper/stuhelper-sdk-ts.git#832bea170d2b4efe8be5c0f6114d46a1245fa2c3",
+    "abort-controller": "3.0.0"
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",
-    "@stuhelper/engineering-tools": "git+https://github.com/StuHelper/stuhelper-tooling.git#cd7c723da31e5f70454f40a34c6edc4997252a8c",
+    "@stuhelper/engineering-tools": "git+https://github.com/StuHelper/stuhelper-tooling.git#4d07e45b8afb78490244548c99fe2225f4076905",
     "@tsconfig/node24": "24.0.5",
     "@types/node": "24.19.4",
     "esbuild": "0.28.2",

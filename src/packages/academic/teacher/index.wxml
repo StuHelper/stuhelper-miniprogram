@@ -12,7 +12,7 @@
       <view class="card-title">{{teacher.name}}</view>
       <view class="muted">{{teacher.department_name || ''}}</view>
       <view style="margin-top: 20rpx;">
-        <button class="btn-secondary" bindtap="onToggleFavorite">
+        <button wx:if="{{favoritesEnabled}}" class="btn-secondary" disabled="{{savingFavorite || loading}}" bindtap="onToggleFavorite">
           {{favorite ? t.academic.favorited : t.academic.favorite}}
         </button>
       </view>

@@ -1,7 +1,7 @@
-export function formatShortDateTime(iso?: string): string {
+export function formatShortDateTime(iso?: string | null): string {
   if (!iso) return ''
   const d = new Date(iso)
-  if (Number.isNaN(d.getTime())) return iso
+  if (Number.isNaN(d.getTime())) return ''
   const mm = String(d.getMonth() + 1).padStart(2, '0')
   const dd = String(d.getDate()).padStart(2, '0')
   const hh = String(d.getHours()).padStart(2, '0')

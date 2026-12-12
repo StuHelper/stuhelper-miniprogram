@@ -112,7 +112,8 @@
     "recRecommended": "おすすめ",
     "recAverage": "普通",
     "recNotRecommended": "あまりおすすめしない",
-    "recStronglyNotRecommended": "全くおすすめしない"
+    "recStronglyNotRecommended": "全くおすすめしない",
+    "reviewDetail": "評価の詳細"
   },
   "auth": {
     "title": "StuHelper にログイン",
@@ -175,7 +176,10 @@
     "sidebarLanguage": "言語設定",
     "sidebarHelp": "ヘルプとガイドライン",
     "sidebarSettings": "設定",
-    "communityDisabledHint": "このサーバーではコミュニティ機能が無効です。"
+    "communityDisabledHint": "このサーバーではコミュニティ機能が無効です。",
+    "deleteNotification": "通知を削除",
+    "deleteConfirm": "この通知を削除しますか？",
+    "targetUnavailable": "この内容はミニプログラムで開けません。"
   },
   "resources": {
     "title": "学習資料",

@@ -103,11 +103,14 @@ async function bundleSdkVendors() {
       loader: 'ts',
     },
     outfile: path.join(vendorDir, 'runtime.js'),
+    // SDK transport and TanStack Query run inside this CommonJS module.
+    banner: { js: 'const { RequestController: AbortController, RequestSignal: AbortSignal } = require("../../services/abort");' },
     bundle: true,
     format: 'cjs',
     platform: 'neutral',
     mainFields: ['module', 'main'],
     target: 'es2017',
+    define: { 'process.env.NODE_ENV': JSON.stringify('production') },
     minify: true,
     sourcemap: false,
     logLevel: 'warning',
@@ -172,6 +175,7 @@ async function compileSources() {
     bundle: true,
     format: 'cjs',
     platform: 'neutral',
+    mainFields: ['module', 'main'],
     target: 'es2017',
     sourcemap: false,
     define: {

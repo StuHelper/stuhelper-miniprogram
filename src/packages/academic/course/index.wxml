@@ -36,7 +36,7 @@
 
       <view class="action-bar">
         <button wx:if="{{reviewsWriteEnabled}}" class="btn-primary" bindtap="onWriteReview">{{t.academic.writeReview}}</button>
-        <button wx:if="{{favoritesEnabled}}" class="{{favorite ? 'btn-fill' : 'btn-secondary'}}" bindtap="onToggleFavorite">
+        <button wx:if="{{favoritesEnabled}}" class="{{favorite ? 'btn-fill' : 'btn-secondary'}}" disabled="{{savingFavorite || loading}}" bindtap="onToggleFavorite">
           {{favorite ? t.academic.favorited : t.academic.favorite}}
         </button>
       </view>
@@ -75,7 +75,7 @@
       <view wx:for="{{reviews}}" wx:key="id" class="card review-card">
         <view class="review-head">
           <text class="review-author" data-name="{{item.author_label}}" bindtap="showClosedProfile">{{item.author_label || t.common.anonymousStudent}}</text>
-          <text class="caption">{{item.created_at || ''}}</text>
+          <text class="caption">{{item.published_at || ''}}</text>
         </view>
         <view wx:if="{{item.title}}" class="review-title">{{item.title}}</view>
         <view class="review-body">{{item.body}}</view>

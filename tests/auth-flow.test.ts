@@ -171,14 +171,14 @@ describe('Mini Program native client scenarios (CLIENT-01..CLIENT-05, CACHE/BATC
       body: 'Great lectures and clear assignments',
       ratings: [5, 5, 3, 3, 4],
       signed: false,
-    } as unknown as ReviewInput
+    } satisfies ReviewInput
 
     await expect(
       mutation.run('POST /api/v1/reviews:c_1', originalPayload, (body, key) => rt.academic.publish(body, key)),
     ).rejects.toBeInstanceOf(ApiError)
     expect(mutation.uncertain).toBe(true)
 
-    const editedPayload = { ...originalPayload, body: 'Edited body should not replace original uncertain request' } as unknown as ReviewInput
+    const editedPayload = { ...originalPayload, body: 'Edited body should not replace original uncertain request' } satisfies ReviewInput
     const result = await mutation.run('POST /api/v1/reviews:c_1', editedPayload, (body, key) => rt.academic.publish(body, key))
     expect(result.id).toBe('rev_1')
     expect(keys).toEqual(['mp-idem-1', 'mp-idem-1'])

@@ -1,9 +1,10 @@
+import { registerPage, beginRead, pageAction, isVisible } from '../../../services/page'
 import { ApiError } from '@stuhelper/sdk/errors'
 import type { LegalConsentStatus } from '@stuhelper/sdk/session'
 import { pageLocaleData } from '../../../i18n/index'
 import { getRuntime } from '../../../services/runtime'
 
-Page({
+registerPage({
   data: {
     ...pageLocaleData(),
     status: null as LegalConsentStatus | null,
@@ -16,18 +17,19 @@ Page({
   },
 
   onShow() {
-    const loc = pageLocaleData()
-    this.setData(loc)
-    wx.setNavigationBarTitle({ title: loc.t.auth.consentTitle })
-    void this.loadStatus()
+    if (!this.data.submitting) void this.loadStatus()
   },
 
   async loadStatus() {
+    const signal = beginRead(this)
+    const rt = getRuntime()
     try {
-      const status = await getRuntime().session.api.consentStatus()
+      const status = await rt.session.api.consentStatus(signal)
+      if (signal.aborted) return
       if (!status.required) {
-        await getRuntime().session.reload()
-        if (getRuntime().session.state.state !== 'member') {
+        await rt.session.reload()
+        if (signal.aborted) return
+        if (rt.session.state.state !== 'member' || rt.session.state.unavailable) {
           this.setData({ error: this.data.t.app.unavailable })
           return
         }
@@ -43,7 +45,7 @@ Page({
         error: '',
       })
     } catch {
-      this.setData({ error: this.data.t.app.unavailable })
+      if (!signal.aborted) this.setData({ status: null, error: this.data.t.app.unavailable })
     }
   },
 
@@ -62,29 +64,36 @@ Page({
 
   async onAccept() {
     const status = this.data.status
-    if (!status || this.data.submitting) return
+    if (!status || this.data.submitting ||
+      (status.documents.terms.required && !this.data.termsChecked) ||
+      (status.documents.privacy.required && !this.data.privacyChecked)) return
+    const current = pageAction(this)
     this.setData({ submitting: true, error: '' })
     const rt = getRuntime()
     try {
-      if (this.data.termsRequired && this.data.termsChecked) {
+      if (status.documents.terms.required) {
         await rt.session.api.acceptDocument('terms', status.documents.terms)
+        if (!current()) return
       }
-      if (this.data.privacyRequired && this.data.privacyChecked) {
+      if (status.documents.privacy.required) {
         await rt.session.api.acceptDocument('privacy', status.documents.privacy)
+        if (!current()) return
       }
       await rt.session.reload()
-      if (rt.session.state.state !== 'member') {
+      if (!current() || !isVisible(this)) return
+      if (rt.session.state.state !== 'member' || rt.session.state.unavailable) {
         this.setData({ error: this.data.t.app.unavailable })
         return
       }
       wx.switchTab({ url: '/pages/home/index' })
     } catch (error) {
+      if (!current()) return
       if (error instanceof ApiError && error.code === 'consent_version_changed') {
         await this.loadStatus()
       }
-      this.setData({ error: this.data.t.app.unavailable })
+      if (current()) this.setData({ error: this.data.t.app.unavailable })
     } finally {
-      this.setData({ submitting: false })
+      if (current()) this.setData({ submitting: false })
     }
   },
-})
+}, { title: t => t.auth.consentTitle })

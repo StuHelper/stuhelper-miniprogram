@@ -1,3 +1,4 @@
+import { registerPage } from '../../../services/page'
 import { pageLocaleData } from '../../../i18n/index'
 import { getPendingChallenge, resolvePendingChallenge } from '../../../services/guard'
 import { safeDecodeURIComponent } from '../../../services/storage'
@@ -5,7 +6,7 @@ import { safeDecodeURIComponent } from '../../../services/storage'
 const settledPages = new WeakSet<object>()
 const shownPages = new WeakSet<object>()
 
-Page({
+registerPage({
   data: {
     ...pageLocaleData(),
     challengeId: '',
@@ -152,4 +153,4 @@ Page({
       resolvePendingChallenge(this.data.challengeId, null)
     }
   },
-})
+}, { title: t => t.guard.challengeTitle, scoped: false })

@@ -1,5 +1,6 @@
+import { registerPage, beginRead } from '../../services/page'
 import { queryKeys, staleTimes } from '@stuhelper/sdk/query-keys'
-import { onLocaleReady, pageLocaleData, type Messages } from '../../i18n/index'
+import { pageLocaleData, type Messages } from '../../i18n/index'
 import { formatGuardErrorMessage } from '../../services/guard'
 import { normalizeOwnSchedule, type NormalizedLesson } from '../../services/mappers'
 import { getRuntime } from '../../services/runtime'
@@ -19,11 +20,7 @@ function buildWeekdayTabs(t: Messages) {
   ]
 }
 
-let scheduleReqSeq = 0
-let scheduleController: AbortController | undefined
-let scheduleUnsubLocale: (() => void) | undefined
-
-Page({
+registerPage({
   data: {
     ...pageLocaleData(),
     sessionState: 'loading',
@@ -43,29 +40,12 @@ Page({
       ...loc,
       weekdays: buildWeekdayTabs(loc.t),
     })
-    wx.setNavigationBarTitle({ title: loc.t.schedule.title })
-    scheduleUnsubLocale?.()
-    scheduleUnsubLocale = onLocaleReady(() => {
-      const updated = pageLocaleData()
-      this.setData({ ...updated, weekdays: buildWeekdayTabs(updated.t) })
-      wx.setNavigationBarTitle({ title: updated.t.schedule.title })
-      void this.loadSchedule()
-    })
     void this.loadSchedule()
   },
 
-  onHide() {
-    scheduleUnsubLocale?.()
-    scheduleUnsubLocale = undefined
-    scheduleController?.abort()
-    scheduleController = undefined
-  },
-
-  onUnload() {
-    scheduleUnsubLocale?.()
-    scheduleUnsubLocale = undefined
-    scheduleController?.abort()
-    scheduleController = undefined
+  onLocaleChange() {
+    this.setData({ weekdays: buildWeekdayTabs(this.data.t) })
+    void this.loadSchedule()
   },
 
   onSignIn() {
@@ -98,17 +78,14 @@ Page({
 
   async loadSchedule() {
     const rt = getRuntime()
-    scheduleController?.abort()
-    const controller = new AbortController()
-    scheduleController = controller
-    const reqId = ++scheduleReqSeq
+    const signal = beginRead(this)
 
     if (rt.session.state.state === 'loading') await rt.session.reload()
-    if (reqId !== scheduleReqSeq) return
+    if (signal.aborted) return
 
     const startEpoch = rt.getScopeEpoch()
     const capStatus = await rt.ensureCapabilities()
-    if (reqId !== scheduleReqSeq || rt.getScopeEpoch() !== startEpoch) return
+    if (signal.aborted || rt.getScopeEpoch() !== startEpoch) return
 
     const loc = pageLocaleData()
     const state = rt.session.state.state
@@ -131,9 +108,9 @@ Page({
         queryKeys.catalog.enrollments(rt.scope()),
         (signal) => rt.academic.myEnrollments(signal),
         staleTimes.directory,
-        controller.signal,
+        signal,
       )
-      if (reqId !== scheduleReqSeq || rt.getScopeEpoch() !== startEpoch) return
+      if (signal.aborted || rt.getScopeEpoch() !== startEpoch) return
       const termMap = new Map<string, string>()
       for (const e of enrollments) {
         if (e.term_id && !termMap.has(e.term_id)) {
@@ -151,10 +128,10 @@ Page({
         this.setData({ allLessons: [], visibleLessons: [] })
       }
     } catch (error) {
-      if (reqId !== scheduleReqSeq || rt.getScopeEpoch() !== startEpoch) return
+      if (signal.aborted || rt.getScopeEpoch() !== startEpoch) return
       this.setData({ terms: [], allLessons: [], visibleLessons: [], error: formatGuardErrorMessage(error, rt.rateLimit) })
     } finally {
-      if (reqId === scheduleReqSeq) {
+      if (!signal.aborted) {
         this.setData({ loading: false })
       }
     }
@@ -162,10 +139,7 @@ Page({
 
   async fetchTerm(termId: string) {
     const rt = getRuntime()
-    scheduleController?.abort()
-    const controller = new AbortController()
-    scheduleController = controller
-    const reqId = ++scheduleReqSeq
+    const signal = beginRead(this)
     const startEpoch = rt.getScopeEpoch()
 
     this.setData({ loading: true, error: '' })
@@ -174,9 +148,9 @@ Page({
         queryKeys.catalog.schedule(rt.scope(), { termId }),
         (signal) => rt.academic.mySchedule(termId, signal),
         staleTimes.feed,
-        controller.signal,
+        signal,
       )
-      if (reqId !== scheduleReqSeq || rt.getScopeEpoch() !== startEpoch) return
+      if (signal.aborted || rt.getScopeEpoch() !== startEpoch) return
       const loc = pageLocaleData().t
       const flat = normalizeOwnSchedule(entries, loc)
       const day = this.data.selectedDay
@@ -185,12 +159,12 @@ Page({
         visibleLessons: day === 0 ? flat : flat.filter((item) => item.weekday === day),
       })
     } catch (error) {
-      if (reqId !== scheduleReqSeq || rt.getScopeEpoch() !== startEpoch) return
+      if (signal.aborted || rt.getScopeEpoch() !== startEpoch) return
       this.setData({ allLessons: [], visibleLessons: [], error: formatGuardErrorMessage(error, rt.rateLimit) })
     } finally {
-      if (reqId === scheduleReqSeq) {
+      if (!signal.aborted) {
         this.setData({ loading: false })
       }
     }
   },
-})
+}, { title: t => t.schedule.title })

@@ -17,21 +17,9 @@ function decodeEntities(raw: string): string {
 
 export function normalizeBoyaDescImageUrl(raw: string | undefined): string {
   const val = decodeEntities(raw ?? '').trim()
-  if (!val) return ''
+  // The school-specific image origin is resolved at ingestion.
   const lower = val.toLowerCase()
   if (lower.includes('spacer.gif')) return ''
-  if (lower.startsWith('blob:') || lower.startsWith('data:') || lower.startsWith('javascript:') || lower.startsWith('vbscript:') || lower.startsWith('file:')) {
-    return ''
-  }
-  if (val.startsWith('/sscv/')) {
-    return `https://bykc.buaa.edu.cn${val}`
-  }
-  if (val.startsWith('/assets/') && !val.startsWith('//')) {
-    return val
-  }
-  if (lower.startsWith('http://bykc.buaa.edu.cn/')) {
-    return `https://${val.slice('http://'.length)}`
-  }
   if (lower.startsWith('https://') || lower.startsWith('http://')) {
     return val
   }

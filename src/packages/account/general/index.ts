@@ -1,18 +1,15 @@
+import { registerPage } from '../../../services/page'
 import { pageLocaleData } from '../../../i18n/index'
 import { bootstrapRuntime, getRuntime } from '../../../services/runtime'
 import {
   API_BASE_OVERRIDE_KEY,
-  createWxStorage,
   isValidHttpsOrigin,
-  PENDING_BIND_KEY,
   PLACEHOLDER_API_BASE,
-  SCHOOL_ID_KEY,
   SEARCH_HISTORY_ENABLED_KEY,
   SEARCH_HISTORY_KEY,
-  TOKEN_KEY,
 } from '../../../services/storage'
 
-Page({
+registerPage({
   data: {
     ...pageLocaleData(),
     apiBase: '',
@@ -22,7 +19,6 @@ Page({
   onShow() {
     const loc = pageLocaleData()
     const rt = getRuntime()
-    wx.setNavigationBarTitle({ title: loc.t.settings.general })
     const savedPref = rt.storage.get(SEARCH_HISTORY_ENABLED_KEY)
     this.setData({
       ...loc,
@@ -42,25 +38,17 @@ Page({
       return
     }
     const previous = getRuntime()
-    const changed = previous.baseUrl !== url
-    const storage = createWxStorage()
-    let nextRuntime: ReturnType<typeof bootstrapRuntime>
-    try {
-      nextRuntime = bootstrapRuntime({ baseUrl: url })
-    } catch {
-      wx.showToast({ title: this.data.t.general.apiBaseInvalid, icon: 'none' })
+    const storage = previous.storage
+    if (previous.baseUrl !== url) {
+      previous.beginAuthTransition()
+      previous.tokens.clearToken()
+      previous.session.invalidate()
+      storage.set(API_BASE_OVERRIDE_KEY, url)
+      const next = bootstrapRuntime({ baseUrl: url, storage })
+      next.session.invalidate()
+      wx.reLaunch({ url: '/pages/home/index' })
       return
     }
-    if (changed) {
-      await previous.clearAccountCaches()
-      storage.remove(TOKEN_KEY)
-      storage.remove(PENDING_BIND_KEY)
-      storage.remove(SCHOOL_ID_KEY)
-      nextRuntime.tokens.clearToken()
-      nextRuntime.session.invalidate()
-      await nextRuntime.clearAccountCaches()
-    }
-    storage.set(API_BASE_OVERRIDE_KEY, url)
     wx.showToast({ title: this.data.t.general.apiBaseSaved, icon: 'success' })
   },
 
@@ -73,4 +61,4 @@ Page({
     }
     this.setData({ saveHistory: enabled })
   },
-})
+}, { title: t => t.settings.general, scoped: false })

@@ -1,3 +1,4 @@
+import { registerPage, beginRead, pageAction, isVisible } from '../../../services/page'
 import { communityByline, showClosedProfile } from '../../../services/closed-profile'
 import { createIdempotencyKey } from '@stuhelper/sdk/mutation'
 import { queryKeys, staleTimes } from '@stuhelper/sdk/query-keys'
@@ -15,9 +16,7 @@ import {
 } from '../../../services/community'
 import { formatShortDateTime } from '../../../services/date-time'
 import {
-  bindRateLimitCountdown,
   formatGuardErrorMessage,
-  hasActiveGuardChallenge,
   recordRateLimitOrFormatError,
 } from '../../../services/guard'
 import { getRuntime } from '../../../services/runtime'
@@ -52,10 +51,10 @@ interface FeedBoyaRow {
 }
 
 interface FeedPageState {
-  reqSeq: number
-  controller?: AbortController
-  suspendedByGuard: boolean
-  stopCooldown?: () => void
+  seen: Set<string>
+  firstKey?: readonly unknown[]
+  search: string
+  liking: Set<string>
   rawPosts: CommunityPost[]
   rawBoya: BoyaCourse[]
 }
@@ -65,13 +64,13 @@ const feedStates = new WeakMap<object, FeedPageState>()
 function stateOf(page: object): FeedPageState {
   let st = feedStates.get(page)
   if (!st) {
-    st = { reqSeq: 0, suspendedByGuard: false, rawPosts: [], rawBoya: [] }
+    st = { seen: new Set(), liking: new Set(), search: '', rawPosts: [], rawBoya: [] }
     feedStates.set(page, st)
   }
   return st
 }
 
-Page({
+registerPage({
   showClosedProfile,
   data: {
     ...pageLocaleData(),
@@ -103,48 +102,17 @@ Page({
   },
 
   onShow() {
-    const loc = pageLocaleData()
-    this.setData({ ...loc })
-    wx.setNavigationBarTitle({ title: loc.t.community.title })
     const st = stateOf(this)
-    st.stopCooldown?.()
-    st.stopCooldown = bindRateLimitCountdown(getRuntime().rateLimit, (rl) => {
-      const sec = rl.retryAfterSeconds
-      this.setData({
-        rateLimitSeconds: sec,
-        rateLimitText: sec > 0 ? this.data.t.guard.rateLimited.replace('{seconds}', String(sec)) : '',
-      })
-    })
-    if (st.suspendedByGuard && st.controller) {
-      st.suspendedByGuard = false
-      return
+    if (!st.seen.size || this.data.error || (st.firstKey && getRuntime().queryClient.getQueryState(st.firstKey)?.isInvalidated)) {
+      void this.loadList(true)
+    } else {
+      this.setData({ loading: false, loadingMore: false })
+      this.renderLists()
     }
-    void this.loadList(true)
   },
 
-  onHide() {
-    const st = stateOf(this)
-    st.stopCooldown?.()
-    st.stopCooldown = undefined
-    if (hasActiveGuardChallenge()) {
-      st.suspendedByGuard = true
-      return
-    }
-    st.suspendedByGuard = false
-    st.controller?.abort()
-    st.controller = undefined
-  },
-
-  onUnload() {
-    const st = stateOf(this)
-    st.suspendedByGuard = false
-    st.controller?.abort()
-    st.controller = undefined
-    st.stopCooldown?.()
-    st.stopCooldown = undefined
-    st.rawPosts = []
-    st.rawBoya = []
-  },
+  onScopeReset() { feedStates.delete(this) },
+  onLocaleChange() { this.renderLists() },
 
   onSwitchZone(e: WechatMiniprogram.TouchEvent) {
     const next = e.currentTarget.dataset.zone === 'mutual_aid' ? 'mutual_aid' : 'square'
@@ -201,13 +169,18 @@ Page({
     const client = createCommunityClient(rt)
     const st = stateOf(this)
     const existing = st.rawPosts.find((p) => p.id === id)
-    if (!client || !existing) return
+    if (!client || !existing || st.liking.has(id)) return
+    const current = pageAction(this)
+    st.liking.add(id)
     try {
       const receipt = await client.setLike(id, !existing.liked, createIdempotencyKey())
+      if (!current()) return
       st.rawPosts = st.rawPosts.map((p) => (p.id === id ? { ...p, liked: receipt.active, like_count: receipt.count } : p))
       this.renderLists()
     } catch (err) {
-      wx.showToast({ title: formatGuardErrorMessage(err, rt.rateLimit), icon: 'none' })
+      if (current() && isVisible(this)) wx.showToast({ title: formatGuardErrorMessage(err, rt.rateLimit), icon: 'none' })
+    } finally {
+      st.liking.delete(id)
     }
   },
 
@@ -218,7 +191,7 @@ Page({
   },
 
   onRetry() {
-    void this.loadList(true)
+    void this.loadList(!stateOf(this).seen.size)
   },
 
   renderLists() {
@@ -257,17 +230,27 @@ Page({
 
   async loadList(reset: boolean) {
     const st = stateOf(this)
-    st.controller?.abort()
-    const controller = new AbortController()
-    st.controller = controller
-    const seq = ++st.reqSeq
+    const signal = beginRead(this)
 
     const rt = getRuntime()
     const startEpoch = rt.getScopeEpoch()
+    if (reset) {
+      st.seen.clear()
+      st.search = this.data.query.trim()
+      st.rawBoya = []
+      st.rawPosts = []
+      this.setData({ postsNextCursor: '', boyaNextCursor: '', posts: [], boyaCourses: [] })
+    }
     this.setData({ loading: reset, loadingMore: !reset, error: '' })
     try {
-      await rt.ensureCapabilities()
-      if (seq !== st.reqSeq || startEpoch !== rt.getScopeEpoch()) return
+      if (rt.session.state.state === 'loading') await rt.session.reload()
+      if (signal.aborted) return
+      const status = await rt.ensureCapabilities()
+      if (signal.aborted || startEpoch !== rt.getScopeEpoch()) return
+      if (status === 'error') {
+        this.setData({ enabled: true, loading: false, loadingMore: false, error: this.data.t.app.unavailable })
+        return
+      }
       const enabled = isCommunityFeedEnabled(rt.capabilities)
       const canWrite = isCommunityWriteEnabled(rt.capabilities)
       this.setData({ enabled, canWrite })
@@ -283,41 +266,45 @@ Page({
         return
       }
 
-      const q = this.data.query.trim()
+      const q = st.search
       if (this.data.zone === 'mutual_aid') {
         const cursor = reset ? '' : this.data.boyaNextCursor
+        const key = queryKeys.community.boyaCourses(rt.scope(), { q: q || undefined, cursor: cursor || undefined })
+        if (reset) st.firstKey = key
         const page = await rt.fetchScoped(
-          queryKeys.community.boyaCourses(rt.scope(), { q: q || undefined, cursor: cursor || undefined }),
+          key,
           (signal) => client.listBoyaCourses({ ...(q ? { q } : {}), ...(cursor ? { cursor } : {}), limit: 20 }, signal),
           staleTimes.feed,
-          controller.signal,
+          signal,
         )
-        if (seq !== st.reqSeq || startEpoch !== rt.getScopeEpoch()) return
+        if (signal.aborted || startEpoch !== rt.getScopeEpoch()) return
         st.rawBoya = reset ? page.items : [...st.rawBoya, ...page.items]
-        this.setData({ loading: false, loadingMore: false, boyaNextCursor: page.next_cursor ?? '' })
+        st.seen.add(cursor)
+        this.setData({ loading: false, loadingMore: false, boyaNextCursor: page.next_cursor && !st.seen.has(page.next_cursor) ? page.next_cursor : '' })
       } else {
         const cursor = reset ? '' : this.data.postsNextCursor
         const ch = this.data.channel || undefined
+        const key = queryKeys.community.posts(rt.scope(), { zone: 'square', channel: ch, q: q || undefined, cursor: cursor || undefined })
+        if (reset) st.firstKey = key
         const page = await rt.fetchScoped(
-          queryKeys.community.posts(rt.scope(), { zone: 'square', channel: ch, q: q || undefined, cursor: cursor || undefined }),
+          key,
           (signal) => client.listPosts({ zone: 'square', ...(ch ? { channel: ch } : {}), ...(q ? { q } : {}), ...(cursor ? { cursor } : {}), limit: 20 }, signal),
           staleTimes.feed,
-          controller.signal,
+          signal,
         )
-        if (seq !== st.reqSeq || startEpoch !== rt.getScopeEpoch()) return
+        if (signal.aborted || startEpoch !== rt.getScopeEpoch()) return
         st.rawPosts = reset ? page.items : [...st.rawPosts, ...page.items]
-        this.setData({ loading: false, loadingMore: false, postsNextCursor: page.next_cursor ?? '' })
+        st.seen.add(cursor)
+        this.setData({ loading: false, loadingMore: false, postsNextCursor: page.next_cursor && !st.seen.has(page.next_cursor) ? page.next_cursor : '' })
       }
       this.renderLists()
     } catch (err) {
-      if (seq !== st.reqSeq || startEpoch !== rt.getScopeEpoch()) return
+      if (signal.aborted || startEpoch !== rt.getScopeEpoch()) return
       this.setData({
         loading: false,
         loadingMore: false,
         error: recordRateLimitOrFormatError(err, rt.rateLimit),
       })
-    } finally {
-      if (st.controller === controller) st.controller = undefined
     }
   },
-})
+}, { cooldown: true, title: t => t.community.title })

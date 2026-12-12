@@ -22,7 +22,9 @@
   ],
   "scenario_tests": {
     "CLIENT-01": [
-      "tests/auth-flow.test.ts#completes bearer session authentication and profile load without client secrets"
+      "tests/auth-flow.test.ts#completes bearer session authentication and profile load without client secrets",
+      "tests/lifecycle.test.ts#rejects stale consent and preference responses and blocks duplicate profile writes",
+      "tests/lifecycle.test.ts#stops consent after a scope change and never routes home on an unavailable session reload"
     ],
     "CLIENT-02": [
       "tests/auth-flow.test.ts#rejects cancelled or missing exchange callback without storing a session"
@@ -37,26 +39,43 @@
       "tests/auth-flow.test.ts#hides disabled module capabilities while server remains authoritative"
     ],
     "NOTIFY-BELL-01": [
-      "tests/auth-flow.test.ts#shares the unread summary, keeps a write receipt ahead of an older read and forgets it on school change"
+      "tests/auth-flow.test.ts#shares the unread summary, keeps a write receipt ahead of an older read and forgets it on school change",
+      "tests/lifecycle.test.ts#follows notification badge changes and removes theme and query observers when the tab bar detaches"
     ],
     "NT-02": [
       "tests/dist-smoke.test.ts#opens only supported and accessible notification destinations without repeating a read",
-      "tests/dist-smoke.test.ts#keeps a notification preview on summary failure without inventing an unread total or date"
+      "tests/dist-smoke.test.ts#keeps a notification preview on summary failure without inventing an unread total or date",
+      "tests/lifecycle.test.ts#opens reviews and replies and deletes a notification once using the authoritative unread count"
     ],
     "FAV-01": [
       "tests/dist-smoke.test.ts#opens mentor, course and resource entries in their respective detail pages",
-      "tests/dist-smoke.test.ts#renders favorite titles, localized kinds and a way out of truncated profile previews"
+      "tests/dist-smoke.test.ts#renders favorite titles, localized kinds and a way out of truncated profile previews",
+      "tests/lifecycle.test.ts#renders five course bands including a zero ratio and rejects a stale favorite result"
     ],
     "CACHE-SCOPE-01": [
+      "tests/lifecycle.test.ts#cancels a WeChat request on a school switch in a host without AbortController or AbortSignal",
       "tests/dist-smoke.test.ts#binds the community post retry key to the submitted channel and school",
       "tests/dist-smoke.test.ts#resumes personal lists after a failed cursor and clears the rows on a school change",
-      "tests/auth-flow.test.ts#isolates query and ETag caches by account and school scope and clears atomically on sign-out or school switch"
+      "tests/auth-flow.test.ts#isolates query and ETag caches by account and school scope and clears atomically on sign-out or school switch",
+      "tests/lifecycle.test.ts#erases hidden drafts, private results and search history on a school or account change",
+      "tests/lifecycle.test.ts#drops deferred native QR callbacks when a school changes",
+      "tests/lifecycle.test.ts#keeps the active school and account settings on cache clear and ignores an old unbind confirmation",
+      "tests/lifecycle.test.ts#does not change a replacement login when revoking all previous sessions finishes late",
+      "tests/lifecycle.test.ts#preserves a personal list while hidden and rechecks access before showing it again"
     ],
     "BATCH-LOOKUP-01": [
       "tests/auth-flow.test.ts#coalesces concurrent lookup reads into one batched HTTP request via SDK batchers"
     ],
     "GUARD-REPLAY-01": [
       "tests/auth-flow.test.ts#suspends concurrent 403 challenge_required requests, replays with X-Guard-Pass, and tracks 429 cooldown"
+    ],
+    "CLIENT-10": [
+      "tests/lifecycle.test.ts#isolates hide, resume, locale loading, scope changes and unload for %s",
+      "tests/lifecycle.test.ts#keeps directory pagination per instance and rejects late rows on unload",
+      "tests/lifecycle.test.ts#handles RFC 9457 errors in the compiled WeChat transport without Node or browser globals"
+    ],
+    "ACAD-45": [
+      "tests/lifecycle.test.ts#loads a review thread and pages visible replies with the same root"
     ]
   }
 }

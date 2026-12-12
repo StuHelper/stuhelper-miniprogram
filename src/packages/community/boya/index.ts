@@ -1,3 +1,4 @@
+import { registerPage, beginRead, pageAction, isVisible } from '../../../services/page'
 import { communityByline, showClosedProfile } from '../../../services/closed-profile'
 import { createIdempotencyKey } from '@stuhelper/sdk/mutation'
 import { queryKeys, staleTimes } from '@stuhelper/sdk/query-keys'
@@ -7,14 +8,13 @@ import {
   formatAttendanceTag,
   formatCourseAttendance,
   isCommunityWriteEnabled,
+  isCommunityFeedEnabled,
   type BoyaCourse,
   type BoyaMaterial,
 } from '../../../services/community'
 import { formatShortDateTime } from '../../../services/date-time'
 import {
-  bindRateLimitCountdown,
   formatGuardErrorMessage,
-  hasActiveGuardChallenge,
 } from '../../../services/guard'
 import { getRuntime } from '../../../services/runtime'
 import { safeDecodeURIComponent } from '../../../services/storage'
@@ -33,10 +33,6 @@ interface BoyaMaterialRow {
 
 interface BoyaPageState {
   courseId: string
-  reqSeq: number
-  controller?: AbortController
-  suspendedByGuard: boolean
-  stopCooldown?: () => void
   rawCourse: BoyaCourse | null
   rawMaterials: BoyaMaterial[]
   descImages: string[]
@@ -47,13 +43,13 @@ const boyaStates = new WeakMap<object, BoyaPageState>()
 function stateOf(page: object): BoyaPageState {
   let st = boyaStates.get(page)
   if (!st) {
-    st = { courseId: '', reqSeq: 0, suspendedByGuard: false, rawCourse: null, rawMaterials: [], descImages: [] }
+    st = { courseId: '', rawCourse: null, rawMaterials: [], descImages: [] }
     boyaStates.set(page, st)
   }
   return st
 }
 
-Page({
+registerPage({
   showClosedProfile,
   data: {
     ...pageLocaleData(),
@@ -84,39 +80,15 @@ Page({
   },
 
   onShow() {
-    const loc = pageLocaleData()
-    this.setData({ ...loc })
-    wx.setNavigationBarTitle({ title: loc.t.community.boya.detailTitle })
-    const st = stateOf(this)
-    st.stopCooldown?.()
-    st.stopCooldown = bindRateLimitCountdown(getRuntime().rateLimit, () => {})
-    if (st.suspendedByGuard && st.controller) {
-      st.suspendedByGuard = false
-      return
-    }
     void this.loadCourse()
   },
 
-  onHide() {
-    const st = stateOf(this)
-    st.stopCooldown?.()
-    st.stopCooldown = undefined
-    if (hasActiveGuardChallenge()) {
-      st.suspendedByGuard = true
-      return
-    }
-    st.suspendedByGuard = false
-    st.controller?.abort()
-    st.controller = undefined
+  onScopeReset() {
+    boyaStates.delete(this)
+    stateOf(this).courseId = this.data.courseId
   },
 
-  onUnload() {
-    const st = stateOf(this)
-    st.controller?.abort()
-    st.controller = undefined
-    st.stopCooldown?.()
-    st.stopCooldown = undefined
-  },
+  onLocaleChange() { this.renderView() },
 
   renderView() {
     const st = stateOf(this)
@@ -160,16 +132,19 @@ Page({
   async loadCourse() {
     const st = stateOf(this)
     if (!st.courseId) return
-    st.controller?.abort()
-    const controller = new AbortController()
-    st.controller = controller
-    const seq = ++st.reqSeq
+    const signal = beginRead(this)
     const rt = getRuntime()
     const startEpoch = rt.getScopeEpoch()
     this.setData({ loading: true, error: '' })
     try {
-      await rt.ensureCapabilities()
-      if (seq !== st.reqSeq || startEpoch !== rt.getScopeEpoch()) return
+      if (rt.session.state.state === 'loading') await rt.session.reload()
+      if (signal.aborted) return
+      const status = await rt.ensureCapabilities()
+      if (signal.aborted || startEpoch !== rt.getScopeEpoch()) return
+      if (status === 'error' || !isCommunityFeedEnabled(rt.capabilities)) {
+        this.setData({ loading: false, canWrite: false, error: status === 'error' ? this.data.t.app.unavailable : this.data.t.app.moduleDisabled })
+        return
+      }
       this.setData({ canWrite: isCommunityWriteEnabled(rt.capabilities) })
       const client = createCommunityClient(rt)
       if (!client) {
@@ -181,25 +156,23 @@ Page({
           queryKeys.community.boyaCourse(rt.scope(), st.courseId),
           (signal) => client.getBoyaCourse(st.courseId, signal),
           staleTimes.feed,
-          controller.signal,
+          signal,
         ),
         rt.fetchScoped(
           queryKeys.community.boyaMaterials(rt.scope(), st.courseId),
           (signal) => client.listBoyaMaterials(st.courseId, { limit: 50 }, signal),
           staleTimes.feed,
-          controller.signal,
+          signal,
         ),
       ])
-      if (seq !== st.reqSeq || startEpoch !== rt.getScopeEpoch()) return
+      if (signal.aborted || startEpoch !== rt.getScopeEpoch()) return
       st.rawCourse = course
       st.rawMaterials = matPage.items
       this.setData({ loading: false })
       this.renderView()
     } catch (err) {
-      if (seq !== st.reqSeq || startEpoch !== rt.getScopeEpoch()) return
+      if (signal.aborted || startEpoch !== rt.getScopeEpoch()) return
       this.setData({ loading: false, error: formatGuardErrorMessage(err, rt.rateLimit) })
-    } finally {
-      if (st.controller === controller) st.controller = undefined
     }
   },
 
@@ -226,25 +199,27 @@ Page({
     const id = String(e.currentTarget.dataset.id ?? '')
     const rev = Number(e.currentTarget.dataset.revision ?? 0)
     if (!id || !rev) return
+    const current = pageAction(this)
     wx.showModal({
       title: this.data.t.community.post.deletePost,
       content: this.data.t.community.boya.deleteMaterialConfirm,
       success: (res) => {
-        if (!res.confirm) return
+        if (!res.confirm || !current() || !isVisible(this)) return
         void (async () => {
           const rt = getRuntime()
           const client = createCommunityClient(rt)
           if (!client) return
           try {
             await client.deleteBoyaMaterial(id, rev, createIdempotencyKey())
+            if (!current()) return
             void rt.queryClient.invalidateQueries({ queryKey: queryKeys.community.boyaCourse(rt.scope(), stateOf(this).courseId) })
             void rt.queryClient.invalidateQueries({ queryKey: queryKeys.community.boyaMaterials(rt.scope(), stateOf(this).courseId) })
-            await this.loadCourse()
+            if (isVisible(this)) await this.loadCourse()
           } catch (err) {
-            wx.showToast({ title: formatGuardErrorMessage(err, rt.rateLimit), icon: 'none' })
+            if (current() && isVisible(this)) wx.showToast({ title: formatGuardErrorMessage(err, rt.rateLimit), icon: 'none' })
           }
         })()
       },
     })
   },
-})
+}, { title: t => t.community.boya.detailTitle, preserve: ['courseId'] })

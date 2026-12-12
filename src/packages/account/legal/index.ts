@@ -1,3 +1,4 @@
+import { registerPage, beginRead, pageAction, isVisible } from '../../../services/page'
 import { ApiError } from '@stuhelper/sdk/errors'
 import { pageLocaleData } from '../../../i18n/index'
 import { formatGuardErrorMessage } from '../../../services/guard'
@@ -52,7 +53,7 @@ function normalizeLegalDoc(raw: unknown, fallbackLocale: string): NormalizedLega
   }
 }
 
-Page({
+registerPage({
   data: {
     ...pageLocaleData(),
     slug: 'terms',
@@ -78,6 +79,8 @@ Page({
     this.setData(loc)
     void this.loadDocument()
   },
+
+  onScopeReset() { this.stopTimer() },
 
   onHide() {
     this.stopTimer()
@@ -140,10 +143,13 @@ Page({
     if (!this.data.confirmMode || this.data.scrolledToEnd) return
     if (typeof wx === 'undefined' || typeof wx.createSelectorQuery !== 'function') return
     try {
+      const current = pageAction(this)
+      const doc = this.data.doc
       const q = wx.createSelectorQuery().in(this)
       q.select('#doc-scroll').boundingClientRect()
       q.select('#doc-content').boundingClientRect()
       q.exec((rects: Array<{ height?: number } | null>) => {
+        if (!current() || !isVisible(this) || doc !== this.data.doc) return
         const containerH = rects?.[0]?.height
         const contentH = rects?.[1]?.height
         if (typeof containerH === 'number' && typeof contentH === 'number' && containerH > 0 && contentH <= containerH + 4) {
@@ -157,17 +163,18 @@ Page({
 
   async loadDocument() {
     const rt = getRuntime()
-    const startEpoch = rt.getScopeEpoch()
+    const signal = beginRead(this)
+    this.stopTimer()
     this.setData({ loading: true, error: '', scrolledToEnd: false })
     try {
       if (this.data.confirmMode && rt.session.state.state === 'member') {
         const status = (await rt.legal.readingStatus(this.data.slug, this.data.locale)) as unknown as Record<string, unknown>
-        if (rt.getScopeEpoch() !== startEpoch) return
+        if (signal.aborted) return
         if (status.required === false) {
           const fallback = status.document
             ? normalizeLegalDoc(status.document, this.data.locale)
             : normalizeLegalDoc(await rt.legal.current(this.data.slug, this.data.locale), this.data.locale)
-          if (rt.getScopeEpoch() !== startEpoch) return
+          if (signal.aborted) return
           if (fallback?.title) wx.setNavigationBarTitle({ title: fallback.title })
           this.setData({ doc: fallback, confirmed: true, remainingSeconds: 0, scrolledToEnd: true })
           return
@@ -175,7 +182,7 @@ Page({
 
         // Start server reading timer and render the EXACT document returned by the reading attempt.
         const attempt = (await rt.legal.startReading(this.data.slug, this.data.locale)) as unknown as Record<string, unknown>
-        if (rt.getScopeEpoch() !== startEpoch) return
+        if (signal.aborted) return
         const attemptDoc = normalizeLegalDoc(attempt.document ?? status.document, this.data.locale)
         if (!attemptDoc) throw new Error('missing_document')
         if (attemptDoc.title) wx.setNavigationBarTitle({ title: attemptDoc.title })
@@ -187,15 +194,15 @@ Page({
       }
 
       const current = await rt.legal.current(this.data.slug, this.data.locale)
-      if (rt.getScopeEpoch() !== startEpoch) return
+      if (signal.aborted) return
       const doc = normalizeLegalDoc(current, this.data.locale)
       if (doc?.title) wx.setNavigationBarTitle({ title: doc.title })
       this.setData({ doc })
     } catch (error) {
-      if (rt.getScopeEpoch() !== startEpoch) return
+      if (signal.aborted) return
       this.setData({ error: formatGuardErrorMessage(error, rt.rateLimit) })
     } finally {
-      this.setData({ loading: false })
+      if (!signal.aborted) this.setData({ loading: false })
     }
   },
 
@@ -212,7 +219,7 @@ Page({
       return
     }
     const rt = getRuntime()
-    const startEpoch = rt.getScopeEpoch()
+    const current = pageAction(this)
     this.setData({ confirming: true })
     try {
       await rt.legal.confirmReading(this.data.slug, {
@@ -221,12 +228,12 @@ Page({
         digest: doc.digest,
         scrolled_to_end: true,
       })
-      if (rt.getScopeEpoch() !== startEpoch) return
+      if (!current()) return
       this.setData({ confirmed: true })
       wx.showToast({ title: this.data.t.legalConfirm.confirmed, icon: 'success' })
-      setTimeout(() => wx.navigateBack(), 400)
+      if (isVisible(this)) wx.navigateBack()
     } catch (error) {
-      if (rt.getScopeEpoch() !== startEpoch) return
+      if (!current()) return
       if (
         error instanceof ApiError &&
         (error.code === 'reading_version_changed' || error.subcode === 'reading_version_changed')
@@ -238,7 +245,7 @@ Page({
       }
       wx.showToast({ title: formatGuardErrorMessage(error, rt.rateLimit), icon: 'none' })
     } finally {
-      this.setData({ confirming: false })
+      if (current()) this.setData({ confirming: false })
     }
   },
-})
+}, { preserve: ['slug', 'confirmMode'] })

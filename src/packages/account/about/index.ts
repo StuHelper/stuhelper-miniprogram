@@ -1,15 +1,10 @@
+import { registerPage } from '../../../services/page'
 import { pageLocaleData } from '../../../i18n/index'
 import { getRuntime } from '../../../services/runtime'
 
-Page({
+registerPage({
   data: {
     ...pageLocaleData(),
-  },
-
-  onShow() {
-    const loc = pageLocaleData()
-    this.setData(loc)
-    wx.setNavigationBarTitle({ title: loc.t.settings.about })
   },
 
   onCheckUpdate() {
@@ -32,4 +27,4 @@ Page({
     const slug = (e.currentTarget.dataset.slug as string) || 'terms'
     wx.navigateTo({ url: `/packages/account/legal/index?slug=${encodeURIComponent(slug)}` })
   },
-})
+}, { title: t => t.settings.about, scoped: false })

@@ -5,6 +5,7 @@
 
     <view wx:if="{{error}}" class="badge-danger" style="margin-bottom: 16rpx;">{{error}}</view>
 
+    <button wx:if="{{error && !status}}" class="btn-secondary" bindtap="loadStatus">{{t.app.retry}}</button>
     <view wx:if="{{termsRequired}}" class="doc-row row">
       <view class="check-line" bindtap="onToggleTerms">
         <checkbox checked="{{termsChecked}}" />
@@ -25,7 +26,7 @@
       <button
         class="btn-primary"
         loading="{{submitting}}"
-        disabled="{{submitting || (termsRequired && !termsChecked) || (privacyRequired && !privacyChecked)}}"
+        disabled="{{!status || submitting || (termsRequired && !termsChecked) || (privacyRequired && !privacyChecked)}}"
         bindtap="onAccept"
       >{{t.auth.consentSubmit}}</button>
     </view>
