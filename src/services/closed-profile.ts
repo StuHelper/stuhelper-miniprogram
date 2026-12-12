@@ -1,6 +1,11 @@
 import { closedAccountNumber } from '@stuhelper/sdk/validators'
 import { pageLocaleData } from '../i18n/index'
 
+export function communityByline(author: { anonymous?: boolean; display_name?: string } | undefined, anonymous: string) {
+  const name = author?.anonymous === false ? author.display_name : undefined
+  return { authorName: name || anonymous, closedAuthor: !!closedAccountNumber(name) }
+}
+
 export function reviewByline(row: Record<string, unknown>) {
   const author = row.author as { anonymous?: boolean; profile?: { name?: string } } | undefined
   const name = author?.anonymous === false ? author.profile?.name : undefined

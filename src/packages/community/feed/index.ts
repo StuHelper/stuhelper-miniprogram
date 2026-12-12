@@ -1,5 +1,4 @@
-import { closedAccountNumber } from '@stuhelper/sdk/validators'
-import { showClosedProfile } from '../../../services/closed-profile'
+import { communityByline, showClosedProfile } from '../../../services/closed-profile'
 import { createIdempotencyKey } from '@stuhelper/sdk/mutation'
 import { queryKeys, staleTimes } from '@stuhelper/sdk/query-keys'
 import { pageLocaleData } from '../../../i18n/index'
@@ -230,8 +229,7 @@ Page({
       title: p.title ?? '',
       body: p.body ?? '',
       channelLabel: t.community.channels[p.channel] ?? p.channel,
-      closedAuthor: !!closedAccountNumber(p.author?.display_name),
-      authorName: p.author?.display_name || t.common.anonymousStudent,
+      ...communityByline(p.author, t.common.anonymousStudent),
       timeText: formatShortDateTime(p.created_at),
       liked: Boolean(p.liked),
       likeCount: p.like_count ?? 0,

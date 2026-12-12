@@ -1,4 +1,4 @@
-import { showClosedProfile } from '../../../services/closed-profile'
+import { communityByline, showClosedProfile } from '../../../services/closed-profile'
 import { createIdempotencyKey } from '@stuhelper/sdk/mutation'
 import { queryKeys, staleTimes } from '@stuhelper/sdk/query-keys'
 import { pageLocaleData } from '../../../i18n/index'
@@ -127,7 +127,7 @@ Page({
     const comments: CommentRow[] = st.rawComments.map((c) => ({
       id: c.id,
       body: c.body,
-      authorName: c.author.display_name || t.common.anonymousStudent,
+      ...communityByline(c.author, t.common.anonymousStudent),
       isViewer: Boolean(c.author.is_viewer),
       revision: c.revision,
       timeText: formatShortDateTime(c.created_at),
@@ -140,7 +140,7 @@ Page({
       title: post.title ?? '',
       body: post.body ?? '',
       channelLabel: t.community.channels[post.channel] ?? post.channel,
-      authorName: post.author?.display_name || t.common.anonymousStudent,
+      ...communityByline(post.author, t.common.anonymousStudent),
       timeText: formatShortDateTime(post.created_at),
       isViewer: Boolean(post.author?.is_viewer),
       liked: Boolean(post.liked),

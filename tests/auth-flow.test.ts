@@ -904,3 +904,10 @@ it('shows the shared closed label only on signed review bylines', async () => {
   expect(reviewByline({ author: { ...author, anonymous: true } })).toEqual({ author_label: '', closedAuthor: false })
   expect(reviewByline({ author: { anonymous: false, profile: { name: 'Member' } } })).toEqual({ author_label: 'Member', closedAuthor: false })
 })
+
+it('ignores supplied names on anonymous community posts before rendering links', async () => {
+  const { communityByline } = await import('../src/services/closed-profile')
+  const display_name = '已注销用户#012345678912'
+  expect(communityByline({ anonymous: true, display_name }, 'Anonymous')).toEqual({ authorName: 'Anonymous', closedAuthor: false })
+  expect(communityByline({ anonymous: false, display_name }, 'Anonymous')).toEqual({ authorName: display_name, closedAuthor: true })
+})

@@ -1,4 +1,4 @@
-import { showClosedProfile } from '../../../services/closed-profile'
+import { communityByline, showClosedProfile } from '../../../services/closed-profile'
 import { createIdempotencyKey } from '@stuhelper/sdk/mutation'
 import { queryKeys, staleTimes } from '@stuhelper/sdk/query-keys'
 import { pageLocaleData } from '../../../i18n/index'
@@ -125,7 +125,7 @@ Page({
     const materials: BoyaMaterialRow[] = st.rawMaterials.map((m) => ({
       id: m.id,
       revision: m.revision,
-      authorName: m.author.display_name || t.common.anonymousStudent,
+      ...communityByline(m.author, t.common.anonymousStudent),
       isViewer: Boolean(m.author.is_viewer),
       timeText: formatShortDateTime(m.created_at),
       tags: (m.attendance_tags ?? []).map((tag) => formatAttendanceTag(tag, t)),
