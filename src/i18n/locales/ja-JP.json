@@ -210,6 +210,9 @@
     "send": "送信"
   },
   "common": {
+    "closedTitle": "退会済みのアカウント",
+    "closedNotice": "このユーザーは退会しました。投稿一覧は表示されません。",
+    "uploader": "アップロード者",
     "all": "すべて",
     "cancel": "キャンセル",
     "save": "保存",

@@ -55,6 +55,7 @@ export interface NormalizedNotification {
   isRead: boolean
   targetKind: string
   targetId: string
+  contextId: string
 }
 
 const isRecord = (v: unknown): v is Record<string, unknown> =>
@@ -271,7 +272,8 @@ export function normalizeNotification(item: NotificationItem, t: Messages): Norm
     title,
     createdAt: formatShortDateTime(asString(item.updated_at) || item.created_at),
     isRead: Boolean(item.read_at),
-    targetKind: asString(item.target?.kind),
-    targetId: asString(item.target?.id),
+    targetKind: item.target_status === 'accessible' ? asString(item.target?.kind) : '',
+    targetId: item.target_status === 'accessible' ? asString(item.target?.id) : '',
+    contextId: item.target_status === 'accessible' ? asString(item.title_params.context_id) : '',
   }
 }

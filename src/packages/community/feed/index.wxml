@@ -69,7 +69,8 @@
           <text class="card-title">{{item.title}}</text>
           <text class="card-body">{{item.body}}</text>
           <view class="foot-row">
-            <text class="caption">{{item.authorName}}</text>
+            <text wx:if="{{item.closedAuthor}}" class="caption" catchtap="showClosedProfile" data-name="{{item.authorName}}">{{item.authorName}}</text>
+            <text wx:else class="caption">{{item.authorName}}</text>
             <view class="react-row">
               <view class="react-pill {{item.liked ? 'react-active' : ''}}" data-id="{{item.id}}" catchtap="onToggleLike">
                 {{t.community.post.like}} {{item.likeCount}}

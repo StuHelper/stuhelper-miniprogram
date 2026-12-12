@@ -26,7 +26,7 @@
     "check": "pnpm run check:i18n && pnpm run typecheck && pnpm run lint && pnpm run build && pnpm run check:bundle && pnpm test"
   },
   "dependencies": {
-    "@stuhelper/sdk": "git+https://github.com/StuHelper/stuhelper-sdk-ts.git#852453e7cffe1dd891db57f6a68324c5fc89b85e"
+    "@stuhelper/sdk": "git+https://github.com/StuHelper/stuhelper-sdk-ts.git#4fadb950cd7770f17784098058e61e466d65cad0"
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",

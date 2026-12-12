@@ -210,6 +210,9 @@
     "send": "Envoyer"
   },
   "common": {
+    "closedTitle": "Compte fermé",
+    "closedNotice": "Cette personne a fermé son compte. Ses publications ne sont plus affichées ici.",
+    "uploader": "Mis en ligne par",
     "all": "Tout",
     "cancel": "Annuler",
     "save": "Enregistrer",

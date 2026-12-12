@@ -210,6 +210,9 @@
     "send": "Send"
   },
   "common": {
+    "closedTitle": "Account closed",
+    "closedNotice": "This user has closed their account. Their content is no longer listed here.",
+    "uploader": "Uploaded by",
     "all": "All",
     "cancel": "Cancel",
     "save": "Save",

@@ -6,6 +6,31 @@ import { normalizeNotification, type NormalizedNotification } from '../../../ser
 import { personalList } from '../../../services/personal-list'
 import { getRuntime } from '../../../services/runtime'
 
+function destination(item: NormalizedNotification) {
+  const rt = getRuntime()
+  const id = encodeURIComponent(item.targetId)
+  if (!id) return
+  switch (item.targetKind) {
+    case 'resource':
+      if (rt.hasCapability(feature.resources)) return `/packages/resources/detail/index?id=${id}`
+      break
+    case 'verification_application':
+    case 'verification_credential':
+    case 'verification_removal_request':
+      if (rt.hasCapability('verification.read')) return '/packages/account/verification/index'
+      break
+    case 'community_post':
+    case 'community_comment':
+    case 'boya_material': {
+      if (!rt.hasCapability('community.posts.read')) return
+      if (item.targetKind === 'community_post') return `/packages/community/post/index?id=${id}`
+      if (!item.contextId) return
+      const page = item.targetKind === 'community_comment' ? 'post' : 'boya'
+      return `/packages/community/${page}/index?id=${encodeURIComponent(item.contextId)}`
+    }
+  }
+}
+
 Page({
   ...personalList<NormalizedNotification>({
     capability: feature.notifications,
@@ -21,9 +46,16 @@ Page({
     },
   }),
 
-  onMarkRead(e: WechatMiniprogram.TouchEvent) {
+  async onMarkRead(e: WechatMiniprogram.TouchEvent) {
     const id = e.currentTarget.dataset.id as string | undefined
-    if (id && this.data.items.some(item => item.id === id && !item.isRead)) return this.markRead(id)
+    const item = this.data.items.find(row => row.id === id)
+    if (!item || this.data.loading || this.data.saving) return
+    const scope = getRuntime().getScopeSignal()
+    if (!item.isRead) await this.markRead(item.id)
+    if (scope.aborted) return
+    const current = this.data.items.find(row => row.id === id)
+    const url = current && destination(current)
+    if (url) wx.navigateTo({ url })
   },
 
   onMarkAllRead() {

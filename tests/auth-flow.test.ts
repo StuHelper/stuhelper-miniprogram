@@ -896,3 +896,11 @@ describe('Mini Program native client scenarios (CLIENT-01..CLIENT-05, CACHE/BATC
     expect(challengePrompts).toBe(0)
   })
 })
+
+it('shows the shared closed label only on signed review bylines', async () => {
+  const { reviewByline } = await import('../src/services/closed-profile')
+  const author = { anonymous: false, profile: { name: '已注销用户#012345678912' } }
+  expect(reviewByline({ author })).toEqual({ author_label: '已注销用户#012345678912', closedAuthor: true })
+  expect(reviewByline({ author: { ...author, anonymous: true } })).toEqual({ author_label: '', closedAuthor: false })
+  expect(reviewByline({ author: { anonymous: false, profile: { name: 'Member' } } })).toEqual({ author_label: 'Member', closedAuthor: false })
+})

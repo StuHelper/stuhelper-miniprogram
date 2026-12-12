@@ -1,3 +1,4 @@
+import { reviewByline, showClosedProfile } from '../../../services/closed-profile'
 import type { CatalogObject, ReviewView } from '@stuhelper/sdk/academic'
 import { feature } from '@stuhelper/sdk/capabilities'
 import type { Favorite } from '@stuhelper/sdk/favorites'
@@ -54,6 +55,7 @@ function courseStateOf(page: object): CoursePageState {
 }
 
 Page({
+  showClosedProfile,
   data: {
     ...pageLocaleData(),
     courseId: '',
@@ -229,7 +231,7 @@ Page({
         reviewCount,
         dimBars,
         resources,
-        reviews: reviewPage.items,
+        reviews: reviewPage.items.map(row => ({ ...row, ...reviewByline(row) })),
       })
       if (rt.session.state.state === 'member') {
         void rt.academic.recordRecentCourse(id).catch(() => {})

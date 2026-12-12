@@ -871,6 +871,42 @@ describe('Built WeChat dist/ runtime & page smoke tests', () => {
     await expect.poll(() => badge, { timeout: 1000 }).toBe(41)
   })
 
+  it('opens only supported and accessible notification destinations without repeating a read', async () => {
+    const destinations: string[] = []
+    const host = createMiniProgramHost(distDir, {
+      setNavigationBarTitle() {},
+      navigateTo({ url }: { url: string }) { destinations.push(url) },
+    })
+    const storage = (host.load('services/storage.js') as typeof import('../src/services/storage')).createMemoryStorage()
+    storage.set('stuhelper.bearer_token', 'synthetic')
+    let writes = 0
+    const rt = (host.load('services/runtime.js') as typeof import('../src/services/runtime')).bootstrapRuntime({
+      baseUrl: 'https://stuhelper.example.edu.cn', storage,
+      request(opts) {
+        const path = new URL(opts.url).pathname
+        const send = (data: unknown) => opts.success({ statusCode: 200, data: JSON.stringify(data) })
+        if (path.endsWith('/system/capabilities')) return send({ api_version: 1, capabilities: ['notifications.inbox', 'resources.read', 'community.posts.read'] })
+        if (path.endsWith('/auth/session')) return send({ authenticated: true, expires_at: '2030-01-01T00:00:00Z', profile: { id: 'member', nickname: 'Tester', revision: 1 } })
+        if (opts.method !== 'GET') writes++
+        const stamp = '2026-12-01T10:00:00Z'
+        return send({ items: ['resource', 'community_comment', 'resource', 'verification_application'].map((kind, i) => ({
+          id: String(i), type: 'interaction', source_module: 'reviews', title_key: 'notifications.interaction.reply',
+          title_params: { context_id: 'root-1' }, target: { kind, id: 'item:+1' },
+          target_status: i === 2 ? 'unavailable' : 'accessible', count: 1, created_at: stamp, read_at: stamp,
+        })), next_cursor: '' })
+      },
+    })
+    await rt.session.reload()
+    const page = host.mountPage('packages/account/notifications/index.js')
+    await (page.onShow as () => Promise<void>)()
+    expect(page.data.items).toHaveLength(4)
+    for (const id of ['0', '1', '2', '3', 'missing']) {
+      await (page.onMarkRead as (event: object) => Promise<void>)({ currentTarget: { dataset: { id } } })
+    }
+    expect(writes).toBe(0)
+    expect(destinations).toEqual(['/packages/resources/detail/index?id=item%3A%2B1', '/packages/community/post/index?id=root-1'])
+  })
+
   it('resumes personal lists after a failed cursor and clears the rows on a school change', async () => {
     const host = createMiniProgramHost(distDir, { setNavigationBarTitle() {} })
     const mem = (host.load('services/storage.js') as typeof import('../src/services/storage')).createMemoryStorage()

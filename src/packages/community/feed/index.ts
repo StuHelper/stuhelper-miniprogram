@@ -1,3 +1,5 @@
+import { closedAccountNumber } from '@stuhelper/sdk/validators'
+import { showClosedProfile } from '../../../services/closed-profile'
 import { createIdempotencyKey } from '@stuhelper/sdk/mutation'
 import { queryKeys, staleTimes } from '@stuhelper/sdk/query-keys'
 import { pageLocaleData } from '../../../i18n/index'
@@ -28,6 +30,7 @@ interface FeedPostRow {
   body: string
   channelLabel: string
   authorName: string
+  closedAuthor: boolean
   timeText: string
   liked: boolean
   likeCount: number
@@ -70,6 +73,7 @@ function stateOf(page: object): FeedPageState {
 }
 
 Page({
+  showClosedProfile,
   data: {
     ...pageLocaleData(),
     enabled: false,
@@ -226,6 +230,7 @@ Page({
       title: p.title ?? '',
       body: p.body ?? '',
       channelLabel: t.community.channels[p.channel] ?? p.channel,
+      closedAuthor: !!closedAccountNumber(p.author?.display_name),
       authorName: p.author?.display_name || t.common.anonymousStudent,
       timeText: formatShortDateTime(p.created_at),
       liked: Boolean(p.liked),

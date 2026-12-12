@@ -1,3 +1,4 @@
+import { showClosedProfile } from '../../../services/closed-profile'
 import { createIdempotencyKey } from '@stuhelper/sdk/mutation'
 import { queryKeys, staleTimes } from '@stuhelper/sdk/query-keys'
 import { pageLocaleData } from '../../../i18n/index'
@@ -50,6 +51,7 @@ function stateOf(page: object): PostPageState {
 }
 
 Page({
+  showClosedProfile,
   data: {
     ...pageLocaleData(),
     canWrite: false,

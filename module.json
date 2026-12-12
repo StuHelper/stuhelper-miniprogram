@@ -40,6 +40,7 @@
       "tests/auth-flow.test.ts#shares the unread summary, keeps a write receipt ahead of an older read and forgets it on school change"
     ],
     "NT-02": [
+      "tests/dist-smoke.test.ts#opens only supported and accessible notification destinations without repeating a read",
       "tests/dist-smoke.test.ts#keeps a notification preview on summary failure without inventing an unread total or date"
     ],
     "FAV-01": [

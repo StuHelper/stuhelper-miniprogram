@@ -1,3 +1,4 @@
+import { reviewByline, showClosedProfile } from '../../../services/closed-profile'
 import type { CatalogObject, ReviewView } from '@stuhelper/sdk/academic'
 import { feature } from '@stuhelper/sdk/capabilities'
 import type { Favorite } from '@stuhelper/sdk/favorites'
@@ -27,6 +28,7 @@ function teacherStateOf(page: object): TeacherPageState {
 }
 
 Page({
+  showClosedProfile,
   data: {
     ...pageLocaleData(),
     teacherId: '',
@@ -115,7 +117,7 @@ Page({
           : Promise.resolve({ items: [] as ReviewView[], next: '' }),
       ])
       if (reqId !== st.reqSeq || rt.getScopeEpoch() !== startEpoch) return
-      this.setData({ teacher, reviews: reviewPage.items })
+      this.setData({ teacher, reviews: reviewPage.items.map(row => ({ ...row, ...reviewByline(row) })) })
       if (rt.session.state.state === 'member' && favoritesEnabled) {
         const favMap = await rt.favorites.lookup('teacher', [id], controller.signal).catch(() => new Map<string, Favorite>())
         if (reqId === st.reqSeq && rt.getScopeEpoch() === startEpoch) {

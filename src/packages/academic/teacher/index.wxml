@@ -21,6 +21,7 @@
     <view class="card-title" style="margin: 8rpx 4rpx 16rpx;">{{t.academic.reviews}}</view>
     <view wx:if="{{reviews.length === 0}}" class="card empty-state">{{t.app.empty}}</view>
     <view wx:for="{{reviews}}" wx:key="id" class="card">
+      <text class="review-author" data-name="{{item.author_label}}" bindtap="showClosedProfile">{{item.author_label || t.common.anonymousStudent}}</text>
       <view wx:if="{{item.title}}" class="card-title">{{item.title}}</view>
       <view class="review-body">{{item.body}}</view>
     </view>

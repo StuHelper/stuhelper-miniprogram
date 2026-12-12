@@ -210,6 +210,9 @@
     "send": "发送"
   },
   "common": {
+    "closedTitle": "账号已经注销",
+    "closedNotice": "用户已将自己账号注销，所属内容已无法查看。",
+    "uploader": "上传者",
     "all": "全部",
     "cancel": "取消",
     "save": "保存",

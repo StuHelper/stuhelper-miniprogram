@@ -210,6 +210,9 @@
     "send": "전송"
   },
   "common": {
+    "closedTitle": "탈퇴한 계정",
+    "closedNotice": "사용자가 탈퇴하여 이 페이지에서는 게시물을 볼 수 없습니다.",
+    "uploader": "업로더",
     "all": "전체",
     "cancel": "취소",
     "save": "저장",

@@ -1,3 +1,4 @@
+import { showClosedProfile } from '../../../services/closed-profile'
 import { feature } from '@stuhelper/sdk/capabilities'
 import { ApiError, buildApiError } from '@stuhelper/sdk/errors'
 import type { Favorite } from '@stuhelper/sdk/favorites'
@@ -72,6 +73,7 @@ function resDetailStateOf(page: object): ResourceDetailPageState {
 }
 
 Page({
+  showClosedProfile,
   data: {
     ...pageLocaleData(),
     resourceId: '',

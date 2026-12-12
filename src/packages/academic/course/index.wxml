@@ -74,7 +74,7 @@
       <view wx:if="{{reviews.length === 0}}" class="card empty-state">{{t.app.empty}}</view>
       <view wx:for="{{reviews}}" wx:key="id" class="card review-card">
         <view class="review-head">
-          <text class="review-author">{{item.author_label || t.common.anonymousStudent}}</text>
+          <text class="review-author" data-name="{{item.author_label}}" bindtap="showClosedProfile">{{item.author_label || t.common.anonymousStudent}}</text>
           <text class="caption">{{item.created_at || ''}}</text>
         </view>
         <view wx:if="{{item.title}}" class="review-title">{{item.title}}</view>

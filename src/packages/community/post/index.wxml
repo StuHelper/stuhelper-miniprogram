@@ -5,7 +5,7 @@
     <view class="card post-card">
       <view class="meta-row">
         <text class="badge">{{channelLabel}}</text>
-        <text class="caption">{{authorName}} · {{timeText}}</text>
+        <text class="caption"><text bindtap="showClosedProfile" data-name="{{authorName}}">{{authorName}}</text> · {{timeText}}</text>
       </view>
       <text class="post-title">{{title}}</text>
       <text class="post-body">{{body}}</text>
@@ -46,7 +46,7 @@
     <view wx:if="{{comments.length === 0}}" class="card empty-state">{{t.community.post.noComments}}</view>
     <view wx:else class="comment-list">
       <view wx:for="{{comments}}" wx:key="id" class="card comment-item">
-        <text class="caption">{{item.authorName}} · {{item.timeText}}</text>
+        <text class="caption"><text bindtap="showClosedProfile" data-name="{{item.authorName}}">{{item.authorName}}</text> · {{item.timeText}}</text>
         <text class="comment-body">{{item.body}}</text>
       </view>
     </view>
