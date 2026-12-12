@@ -3,11 +3,11 @@ import { queryKeys, staleTimes } from '@stuhelper/sdk/query-keys'
 import { pageLocaleData } from '../../../i18n/index'
 import {
   createCommunityClient,
-  formatShortDateTime,
   isCommunityWriteEnabled,
   type CommunityComment,
   type CommunityPost,
 } from '../../../services/community'
+import { formatShortDateTime } from '../../../services/date-time'
 import {
   bindRateLimitCountdown,
   formatGuardErrorMessage,

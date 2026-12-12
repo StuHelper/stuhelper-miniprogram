@@ -4,6 +4,7 @@ import type { Favorite } from '@stuhelper/sdk/favorites'
 import { queryKeys, staleTimes } from '@stuhelper/sdk/query-keys'
 import { getLocale, localeLabels, onLocaleReady, pageLocaleData } from '../../i18n/index'
 import { defaultNavMetrics, getNavMetrics } from '../../services/layout'
+import { openPersonalTarget } from '../../services/personal-list'
 import { getRuntime } from '../../services/runtime'
 
 function sbSvg(body: string, stroke: string): string {
@@ -61,6 +62,10 @@ Page({
     nickname: '',
     bio: '',
     avatarLetter: 'S',
+    reviewsNext: false,
+    favoritesNext: false,
+    reviewsFailed: false,
+    favoritesFailed: false,
     myReviews: [] as ReviewView[],
     favorites: [] as Favorite[],
   },
@@ -117,11 +122,11 @@ Page({
     if (rt.session.state.state === 'loading') {
       await rt.session.reload()
     }
-    if (reqId !== meReqSeq) return
+    if (controller.signal.aborted || reqId !== meReqSeq) return
 
     const startEpoch = rt.getScopeEpoch()
     await rt.ensureCapabilities()
-    if (reqId !== meReqSeq || rt.getScopeEpoch() !== startEpoch) return
+    if (controller.signal.aborted || reqId !== meReqSeq || rt.getScopeEpoch() !== startEpoch) return
 
     const snap = rt.session.state
     const loc = pageLocaleData()
@@ -138,24 +143,28 @@ Page({
     let myReviews: ReviewView[] = []
     let favorites: Favorite[] = []
     let campusEligible = false
+    let reviewsNext = false
+    let favoritesNext = false
+    let reviewsFailed = false
+    let favoritesFailed = false
     if (snap.state === 'member') {
       const [revRes, favRes, verRes] = await Promise.allSettled([
         reviewsEnabled
           ? rt.fetchScoped(
-              queryKeys.reviews.mine(scope, { limit: 20 }),
-              (signal) => rt.academic.myEntries({ limit: 20 }, signal),
+              queryKeys.reviews.mine(scope, { sort: 'newest' }),
+              (signal) => rt.academic.myEntries({ sort: 'newest' }, signal),
               staleTimes.feed,
               controller.signal,
             )
-          : Promise.resolve({ items: [] as ReviewView[] }),
+          : Promise.resolve({ items: [] as ReviewView[], next: '' }),
         favoritesEnabled
           ? rt.fetchScoped(
-              queryKeys.favorites.items(scope, { limit: 30 }),
-              (signal) => rt.favorites.items({ limit: 30 }, signal),
+              queryKeys.favorites.items(scope),
+              (signal) => rt.favorites.items({}, signal),
               staleTimes.feed,
               controller.signal,
             )
-          : Promise.resolve({ items: [] as Favorite[] }),
+          : Promise.resolve({ items: [] as Favorite[], next: '' }),
         rt.fetchScoped(
           queryKeys.verification.summary(scope),
           (signal) => rt.verification.summary(signal),
@@ -163,9 +172,15 @@ Page({
           controller.signal,
         ),
       ])
-      if (reqId !== meReqSeq || rt.getScopeEpoch() !== startEpoch) return
-      if (revRes.status === 'fulfilled') myReviews = revRes.value.items
-      if (favRes.status === 'fulfilled') favorites = favRes.value.items
+      if (controller.signal.aborted || reqId !== meReqSeq || rt.getScopeEpoch() !== startEpoch) return
+      if (revRes.status === 'fulfilled') {
+        myReviews = revRes.value.items
+        reviewsNext = Boolean(revRes.value.next)
+      } else reviewsFailed = true
+      if (favRes.status === 'fulfilled') {
+        favorites = favRes.value.items
+        favoritesNext = Boolean(favRes.value.next)
+      } else favoritesFailed = true
       if (verRes.status === 'fulfilled') campusEligible = Boolean(verRes.value.campus_eligibility)
     }
 
@@ -181,8 +196,9 @@ Page({
       nickname,
       bio: typeof rawBio === 'string' && rawBio ? rawBio : loc.t.common.campusMember,
       avatarLetter: nickname.slice(0, 1).toUpperCase() || 'S',
-      myReviews,
-      favorites,
+      subTab: reviewsEnabled && favoritesEnabled ? this.data.subTab : reviewsEnabled ? 'reviews' : 'saves',
+      myReviews, reviewsNext, reviewsFailed,
+      favorites, favoritesNext, favoritesFailed,
     })
   },
 
@@ -268,23 +284,7 @@ Page({
     wx.navigateTo({ url: '/packages/account/notifications/index' })
   },
 
-  onOpenCourse(e: WechatMiniprogram.TouchEvent) {
-    const id = e.currentTarget.dataset.id as string | undefined
-    if (id) wx.navigateTo({ url: `/packages/academic/course/index?id=${encodeURIComponent(id)}` })
-  },
-
-  onOpenFavoriteItem(e: WechatMiniprogram.TouchEvent) {
-    const kind = e.currentTarget.dataset.kind as string | undefined
-    const id = e.currentTarget.dataset.id as string | undefined
-    if (!id) return
-    if (kind === 'resource') {
-      wx.navigateTo({ url: `/packages/resources/detail/index?id=${encodeURIComponent(id)}` })
-    } else if (kind === 'teacher') {
-      wx.navigateTo({ url: `/packages/academic/teacher/index?id=${encodeURIComponent(id)}` })
-    } else {
-      wx.navigateTo({ url: `/packages/academic/course/index?id=${encodeURIComponent(id)}` })
-    }
-  },
+  onOpenTarget: openPersonalTarget,
 
   onOpenVerification() {
     this.setSidebar(false)

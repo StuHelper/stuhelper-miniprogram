@@ -1,6 +1,7 @@
 import type { OwnSchedule } from '@stuhelper/sdk/academic'
 import type { NotificationItem } from '@stuhelper/sdk/notifications'
 import type { Messages } from '../i18n/index'
+import { formatShortDateTime } from './date-time'
 
 export interface NormalizedDirectoryEntry {
   id: string
@@ -254,17 +255,7 @@ export function normalizeNotificationTitleKey(rawKey: string): string {
   return rawKey.replace(/^notifications\./, '').replace(/\./g, '_')
 }
 
-/**
- * Normalizes a `Notification` record using authoritative `read_at` (falling back to `read`)
- * and renders a localized title from the authoritative dotted OpenAPI `TitleKey`
- * (e.g. `notifications.interaction.reply`) + `title_params` (`content_name`, `content_name_state`) + `count`.
- */
 export function normalizeNotification(item: NotificationItem, t: Messages): NormalizedNotification {
-  const raw = item as unknown as Record<string, unknown>
-  const readAt = raw.read_at
-  const isRead = typeof readAt === 'string'
-    ? readAt.length > 0
-    : (readAt === null ? false : Boolean(raw.read))
   const catalog = t.notificationTitles as Record<string, string>
   const normalizedKey = normalizeNotificationTitleKey(item.title_key)
   const template = catalog[normalizedKey] ?? catalog[item.title_key] ?? t.messages.systemTitle
@@ -274,13 +265,13 @@ export function normalizeNotification(item: NotificationItem, t: Messages): Norm
   if (contentState === 'available' && contentName) {
     title = `${title} · ${contentName}`
   }
-  const target = isRecord(raw.target) ? raw.target : {}
+  if (typeof item.count === 'number' && item.count > 1) title += ` × ${item.count}`
   return {
     id: item.id,
     title,
-    createdAt: item.created_at,
-    isRead,
-    targetKind: asString(target.kind),
-    targetId: asString(target.id),
+    createdAt: formatShortDateTime(asString(item.updated_at) || item.created_at),
+    isRead: Boolean(item.read_at),
+    targetKind: asString(item.target?.kind),
+    targetId: asString(item.target?.id),
   }
 }

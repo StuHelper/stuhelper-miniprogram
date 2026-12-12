@@ -4,12 +4,7 @@
     <view class="chip" bindtap="onMarkAllRead">{{t.account.markAllRead}}</view>
   </view>
 
-  <view wx:if="{{loading}}" class="empty-state">{{t.app.loading}}</view>
-  <view wx:elif="{{error}}" class="card">
-    <view class="muted">{{error}}</view>
-  </view>
-  <view wx:elif="{{items.length === 0}}" class="card empty-state">{{t.app.empty}}</view>
-
+  <view wx:if="{{!items.length && !next && !error && !loading}}" class="card empty-state">{{t.app.empty}}</view>
   <view
     wx:for="{{items}}"
     wx:key="id"
@@ -26,4 +21,10 @@
     </view>
     <view class="caption" style="margin-top: 8rpx;">{{item.createdAt}}</view>
   </view>
+  <view wx:if="{{error}}" class="card">
+    <view class="muted">{{error}}</view>
+    <button class="btn-secondary" bindtap="onRetry">{{t.app.retry}}</button>
+  </view>
+  <view wx:elif="{{loading}}" class="empty-state">{{t.app.loading}}</view>
+  <button wx:elif="{{next}}" class="btn-secondary" disabled="{{saving}}" bindtap="onLoadMore">{{t.directory.loadMore}}</button>
 </view>

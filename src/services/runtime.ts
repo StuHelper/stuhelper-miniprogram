@@ -10,24 +10,18 @@ import {
 import { CapabilitiesStore, PlatformApi } from '@stuhelper/sdk/capabilities'
 import { createCatalogDomain } from '@stuhelper/sdk/domains/catalog'
 import { createSdkClient, type SdkClient } from '@stuhelper/sdk/domains/client'
-import {
-  fetchNotificationPreferences,
-  fetchNotificationsUnreadSummary,
-  postNotificationRead,
-  postNotificationsReadAll,
-  putNotificationPreferences,
-} from '@stuhelper/sdk/domains/notifications'
 import { createProfilesDomain } from '@stuhelper/sdk/domains/profiles'
 import { createReviewsDomain } from '@stuhelper/sdk/domains/reviews'
 import { ApiError } from '@stuhelper/sdk/errors'
 import { FavoritesClient } from '@stuhelper/sdk/favorites'
 import type { ChallengeHandler, GuardChallengeCoordinator } from '@stuhelper/sdk/guard'
 import { LegalClient } from '@stuhelper/sdk/legal'
-import { NotificationsClient, type NotificationBox } from '@stuhelper/sdk/notifications'
+import { NotificationsClient, type NotificationBox, type UnreadSummary } from '@stuhelper/sdk/notifications'
 import {
   clearScopeQueries,
   createScopedQueryClient,
   normalizeScope,
+  queryKeys,
   resetAccountCache,
   staleTimes,
   type QueryScope,
@@ -37,7 +31,6 @@ import { SessionApi, SessionMachine } from '@stuhelper/sdk/session'
 import {
   EtagMemoryCache,
   HttpClient,
-  unwrapValidated,
   type Transport,
 } from '@stuhelper/sdk/transport'
 import {
@@ -68,17 +61,6 @@ export interface RuntimeBatchers {
   readonly courseReviewSummaries: ReviewSummaryBatcher
   readonly teacherReviewSummaries: ReviewSummaryBatcher
   readonly publicProfiles: PublicProfileBatcher
-}
-
-export interface NotificationPreferences {
-  reply_enabled: boolean
-  like_enabled: boolean
-}
-
-export interface UnreadCountReceipt {
-  count: number
-  by_box?: Record<string, number>
-  by_type?: Record<string, number>
 }
 
 export interface Runtime {
@@ -117,13 +99,10 @@ export interface Runtime {
     staleTime?: number,
     externalSignal?: AbortSignal,
   ): Promise<T>
-  getUnreadSummary(signal?: AbortSignal): Promise<UnreadCountReceipt>
-  markNotificationRead(id: string, signal?: AbortSignal): Promise<UnreadCountReceipt>
-  markAllNotificationsRead(box?: NotificationBox, signal?: AbortSignal): Promise<UnreadCountReceipt>
-  getNotificationPreferences(signal?: AbortSignal): Promise<NotificationPreferences>
-  setNotificationPreferences(prefs: Partial<NotificationPreferences>, signal?: AbortSignal): Promise<NotificationPreferences>
-  getUnreadNotifications(): number
-  setUnreadNotifications(count: number): void
+  getUnreadSummary(signal?: AbortSignal): Promise<UnreadSummary>
+  markNotificationRead(id: string, signal?: AbortSignal): Promise<UnreadSummary>
+  markAllNotificationsRead(box?: NotificationBox, signal?: AbortSignal): Promise<UnreadSummary>
+  getUnreadNotifications(): number | null
 }
 
 export interface CreateRuntimeOptions {
@@ -154,36 +133,6 @@ function combineSignals(signals: Array<AbortSignal | undefined>): { signal: Abor
     cleanup: () => {
       for (const s of active) s.removeEventListener('abort', onAbort)
     },
-  }
-}
-
-function parsePreferences(value: unknown): NotificationPreferences {
-  if (!value || typeof value !== 'object' || Array.isArray(value)) {
-    throw new ApiError('incompatible')
-  }
-  const obj = value as Record<string, unknown>
-  if (typeof obj.reply_enabled !== 'boolean' || typeof obj.like_enabled !== 'boolean') {
-    throw new ApiError('incompatible')
-  }
-  return {
-    reply_enabled: obj.reply_enabled,
-    like_enabled: obj.like_enabled,
-  }
-}
-
-function parseUnreadReceipt(value: unknown): UnreadCountReceipt {
-  if (!value || typeof value !== 'object' || Array.isArray(value)) {
-    throw new ApiError('incompatible')
-  }
-  const obj = value as Record<string, unknown>
-  const count = typeof obj.count === 'number' && Number.isFinite(obj.count)
-    ? obj.count
-    : (typeof obj.total === 'number' && Number.isFinite(obj.total) ? obj.total : null)
-  if (count === null) throw new ApiError('incompatible')
-  return {
-    count,
-    by_box: obj.by_box && typeof obj.by_box === 'object' ? (obj.by_box as Record<string, number>) : undefined,
-    by_type: obj.by_type && typeof obj.by_type === 'object' ? (obj.by_type as Record<string, number>) : undefined,
   }
 }
 
@@ -258,7 +207,6 @@ export function createRuntime(options: CreateRuntimeOptions = {}): Runtime {
     options.schoolId !== undefined
       ? (options.schoolId?.trim() || null)
       : (storage.get(SCHOOL_ID_KEY)?.trim() || null)
-  let unreadNotifications = 0
   let authEpoch = 1
   let tokenEpoch = 1
   let scopeEpoch = 1
@@ -360,7 +308,6 @@ export function createRuntime(options: CreateRuntimeOptions = {}): Runtime {
     etagCache.clear()
     guard.clearPass()
     rateLimit.clear()
-    unreadNotifications = 0
   }
 
   const clearAccountCaches = async () => {
@@ -454,6 +401,19 @@ export function createRuntime(options: CreateRuntimeOptions = {}): Runtime {
 
   const hasCapability = (...required: string[]): boolean => {
     return capabilities.state.status === 'ready' && capabilities.has(...required)
+  }
+
+  // A read receipt is the latest count for the exact account and school that made the change.
+  async function recordRead(write: Promise<UnreadSummary>) {
+    const context = scope()
+    const { signal } = scopeController
+    const receipt = await write
+    if (signal.aborted) throw new ApiError('cancelled')
+    await queryClient.cancelQueries({ queryKey: queryKeys.notifications.all(context) })
+    if (signal.aborted) throw new ApiError('cancelled')
+    queryClient.setQueryData(queryKeys.notifications.unread(context), receipt)
+    await queryClient.invalidateQueries({ queryKey: queryKeys.notifications.list(context) })
+    return receipt
   }
 
   const runtime: Runtime = {
@@ -552,24 +512,22 @@ export function createRuntime(options: CreateRuntimeOptions = {}): Runtime {
         )
       })
     },
-    async getUnreadSummary(signal?: AbortSignal) {
-      return unwrapValidated(await fetchNotificationsUnreadSummary(sdk.notifications, signal), parseUnreadReceipt)
+    getUnreadNotifications() {
+      return queryClient.getQueryData<UnreadSummary>(queryKeys.notifications.unread(scope()))?.count ?? null
     },
-    async markNotificationRead(id: string, signal?: AbortSignal) {
-      return unwrapValidated(await postNotificationRead(sdk.notifications, id, signal), parseUnreadReceipt, { write: true })
+    getUnreadSummary(signal?: AbortSignal) {
+      return runtime.fetchScoped(
+        queryKeys.notifications.unread(scope()),
+        request => runtime.notifications.summary(request),
+        staleTimes.realtime,
+        signal,
+      )
     },
-    async markAllNotificationsRead(box?: NotificationBox, signal?: AbortSignal) {
-      return unwrapValidated(await postNotificationsReadAll(sdk.notifications, box, signal), parseUnreadReceipt, { write: true })
+    markNotificationRead(id: string, signal?: AbortSignal) {
+      return recordRead(runtime.notifications.read(id, signal))
     },
-    async getNotificationPreferences(signal?: AbortSignal) {
-      return unwrapValidated(await fetchNotificationPreferences(sdk.notifications, signal), parsePreferences)
-    },
-    async setNotificationPreferences(prefs: Partial<NotificationPreferences>, signal?: AbortSignal) {
-      return unwrapValidated(await putNotificationPreferences(sdk.notifications, prefs, signal), parsePreferences, { write: true })
-    },
-    getUnreadNotifications: () => unreadNotifications,
-    setUnreadNotifications: (count: number) => {
-      unreadNotifications = Math.max(0, Math.floor(count))
+    markAllNotificationsRead(box?: NotificationBox, signal?: AbortSignal) {
+      return recordRead(runtime.notifications.readAll(box, signal))
     },
   }
 

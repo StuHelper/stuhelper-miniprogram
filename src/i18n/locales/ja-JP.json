@@ -6,6 +6,7 @@
     "empty": "データがありません",
     "unavailable": "サービスを一時的に利用できません。しばらくしてからお試しください。",
     "moduleDisabled": "この機能モジュールは現在無効です。",
+    "scopeChanged": "アカウントまたは学校が変更されました。一覧を再読み込みしてください。",
     "loginRequired": "先に StuHelper アカウントへログインしてください。"
   },
   "tabs": {
@@ -366,7 +367,7 @@
     "stateDeleted": "削除済み"
   },
   "messages": {
-    "searchPlaceholder": "通知を検索",
+    "searchPlaceholder": "最近の通知を検索",
     "quickLikes": "お気に入り",
     "quickVerification": "認証状態",
     "quickNotifications": "通知一覧",

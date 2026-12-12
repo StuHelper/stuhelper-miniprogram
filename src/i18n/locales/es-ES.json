@@ -6,6 +6,7 @@
     "empty": "Sin contenido todavía",
     "unavailable": "Servicio no disponible temporalmente. Inténtalo más tarde.",
     "moduleDisabled": "Este módulo está deshabilitado actualmente.",
+    "scopeChanged": "Ha cambiado la cuenta o el centro educativo. Vuelve a cargar la lista.",
     "loginRequired": "Inicia sesión en tu cuenta de StuHelper primero."
   },
   "tabs": {
@@ -366,7 +367,7 @@
     "stateDeleted": "Eliminado"
   },
   "messages": {
-    "searchPlaceholder": "Buscar notificaciones",
+    "searchPlaceholder": "Buscar en notificaciones recientes",
     "quickLikes": "Guardados",
     "quickVerification": "Verificación",
     "quickNotifications": "Avisos",

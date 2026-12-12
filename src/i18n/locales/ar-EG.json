@@ -6,6 +6,7 @@
     "empty": "لا يوجد محتوى حالياً",
     "unavailable": "الخدمة غير متاحة مؤقتاً، يرجى المحاولة لاحقاً.",
     "moduleDisabled": "هذه الوحدة معطلة حالياً.",
+    "scopeChanged": "تغيّر الحساب أو الجامعة. يُرجى إعادة تحميل القائمة.",
     "loginRequired": "يرجى تسجيل الدخول إلى حساب StuHelper أولاً."
   },
   "tabs": {
@@ -366,7 +367,7 @@
     "stateDeleted": "محذوف"
   },
   "messages": {
-    "searchPlaceholder": "البحث في الإشعارات",
+    "searchPlaceholder": "ابحث في الإشعارات الأخيرة",
     "quickLikes": "المحفوظات",
     "quickVerification": "التحقق",
     "quickNotifications": "الإشعارات",

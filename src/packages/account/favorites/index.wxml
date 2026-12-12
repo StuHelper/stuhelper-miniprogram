@@ -1,17 +1,18 @@
 <view class="page-shell no-tabbar {{rtl ? 'rtl' : ''}}">
-  <view wx:if="{{loading}}" class="empty-state">{{t.app.loading}}</view>
-  <view wx:elif="{{error}}" class="card">
-    <view class="muted">{{error}}</view>
-  </view>
-  <view wx:elif="{{items.length === 0}}" class="card empty-state">{{t.app.empty}}</view>
-
+  <view wx:if="{{!items.length && !next && !error && !loading}}" class="card empty-state">{{t.app.empty}}</view>
   <view wx:for="{{items}}" wx:key="id" class="card fav-row row">
-    <view data-kind="{{item.kind}}" data-target="{{item.target_id}}" bindtap="onOpen">
-      <view class="card-title">{{item.target_name || item.target_id}}</view>
-      <view class="caption">{{item.kind}}</view>
+    <view class="group-body" data-kind="{{item.kind}}" data-id="{{item.target_id}}" bindtap="onOpen">
+      <view wx:if="{{item.title}}" class="card-title">{{item.title}}</view>
+      <view class="caption">{{item.kind === 'course' ? t.directory.courses : item.kind === 'resource' ? t.directory.resources : t.directory.teachers}}</view>
     </view>
-    <view class="chip" data-id="{{item.id}}" data-rev="{{item.revision}}" bindtap="onRemove">
+    <button class="btn-secondary" disabled="{{loading || saving}}" data-id="{{item.id}}" data-rev="{{item.revision}}" bindtap="onRemove">
       {{t.account.removeFavorite}}
-    </view>
+    </button>
   </view>
+  <view wx:if="{{error}}" class="card">
+    <view class="muted">{{error}}</view>
+    <button class="btn-secondary" bindtap="onRetry">{{t.app.retry}}</button>
+  </view>
+  <view wx:elif="{{loading}}" class="empty-state">{{t.app.loading}}</view>
+  <button wx:elif="{{next}}" class="btn-secondary" disabled="{{saving}}" bindtap="onLoadMore">{{t.directory.loadMore}}</button>
 </view>

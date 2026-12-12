@@ -6,6 +6,7 @@
     "empty": "Пока пусто",
     "unavailable": "Сервис временно недоступен. Попробуйте позже.",
     "moduleDisabled": "Этот модуль сейчас отключён.",
+    "scopeChanged": "Аккаунт или учебное заведение изменились. Обновите список.",
     "loginRequired": "Сначала войдите в аккаунт StuHelper."
   },
   "tabs": {
@@ -366,7 +367,7 @@
     "stateDeleted": "Удалён"
   },
   "messages": {
-    "searchPlaceholder": "Поиск уведомлений",
+    "searchPlaceholder": "Поиск по последним уведомлениям",
     "quickLikes": "Избранное",
     "quickVerification": "Проверка",
     "quickNotifications": "Уведомления",

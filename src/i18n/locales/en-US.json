@@ -6,6 +6,7 @@
     "empty": "Nothing here yet",
     "unavailable": "Service temporarily unavailable. Please try again later.",
     "moduleDisabled": "This module is currently disabled.",
+    "scopeChanged": "Your account or school changed. Reload the list.",
     "loginRequired": "Please sign in to your StuHelper account first."
   },
   "tabs": {
@@ -366,7 +367,7 @@
     "stateDeleted": "Deleted"
   },
   "messages": {
-    "searchPlaceholder": "Search notifications",
+    "searchPlaceholder": "Search recent notifications",
     "quickLikes": "Saved & likes",
     "quickVerification": "Verification",
     "quickNotifications": "Notifications",

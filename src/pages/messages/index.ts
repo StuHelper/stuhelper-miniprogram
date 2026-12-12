@@ -20,7 +20,8 @@ Page({
     ...defaultNavMetrics(),
     showSearch: false,
     query: '',
-    notifyUnread: 0,
+    notifyUnread: null as number | null,
+    previewFailed: false,
     favoritesEnabled: false,
     verificationEnabled: false,
     notificationsEnabled: false,
@@ -35,7 +36,6 @@ Page({
       ...loc,
       ...getNavMetrics(),
       latestSysText: this.data.latestSysText || loc.t.messages.noNewNotice,
-      latestSysTime: this.data.latestSysTime || loc.t.common.today,
     })
     messagesUnsubLocale?.()
     messagesUnsubLocale = onLocaleReady(() => {
@@ -87,11 +87,11 @@ Page({
     messagesController = controller
     const reqId = ++messagesReqSeq
     if (rt.session.state.state === 'loading') await rt.session.reload()
-    if (reqId !== messagesReqSeq) return
+    if (controller.signal.aborted || reqId !== messagesReqSeq) return
     const startEpoch = rt.getScopeEpoch()
 
     await rt.ensureCapabilities()
-    if (reqId !== messagesReqSeq || rt.getScopeEpoch() !== startEpoch) return
+    if (controller.signal.aborted || reqId !== messagesReqSeq || rt.getScopeEpoch() !== startEpoch) return
     const loc = pageLocaleData()
     const favoritesEnabled = rt.hasCapability(feature.favorites)
     const verificationEnabled = rt.hasCapability('verification.read')
@@ -107,36 +107,27 @@ Page({
           staleTimes.realtime,
           controller.signal,
         ),
-        rt.fetchScoped(
-          queryKeys.notifications.unread(rt.scope()),
-          (signal) => rt.getUnreadSummary(signal),
-          staleTimes.realtime,
-          controller.signal,
-        ),
+        rt.getUnreadSummary(controller.signal),
       ])
-      if (reqId !== messagesReqSeq || rt.getScopeEpoch() !== startEpoch) return
+      if (controller.signal.aborted || reqId !== messagesReqSeq || rt.getScopeEpoch() !== startEpoch) return
       if (pageRes.status === 'fulfilled') notifications = pageRes.value.items
       const normalized = notifications.map((item) => normalizeNotification(item, loc.t))
-      const unreadTotal = summaryRes.status === 'fulfilled'
-        ? summaryRes.value.count
-        : normalized.filter((n) => !n.isRead).length
       const q = this.data.query.trim().toLowerCase()
       const filtered = q
         ? normalized.filter((n) => n.title.toLowerCase().includes(q))
         : normalized
       const latest = filtered[0]
-      rt.setUnreadNotifications(unreadTotal)
       this.setData({
         favoritesEnabled,
         verificationEnabled,
         notificationsEnabled,
         reviewsEnabled,
-        notifyUnread: unreadTotal,
-        latestSysText: latest ? latest.title : loc.t.messages.systemDefaultSub,
-        latestSysTime: latest ? latest.createdAt : loc.t.common.today,
+        notifyUnread: rt.getUnreadNotifications(),
+        previewFailed: pageRes.status === 'rejected' || summaryRes.status === 'rejected',
+        latestSysText: latest?.title ?? (pageRes.status === 'rejected' ? '' : q ? loc.t.app.empty : loc.t.messages.noNewNotice),
+        latestSysTime: latest?.createdAt ?? '',
       })
     } else {
-      rt.setUnreadNotifications(0)
       this.setData({
         favoritesEnabled,
         verificationEnabled,
@@ -144,7 +135,8 @@ Page({
         reviewsEnabled,
         notifyUnread: 0,
         latestSysText: loc.t.messages.systemDefaultSub,
-        latestSysTime: loc.t.common.today,
+        latestSysTime: '',
+        previewFailed: false,
       })
     }
 
@@ -193,10 +185,8 @@ Page({
     markingAllRead = true
     const startEpoch = rt.getScopeEpoch()
     try {
-      const summary = await rt.markAllNotificationsRead()
+      await rt.markAllNotificationsRead()
       if (rt.getScopeEpoch() !== startEpoch) return
-      rt.setUnreadNotifications(summary.count)
-      await rt.queryClient.invalidateQueries({ queryKey: queryKeys.notifications.all(rt.scope()) })
       wx.showToast({ title: this.data.t.messages.markedAllRead, icon: 'none' })
       void this.refresh()
     } catch (error) {

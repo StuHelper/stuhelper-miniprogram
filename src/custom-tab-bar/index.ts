@@ -99,7 +99,7 @@ Component({
       const isDark = detectDarkTheme()
       let msgBadge = 0
       try {
-        msgBadge = getRuntime().getUnreadNotifications()
+        msgBadge = getRuntime().getUnreadNotifications() ?? 0
       } catch {
         // Ignore before runtime init.
       }

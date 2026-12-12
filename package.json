@@ -26,11 +26,11 @@
     "check": "pnpm run check:i18n && pnpm run typecheck && pnpm run lint && pnpm run build && pnpm run check:bundle && pnpm test"
   },
   "dependencies": {
-    "@stuhelper/sdk": "git+https://github.com/StuHelper/stuhelper-sdk-ts.git#cefd831d0b38505e159d2e3946fd69a12726442e"
+    "@stuhelper/sdk": "git+https://github.com/StuHelper/stuhelper-sdk-ts.git#d829372c15100da5de6417765bad0202758f080c"
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",
-    "@stuhelper/engineering-tools": "git+https://github.com/StuHelper/stuhelper-tooling.git#0647278b104ba0c3a53e0795d78625d7a73248ab",
+    "@stuhelper/engineering-tools": "git+https://github.com/StuHelper/stuhelper-tooling.git#cd7c723da31e5f70454f40a34c6edc4997252a8c",
     "@tsconfig/node24": "24.0.5",
     "@types/node": "24.19.4",
     "esbuild": "0.28.2",
