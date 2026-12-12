@@ -74,7 +74,7 @@
     <view wx:else class="mat-list">
       <view wx:for="{{materials}}" wx:key="id" class="card mat-card">
         <view class="meta-row">
-          <text class="caption">{{item.authorName}} · {{item.timeText}}</text>
+          <text class="caption"><text bindtap="showClosedProfile" data-name="{{item.authorName}}">{{item.authorName}}</text> · {{item.timeText}}</text>
           <text
             wx:if="{{item.isViewer}}"
             class="del-link"

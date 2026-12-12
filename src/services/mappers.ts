@@ -55,6 +55,10 @@ export interface NormalizedNotification {
   isRead: boolean
   targetKind: string
   targetId: string
+  contextId: string
+  titleKey: string
+  params: Record<string, string>
+  count: number
 }
 
 const isRecord = (v: unknown): v is Record<string, unknown> =>
@@ -255,23 +259,30 @@ export function normalizeNotificationTitleKey(rawKey: string): string {
   return rawKey.replace(/^notifications\./, '').replace(/\./g, '_')
 }
 
-export function normalizeNotification(item: NotificationItem, t: Messages): NormalizedNotification {
+export function notificationTitle(item: Pick<NormalizedNotification, 'titleKey' | 'params' | 'count'>, t: Messages) {
   const catalog = t.notificationTitles as Record<string, string>
-  const normalizedKey = normalizeNotificationTitleKey(item.title_key)
-  const template = catalog[normalizedKey] ?? catalog[item.title_key] ?? t.messages.systemTitle
-  let title = interpolateParams(template, item.title_params)
-  const contentName = isRecord(item.title_params) ? asString(item.title_params.content_name) : ''
-  const contentState = isRecord(item.title_params) ? asString(item.title_params.content_name_state) : ''
+  const normalizedKey = normalizeNotificationTitleKey(item.titleKey)
+  const template = catalog[normalizedKey] ?? catalog[item.titleKey] ?? t.messages.systemTitle
+  let title = interpolateParams(template, item.params)
+  const contentName = isRecord(item.params) ? asString(item.params.content_name) : ''
+  const contentState = isRecord(item.params) ? asString(item.params.content_name_state) : ''
   if (contentState === 'available' && contentName) {
     title = `${title} · ${contentName}`
   }
   if (typeof item.count === 'number' && item.count > 1) title += ` × ${item.count}`
+  return title
+}
+
+export function normalizeNotification(item: NotificationItem, t: Messages): NormalizedNotification {
+  const fields = { titleKey: item.title_key, params: item.title_params, count: item.count }
   return {
     id: item.id,
-    title,
+    ...fields,
+    title: notificationTitle(fields, t),
     createdAt: formatShortDateTime(asString(item.updated_at) || item.created_at),
     isRead: Boolean(item.read_at),
-    targetKind: asString(item.target?.kind),
-    targetId: asString(item.target?.id),
+    targetKind: item.target_status === 'accessible' ? asString(item.target?.kind) : '',
+    targetId: item.target_status === 'accessible' ? asString(item.target?.id) : '',
+    contextId: item.target_status === 'accessible' ? asString(item.title_params.context_id) : '',
   }
 }

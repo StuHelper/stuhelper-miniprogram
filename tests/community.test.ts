@@ -177,10 +177,10 @@ describe('Mini Program Community & Boya module', () => {
     expect(sanitizeQrPayload('bad\nline')).toBeNull()
 
     const parsed = parseBoyaRichDescription(
-      '<p onclick="evil()">Welcome</p><script>alert(1)</script><img src="/sscv/view.png" alt="Poster"><img src="spacer.gif"><img src="javascript:alert(1)">',
+      '<p onclick="evil()">Welcome</p><script>alert(1)</script><img src="/sscv/view.png"><img src="/relative.png"><img src="//other.invalid/a.png"><img src="https://school-b.invalid/sscv/view.png" alt="Poster"><img src="spacer.gif"><img src="javascript:alert(1)">',
       'Fallback',
     )
-    expect(parsed.images).toEqual(['https://bykc.buaa.edu.cn/sscv/view.png'])
+    expect(parsed.images).toEqual(['https://school-b.invalid/sscv/view.png'])
     expect(parsed.blocks).toHaveLength(2)
     const firstBlock = parsed.blocks[0]
     expect(firstBlock?.type).toBe('rich')
@@ -191,7 +191,7 @@ describe('Mini Program Community & Boya module', () => {
     }
     expect(parsed.blocks[1]).toEqual({
       type: 'image',
-      src: 'https://bykc.buaa.edu.cn/sscv/view.png',
+      src: 'https://school-b.invalid/sscv/view.png',
       alt: 'Poster',
     })
   })

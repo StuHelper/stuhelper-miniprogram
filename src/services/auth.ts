@@ -26,7 +26,6 @@ async function activateSessionWithToken(
   }
   runtime.tokens.clearToken()
   runtime.session.invalidate()
-  await runtime.clearAccountCaches()
   if (runtime.getAuthEpoch() !== myEpoch) {
     throw new ApiError('cancelled')
   }
@@ -95,6 +94,7 @@ export async function completeWechatBindCallback(
  * that signs in while the server revocation call is still in flight.
  */
 export async function signOutMiniProgram(runtime: Runtime, all: boolean): Promise<void> {
+  const epoch = runtime.getAuthEpoch()
   const oldToken = runtime.tokens.getToken()
   const sendRevocation = async (token: string) => {
     const signOutClient = createSessionDomain(
@@ -117,17 +117,16 @@ export async function signOutMiniProgram(runtime: Runtime, all: boolean): Promis
         if (!(error instanceof ApiError) || error.status !== 401) throw error
       }
     }
+    if (runtime.getAuthEpoch() !== epoch || runtime.tokens.getToken() !== oldToken) return
     runtime.beginAuthTransition()
     runtime.tokens.clearToken()
     runtime.session.invalidate()
-    await runtime.clearAccountCaches()
     return
   }
 
   runtime.beginAuthTransition()
   runtime.tokens.clearToken()
   runtime.session.invalidate()
-  await runtime.clearAccountCaches()
 
   if (!oldToken) return
   try {

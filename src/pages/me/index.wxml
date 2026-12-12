@@ -69,7 +69,7 @@
               wx:key="id"
               class="group-row"
               data-id="{{item.target_id}}"
-              data-kind="{{item.kind}}"
+              data-kind="{{item.kind}}" data-root="{{item.root_id || item.id}}"
               bindtap="onOpenTarget"
             >
               <view class="group-body">

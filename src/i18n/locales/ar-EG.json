@@ -112,7 +112,8 @@
     "recRecommended": "موصى به",
     "recAverage": "متوسط",
     "recNotRecommended": "غير موصى به",
-    "recStronglyNotRecommended": "غير موصى به بشدة"
+    "recStronglyNotRecommended": "غير موصى به بشدة",
+    "reviewDetail": "تفاصيل التقييم"
   },
   "auth": {
     "title": "تسجيل الدخول إلى StuHelper",
@@ -175,7 +176,10 @@
     "sidebarLanguage": "اللغة",
     "sidebarHelp": "المساعدة والإرشادات",
     "sidebarSettings": "الإعدادات",
-    "communityDisabledHint": "وحدة المجتمع غير مفعّلة على هذا الخادم حالياً."
+    "communityDisabledHint": "وحدة المجتمع غير مفعّلة على هذا الخادم حالياً.",
+    "deleteNotification": "حذف الإشعار",
+    "deleteConfirm": "هل تريد حذف هذا الإشعار؟",
+    "targetUnavailable": "هذا المحتوى غير متاح في البرنامج المصغر."
   },
   "resources": {
     "title": "المواد الدراسية",
@@ -210,6 +214,9 @@
     "send": "إرسال"
   },
   "common": {
+    "closedTitle": "تم إغلاق الحساب",
+    "closedNotice": "أغلق المستخدم حسابه. لم يعد محتواه معروضًا هنا.",
+    "uploader": "رفع الملف",
     "all": "الكل",
     "cancel": "إلغاء",
     "save": "حفظ",

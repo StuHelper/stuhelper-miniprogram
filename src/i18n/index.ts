@@ -45,6 +45,7 @@ export function onLocaleReady(listener: (locale: Locale) => void): () => void {
 }
 
 function notifyLocaleReady(locale: Locale) {
+  if (locale !== currentLocale) return
   for (const listener of [...localeListeners]) {
     try {
       listener(locale)
@@ -123,10 +124,13 @@ export function getLocale(storage: KeyValueStore = createWxStorage()): Locale {
 }
 
 export function setLocale(locale: Locale, storage: KeyValueStore = createWxStorage()): Locale {
+  const changed = currentLocale !== locale
   currentLocale = locale
   storage.set(LOCALE_KEY, locale)
   if (!dictionaries[locale]) {
     void loadLocale(locale)
+  } else if (changed) {
+    notifyLocaleReady(locale)
   }
   return currentLocale
 }

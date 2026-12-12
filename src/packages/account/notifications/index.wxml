@@ -19,7 +19,10 @@
       </view>
       <text wx:if="{{!item.isRead}}" class="badge-danger">{{t.account.unread}}</text>
     </view>
-    <view class="caption" style="margin-top: 8rpx;">{{item.createdAt}}</view>
+    <view class="row">
+      <text class="caption">{{item.createdAt}}</text>
+      <button size="mini" disabled="{{loading || saving}}" data-id="{{item.id}}" catchtap="onRemove">{{t.account.deleteNotification}}</button>
+    </view>
   </view>
   <view wx:if="{{error}}" class="card">
     <view class="muted">{{error}}</view>

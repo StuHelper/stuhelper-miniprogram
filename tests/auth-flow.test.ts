@@ -62,6 +62,8 @@ describe('Mini Program native client scenarios (CLIENT-01..CLIENT-05, CACHE/BATC
     expect(rt.session.state.state).toBe('member')
     expect(rt.session.state.session?.profile.nickname).toBe('Alice')
     expect(rt.getSchoolId()).toBe('school-buaa')
+    await rt.clearContentCaches()
+    expect(rt.getSchoolId()).toBe('school-buaa')
     expect(seenHeaders.length).toBe(2)
   })
 
@@ -169,14 +171,14 @@ describe('Mini Program native client scenarios (CLIENT-01..CLIENT-05, CACHE/BATC
       body: 'Great lectures and clear assignments',
       ratings: [5, 5, 3, 3, 4],
       signed: false,
-    } as unknown as ReviewInput
+    } satisfies ReviewInput
 
     await expect(
       mutation.run('POST /api/v1/reviews:c_1', originalPayload, (body, key) => rt.academic.publish(body, key)),
     ).rejects.toBeInstanceOf(ApiError)
     expect(mutation.uncertain).toBe(true)
 
-    const editedPayload = { ...originalPayload, body: 'Edited body should not replace original uncertain request' } as unknown as ReviewInput
+    const editedPayload = { ...originalPayload, body: 'Edited body should not replace original uncertain request' } satisfies ReviewInput
     const result = await mutation.run('POST /api/v1/reviews:c_1', editedPayload, (body, key) => rt.academic.publish(body, key))
     expect(result.id).toBe('rev_1')
     expect(keys).toEqual(['mp-idem-1', 'mp-idem-1'])
@@ -893,4 +895,19 @@ describe('Mini Program native client scenarios (CLIENT-01..CLIENT-05, CACHE/BATC
     expect(rt.session.state.state).toBe('member')
     expect(challengePrompts).toBe(0)
   })
+})
+
+it('shows the shared closed label only on signed review bylines', async () => {
+  const { reviewByline } = await import('../src/services/closed-profile')
+  const author = { anonymous: false, profile: { name: '已注销用户#012345678912' } }
+  expect(reviewByline({ author })).toEqual({ author_label: '已注销用户#012345678912', closedAuthor: true })
+  expect(reviewByline({ author: { ...author, anonymous: true } })).toEqual({ author_label: '', closedAuthor: false })
+  expect(reviewByline({ author: { anonymous: false, profile: { name: 'Member' } } })).toEqual({ author_label: 'Member', closedAuthor: false })
+})
+
+it('ignores supplied names on anonymous community posts before rendering links', async () => {
+  const { communityByline } = await import('../src/services/closed-profile')
+  const display_name = '已注销用户#012345678912'
+  expect(communityByline({ anonymous: true, display_name }, 'Anonymous')).toEqual({ authorName: 'Anonymous', closedAuthor: false })
+  expect(communityByline({ anonymous: false, display_name }, 'Anonymous')).toEqual({ authorName: display_name, closedAuthor: true })
 })

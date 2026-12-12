@@ -10,6 +10,7 @@
         <view class="file-thumb {{extClass}}">{{ext}}</view>
         <view class="group-body">
           <text class="res-title">{{title}}</text>
+          <text wx:if="{{item.closed_uploader}}" class="caption" data-name="{{item.closed_uploader}}" bindtap="showClosedProfile">{{t.common.uploader}} · {{item.closed_uploader}}</text>
           <text class="caption" style="margin-top: 3px;">{{categoryName}} · {{fileSize}} · {{downloads}} {{t.resources.downloads}}</text>
         </view>
       </view>
@@ -60,7 +61,7 @@
         >
           {{t.resources.download}}
         </button>
-        <button wx:if="{{favoritesEnabled}}" class="{{favorite ? 'btn-fill' : 'btn-secondary'}}" bindtap="onToggleFavorite">
+        <button wx:if="{{favoritesEnabled}}" class="{{favorite ? 'btn-fill' : 'btn-secondary'}}" disabled="{{savingFavorite || loading}}" bindtap="onToggleFavorite">
           {{favorite ? t.academic.favorited : t.academic.favorite}}
         </button>
       </view>

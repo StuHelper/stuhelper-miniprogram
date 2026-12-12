@@ -17,6 +17,7 @@
       "name": "academic",
       "pages": [
         "course/index",
+        "review/index",
         "teacher/index",
         "review-compose/index",
         "my-reviews/index"

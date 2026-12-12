@@ -1,3 +1,4 @@
+import { registerPage, pageAction, isVisible } from '../../../services/page'
 import type { ReviewInput } from '@stuhelper/sdk/academic'
 import { feature } from '@stuhelper/sdk/capabilities'
 import { ApiError, isUncertain } from '@stuhelper/sdk/errors'
@@ -5,7 +6,7 @@ import { reviewFaqSlug } from '@stuhelper/sdk/legal'
 import { createIdempotencyKey, Mutation } from '@stuhelper/sdk/mutation'
 import { queryKeys } from '@stuhelper/sdk/query-keys'
 import { pageLocaleData } from '../../../i18n/index'
-import { bindRateLimitCountdown, formatGuardErrorMessage } from '../../../services/guard'
+import { formatGuardErrorMessage } from '../../../services/guard'
 import { getRuntime } from '../../../services/runtime'
 import { safeDecodeURIComponent } from '../../../services/storage'
 
@@ -32,7 +33,6 @@ interface ComposeInstanceState {
   pendingFaqRetry: PendingFaqRetry | null
   draftOwnerEpoch: number | null
   draftOwnerPrincipal: string | null
-  stopComposeCooldown?: () => void
 }
 
 const instanceStates = new WeakMap<object, ComposeInstanceState>()
@@ -52,10 +52,10 @@ function stateFor(page: object): ComposeInstanceState {
   return state
 }
 
-Page({
+registerPage({
   data: {
     ...pageLocaleData(),
-    kind: 'course',
+    kind: 'course' as 'course' | 'mentor',
     targetId: '',
     title: '',
     body: '',
@@ -132,7 +132,6 @@ Page({
   },
 
   onShow() {
-    const rt = getRuntime()
     const st = stateFor(this)
     this.syncDraftOwner()
     const loc = pageLocaleData()
@@ -142,17 +141,14 @@ Page({
       faqRequired: Boolean(st.pendingFaqRetry),
       uncertain: st.submitMutation.uncertain,
     })
-    wx.setNavigationBarTitle({ title: loc.t.academic.writeReview })
-    st.stopComposeCooldown?.()
-    st.stopComposeCooldown = bindRateLimitCountdown(rt.rateLimit, (state) => {
-      this.setData({ rateLimitSeconds: state.retryAfterSeconds })
-    })
   },
 
-  onHide() {
-    const st = stateFor(this)
-    st.stopComposeCooldown?.()
-    st.stopComposeCooldown = undefined
+  onScopeReset() {
+    this.syncDraftOwner()
+  },
+
+  onLocaleChange() {
+    this.setData({ ratingEntries: this.buildRatingEntries(this.data.t, this.data.ratings) })
   },
 
   onUnload() {
@@ -160,8 +156,7 @@ Page({
     st.submitLocked = false
     st.pendingFaqRetry = null
     st.submitMutation.reset()
-    st.stopComposeCooldown?.()
-    st.stopComposeCooldown = undefined
+    instanceStates.delete(this)
   },
 
   buildRatingEntries(t: ReturnType<typeof pageLocaleData>['t'], ratings: Record<string, number>) {
@@ -211,6 +206,7 @@ Page({
     if (this.syncDraftOwner()) {
       return
     }
+    const current = pageAction(this)
     const startEpoch = rt.getScopeEpoch()
     const startPrincipal = rt.scope().principalId ?? null
 
@@ -245,14 +241,14 @@ Page({
         this.data.ratings.grading ?? 4,
       ],
       signed: this.data.signed,
-    } as unknown as ReviewInput
+    } satisfies ReviewInput
 
     let usedKey = st.pendingFaqRetry?.key ?? ''
-    let usedPayload = st.pendingFaqRetry?.payload ?? freshPayload
+    let usedPayload: ReviewInput = st.pendingFaqRetry?.payload ?? freshPayload
 
     try {
       await rt.ensureCapabilities()
-      if (rt.getScopeEpoch() !== startEpoch || rt.scope().principalId !== startPrincipal) return
+      if (!current() || rt.getScopeEpoch() !== startEpoch || rt.scope().principalId !== startPrincipal) return
       if (!rt.hasCapability(feature.reviewsWrite)) {
         this.setData({ error: this.data.t.app.moduleDisabled })
         return
@@ -270,14 +266,15 @@ Page({
         })
       }
 
-      if (rt.getScopeEpoch() !== startEpoch || rt.scope().principalId !== startPrincipal) return
+      if (!current() || rt.getScopeEpoch() !== startEpoch || rt.scope().principalId !== startPrincipal) return
       st.pendingFaqRetry = null
       await rt.queryClient.invalidateQueries({ queryKey: queryKeys.reviews.all(rt.scope()) })
+      if (!current() || !isVisible(this)) return
       this.setData({ uncertain: false })
       wx.showToast({ title: this.data.t.common.save, icon: 'success' })
       wx.navigateBack()
     } catch (error) {
-      if (rt.getScopeEpoch() !== startEpoch || rt.scope().principalId !== startPrincipal) return
+      if (!current() || rt.getScopeEpoch() !== startEpoch || rt.scope().principalId !== startPrincipal) return
       if (
         error instanceof ApiError &&
         (error.code === 'review_faq_confirmation_required' || error.subcode === 'review_faq_confirmation_required')
@@ -297,8 +294,10 @@ Page({
         })
       }
     } finally {
-      st.submitLocked = false
-      this.setData({ submitting: false })
+      if (current()) {
+        st.submitLocked = false
+        this.setData({ submitting: false })
+      }
     }
   },
-})
+}, { cooldown: true, title: t => t.academic.writeReview, preserve: ['targetId', 'kind'] })

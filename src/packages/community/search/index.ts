@@ -1,3 +1,4 @@
+import { registerPage, beginRead, stopRead } from '../../../services/page'
 import { feature } from '@stuhelper/sdk/capabilities'
 import { queryKeys, staleTimes } from '@stuhelper/sdk/query-keys'
 import { formatBytes, localCategoryName } from '@stuhelper/sdk/resources'
@@ -6,22 +7,6 @@ import { formatGuardErrorMessage } from '../../../services/guard'
 import { normalizeDirectoryItem, type NormalizedDirectoryEntry } from '../../../services/mappers'
 import { getRuntime } from '../../../services/runtime'
 import { SEARCH_HISTORY_ENABLED_KEY, SEARCH_HISTORY_KEY } from '../../../services/storage'
-
-interface SearchPageState {
-  currentAbort: AbortController | null
-  activeSeq: number
-}
-
-const searchPageStates = new WeakMap<object, SearchPageState>()
-
-function searchStateOf(page: object): SearchPageState {
-  let state = searchPageStates.get(page)
-  if (!state) {
-    state = { currentAbort: null, activeSeq: 0 }
-    searchPageStates.set(page, state)
-  }
-  return state
-}
 
 function readHistory(): string[] {
   const rt = getRuntime()
@@ -42,7 +27,7 @@ function writeHistory(items: string[]) {
   rt.storage.set(SEARCH_HISTORY_KEY, JSON.stringify(items))
 }
 
-Page({
+registerPage({
   data: {
     ...pageLocaleData(),
     query: '',
@@ -62,30 +47,24 @@ Page({
   onShow() {
     const loc = pageLocaleData()
     this.setData({ ...loc, history: readHistory() })
-    wx.setNavigationBarTitle({ title: loc.t.common.search })
   },
 
-  onUnload() {
-    const st = searchStateOf(this)
-    st.currentAbort?.abort()
-    st.currentAbort = null
-    st.activeSeq++
+  onLocaleChange() {
+    if (this.data.searched) void this.runSearch(this.data.query.trim())
+  },
+
+  onHide() {
+    if (this.data.loading) this.setData({ loading: false, searched: false })
   },
 
   onInput(e: WechatMiniprogram.Input) {
     const query = e.detail.value
-    const st = searchStateOf(this)
-    st.currentAbort?.abort()
-    st.currentAbort = null
-    st.activeSeq++
+    stopRead(this)
     this.setData({ query, searched: false, loading: false, error: '', courses: [], resources: [] })
   },
 
   onClear() {
-    const st = searchStateOf(this)
-    st.currentAbort?.abort()
-    st.currentAbort = null
-    st.activeSeq++
+    stopRead(this)
     this.setData({ query: '', searched: false, loading: false, error: '', courses: [], resources: [] })
   },
 
@@ -106,12 +85,7 @@ Page({
   },
 
   async runSearch(q: string) {
-    const st = searchStateOf(this)
-    st.currentAbort?.abort()
-    const controller = new AbortController()
-    st.currentAbort = controller
-    const seq = ++st.activeSeq
-
+    const signal = beginRead(this)
     const rt = getRuntime()
     const startEpoch = rt.getScopeEpoch()
     const historyEnabled = rt.storage.get(SEARCH_HISTORY_ENABLED_KEY) !== '0'
@@ -130,9 +104,15 @@ Page({
     })
     if (historyEnabled) writeHistory(nextHist)
 
-    await rt.ensureCapabilities()
-    if (seq !== st.activeSeq || startEpoch !== rt.getScopeEpoch() || controller.signal.aborted) return
+    if (rt.session.state.state === 'loading') await rt.session.reload()
+    if (signal.aborted) return
+    const status = await rt.ensureCapabilities()
+    if (signal.aborted || startEpoch !== rt.getScopeEpoch()) return
 
+    if (status === 'error' || (!rt.hasCapability('catalog.directory') && !rt.hasCapability(feature.resources))) {
+      this.setData({ loading: false, error: status === 'error' ? this.data.t.app.unavailable : this.data.t.app.moduleDisabled })
+      return
+    }
     const scope = rt.scope()
     const schoolId = rt.getSchoolId() ?? undefined
     const [courseRes, fileRes] = await Promise.allSettled([
@@ -141,7 +121,7 @@ Page({
             queryKeys.catalog.directory(scope, { kind: 'course', q, limit: 10, school_id: schoolId }),
             (signal) => rt.academic.directory({ kind: 'course', q, limit: 10, school_id: schoolId }, signal),
             staleTimes.directory,
-            controller.signal,
+            signal,
           )
         : Promise.resolve({ items: [] as unknown[] }),
       rt.hasCapability(feature.resources)
@@ -149,17 +129,16 @@ Page({
             queryKeys.resources.list(scope, { query: q, limit: 10, school_id: schoolId }),
             (signal) => rt.resources.list({ query: q, limit: 10, school_id: schoolId }, signal),
             staleTimes.feed,
-            controller.signal,
+            signal,
           )
         : Promise.resolve({ items: [], total: 0, next_cursor: '' }),
     ])
 
-    if (seq !== st.activeSeq || startEpoch !== rt.getScopeEpoch() || controller.signal.aborted) return
+    if (signal.aborted || startEpoch !== rt.getScopeEpoch()) return
 
     let error = ''
-    if (courseRes.status === 'rejected' && fileRes.status === 'rejected') {
-      error = formatGuardErrorMessage(courseRes.reason, rt.rateLimit)
-    }
+    if (courseRes.status === 'rejected') error = formatGuardErrorMessage(courseRes.reason, rt.rateLimit)
+    else if (fileRes.status === 'rejected') error = formatGuardErrorMessage(fileRes.reason, rt.rateLimit)
 
     const courses = courseRes.status === 'fulfilled'
       ? courseRes.value.items.map((item) => normalizeDirectoryItem(item, 'course', this.data.t))
@@ -191,4 +170,4 @@ Page({
     const id = e.currentTarget.dataset.id as string | undefined
     if (id) wx.navigateTo({ url: `/packages/resources/detail/index?id=${encodeURIComponent(id)}` })
   },
-})
+}, { title: t => t.common.search })

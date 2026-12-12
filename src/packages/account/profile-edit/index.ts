@@ -1,12 +1,11 @@
+import { registerPage, beginRead, pageAction, isVisible } from '../../../services/page'
 import { createIdempotencyKey } from '@stuhelper/sdk/mutation'
 import { queryKeys, staleTimes } from '@stuhelper/sdk/query-keys'
 import { pageLocaleData } from '../../../i18n/index'
 import { formatGuardErrorMessage } from '../../../services/guard'
 import { getRuntime } from '../../../services/runtime'
 
-let profileReqSeq = 0
-
-Page({
+registerPage({
   data: {
     ...pageLocaleData(),
     nickname: '',
@@ -21,21 +20,17 @@ Page({
   },
 
   onShow() {
-    const loc = pageLocaleData()
-    wx.setNavigationBarTitle({ title: loc.t.account.editProfile })
-    this.setData(loc)
-    void this.loadProfile()
+    if (!this.data.saving) void this.loadProfile()
   },
 
   async loadProfile() {
     const rt = getRuntime()
-    const reqId = ++profileReqSeq
-    const startEpoch = rt.getScopeEpoch()
+    const signal = beginRead(this)
 
     if (rt.session.state.state === 'loading') {
       await rt.session.reload()
     }
-    if (reqId !== profileReqSeq || rt.getScopeEpoch() !== startEpoch) return
+    if (signal.aborted) return
 
     const snap = rt.session.state
     const loc = pageLocaleData()
@@ -51,15 +46,15 @@ Page({
         rt.fetchScoped(
           queryKeys.verification.summary(rt.scope()),
           (signal) => rt.verification.summary(signal),
-          staleTimes.sensitive,
+          staleTimes.sensitive, signal,
         ),
         rt.fetchScoped(
           queryKeys.verification.credentials(rt.scope()),
           (signal) => rt.verification.credentials(signal),
-          staleTimes.sensitive,
+          staleTimes.sensitive, signal,
         ),
       ])
-      if (reqId !== profileReqSeq || rt.getScopeEpoch() !== startEpoch) return
+      if (signal.aborted) return
       if (verRes.status === 'fulfilled') {
         identityVerified = Boolean(verRes.value.identity_verified)
         campusEligible = Boolean(verRes.value.campus_eligibility)
@@ -69,7 +64,7 @@ Page({
       }
     }
 
-    if (reqId !== profileReqSeq || rt.getScopeEpoch() !== startEpoch) return
+    if (signal.aborted) return
     this.setData({
       nickname,
       userId: profile?.id || 'guest',
@@ -88,16 +83,19 @@ Page({
 
   onEditNickname() {
     const rt = getRuntime()
-    if (rt.session.state.state !== 'member' || this.data.saving) {
+    if (this.data.saving) return
+    if (rt.session.state.state !== 'member') {
       wx.navigateTo({ url: '/pages/auth/login/index' })
       return
     }
     const t = this.data.t
+    const current = pageAction(this)
     wx.showModal({
       title: t.profileEdit.editNameTitle,
       editable: true,
       placeholderText: this.data.nickname,
       success: (res) => {
+        if (!current() || !isVisible(this)) return
         const nextName = res.content?.trim()
         if (res.confirm && nextName) {
           void this.saveProfile({ nickname: nextName, bio: this.data.bio }, t.profileEdit.nameUpdated)
@@ -108,16 +106,19 @@ Page({
 
   onEditBio() {
     const rt = getRuntime()
-    if (rt.session.state.state !== 'member' || this.data.saving) {
+    if (this.data.saving) return
+    if (rt.session.state.state !== 'member') {
       wx.navigateTo({ url: '/pages/auth/login/index' })
       return
     }
     const t = this.data.t
+    const current = pageAction(this)
     wx.showModal({
       title: t.profileEdit.editBioTitle,
       editable: true,
       placeholderText: this.data.bio || t.profileEdit.bioPlaceholder,
       success: (res) => {
+        if (!current() || !isVisible(this)) return
         if (res.confirm) {
           void this.saveProfile({ nickname: this.data.nickname, bio: res.content.trim() }, t.profileEdit.bioUpdated)
         }
@@ -127,16 +128,17 @@ Page({
 
   async saveProfile(patch: { nickname: string; bio: string }, successMessage: string) {
     const rt = getRuntime()
-    const startEpoch = rt.getScopeEpoch()
+    if (this.data.saving || rt.session.state.state !== 'member') return
+    const current = pageAction(this)
     this.setData({ saving: true })
     try {
       const updated = await rt.session.api.saveProfile(
         { nickname: patch.nickname, bio: patch.bio, revision: this.data.revision },
         createIdempotencyKey(),
       )
-      if (rt.getScopeEpoch() !== startEpoch) return
+      if (!current()) return
       await rt.session.reload()
-      if (rt.getScopeEpoch() !== startEpoch) return
+      if (!current()) return
       const nextBio = typeof updated.bio === 'string' ? updated.bio : patch.bio
       this.setData({
         nickname: updated.nickname,
@@ -146,14 +148,14 @@ Page({
       })
       wx.showToast({ title: successMessage, icon: 'success' })
     } catch (error) {
-      if (rt.getScopeEpoch() !== startEpoch) return
+      if (!current()) return
       wx.showToast({ title: formatGuardErrorMessage(error, rt.rateLimit), icon: 'none' })
     } finally {
-      this.setData({ saving: false })
+      if (current()) this.setData({ saving: false })
     }
   },
 
   onOpenVerification() {
     wx.navigateTo({ url: '/packages/account/verification/index' })
   },
-})
+}, { title: t => t.account.editProfile })

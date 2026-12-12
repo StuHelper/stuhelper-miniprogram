@@ -1,149 +1,15 @@
-import { execFileSync } from 'node:child_process'
 import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
-import vm from 'node:vm'
-import { beforeAll, describe, expect, it } from 'vitest'
+import { createMiniProgramHost, sampleReview, type MiniPageInstance } from './mini-host'
+import { describe, expect, it } from 'vitest'
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const distDir = path.join(root, 'dist')
 const sha256V1 = 'a'.repeat(64)
 const sha256V2 = 'b'.repeat(64)
 
-interface MiniPageInstance {
-  data: Record<string, unknown>
-  setData(patch: Record<string, unknown>, cb?: () => void): void
-  selectComponent?: (selector: string) => unknown
-  [key: string]: unknown
-}
-
-function createMiniProgramHost(
-  baseDir: string,
-  wxStub: Record<string, unknown>,
-  options: {
-    asyncOnlySubpackage?: boolean
-    isolatedNoBrowserGlobals?: boolean
-    selectComponent?: (selector: string, page: MiniPageInstance) => unknown
-  } = {},
-) {
-  const cache = new Map<string, { exports: unknown }>()
-  const registeredPages = new Map<string, Record<string, unknown>>()
-  const isolatedContext = options.isolatedNoBrowserGlobals
-    ? (() => {
-        const sandbox: Record<string, unknown> = {
-          console,
-          setTimeout,
-          clearTimeout,
-          queueMicrotask,
-          AbortController,
-          AbortSignal,
-        }
-        sandbox.globalThis = sandbox
-        return vm.createContext(sandbox)
-      })()
-    : undefined
-
-  const resolveFile = (fromDir: string, request: string): string => {
-    const candidate = path.resolve(fromDir, request)
-    if (fs.existsSync(candidate) && fs.statSync(candidate).isFile()) return candidate
-    if (fs.existsSync(`${candidate}.js`)) return `${candidate}.js`
-    if (fs.existsSync(`${candidate}.json`)) return `${candidate}.json`
-    if (fs.existsSync(path.join(candidate, 'index.js'))) return path.join(candidate, 'index.js')
-    throw new Error(`Cannot resolve CJS module "${request}" from ${fromDir}`)
-  }
-
-  let currentRel = ''
-
-  const sandboxGlobals: Record<string, unknown> = {
-    wx: wxStub,
-    Page: (def: Record<string, unknown>) => {
-      registeredPages.set(currentRel, def)
-    },
-    Component: () => {},
-    App: () => {},
-  }
-
-  const load = (absPath: string): unknown => {
-    const existing = cache.get(absPath)
-    if (existing) return existing.exports
-    if (absPath.endsWith('.json')) {
-      const parsed = JSON.parse(fs.readFileSync(absPath, 'utf8')) as unknown
-      cache.set(absPath, { exports: parsed })
-      return parsed
-    }
-    const mod: { exports: unknown } = { exports: {} }
-    cache.set(absPath, mod)
-    const dir = path.dirname(absPath)
-    const localRequire = Object.assign(
-      (spec: string) => {
-        const target = resolveFile(dir, spec)
-        if (options.asyncOnlySubpackage && target.includes(`${path.sep}packages${path.sep}account${path.sep}i18n${path.sep}`)) {
-          throw new Error('Subpackage JS must be loaded via require.async')
-        }
-        return load(target)
-      },
-      {
-        async: async (spec: string) => {
-          await Promise.resolve()
-          return load(resolveFile(dir, spec))
-        },
-      },
-    )
-    const prevRel = currentRel
-    currentRel = path.relative(baseDir, absPath).split(path.sep).join('/')
-    const code = fs.readFileSync(absPath, 'utf8')
-    const wrapper = `(function(exports, require, module, __filename, __dirname, wx, Page, Component, App) {\n${code}\n})`
-    const fn = (
-      isolatedContext
-        ? vm.runInContext(wrapper, isolatedContext, { filename: absPath })
-        : vm.runInThisContext(wrapper, { filename: absPath })
-    ) as (
-      e: unknown,
-      r: unknown,
-      m: { exports: unknown },
-      f: string,
-      d: string,
-      w: unknown,
-      p: unknown,
-      c: unknown,
-      a: unknown,
-    ) => void
-    fn(mod.exports, localRequire, mod, absPath, dir, sandboxGlobals.wx, sandboxGlobals.Page, sandboxGlobals.Component, sandboxGlobals.App)
-    currentRel = prevRel
-    return mod.exports
-  }
-
-  const mountPage = (relPath: string): MiniPageInstance => {
-    load(resolveFile(baseDir, relPath))
-    const def = registeredPages.get(relPath)
-    if (!def) throw new Error(`Page not registered: ${relPath}`)
-    const instance: MiniPageInstance = {
-      ...def,
-      data: structuredClone((def.data ?? {}) as Record<string, unknown>),
-      setData(patch: Record<string, unknown>, cb?: () => void) {
-        Object.assign(this.data, patch)
-        cb?.()
-      },
-      selectComponent(selector: string) {
-        return options.selectComponent?.(selector, this) ?? null
-      },
-    }
-    return instance
-  }
-
-  return {
-    load: (relPath: string) => load(resolveFile(baseDir, relPath)),
-    mountPage,
-  }
-}
-
 describe('Built WeChat dist/ runtime & page smoke tests', () => {
-  beforeAll(() => {
-    if (!fs.existsSync(path.join(distDir, 'vendor/sdk/runtime.js'))) {
-      execFileSync(process.execPath, [path.join(root, 'scripts/build.mjs')], { cwd: root })
-    }
-  })
-
   it('keeps non-Chinese locales in subpackage and updates mounted pages when async locale loads on cold start', async () => {
     const mainI18nCode = fs.readFileSync(path.join(distDir, 'i18n/index.js'), 'utf8')
     expect(mainI18nCode).not.toContain('Campus Study Assistant')
@@ -298,6 +164,13 @@ describe('Built WeChat dist/ runtime & page smoke tests', () => {
           return
         }
         if (opts.url.includes('/api/v1/catalog/directory')) {
+          if (new URL(opts.url).searchParams.get('after') === 'second-page') {
+            opts.success({statusCode: 200, data: JSON.stringify({
+              items: [{object: {id: 'c2', kind: 'course', name: 'Calculus'}, review_count: 1}],
+              next: '',
+            })})
+            return
+          }
           seenPassHeaders.push(opts.header[sdkGuard.guardPassHeader])
           seenClientHeaders.push(opts.header['X-StuHelper-Client'])
           if (opts.header[sdkGuard.guardPassHeader] !== 'gp_formal_1') {
@@ -322,6 +195,7 @@ describe('Built WeChat dist/ runtime & page smoke tests', () => {
             statusCode: 200,
             data: JSON.stringify({
               items: [{ object: { id: 'c1', kind: 'course', name: 'Algorithms' }, review_count: 8 }],
+              next: 'second-page',
             }),
           })
           return
@@ -344,6 +218,8 @@ describe('Built WeChat dist/ runtime & page smoke tests', () => {
     expect(seenPassHeaders).toEqual([undefined, 'gp_formal_1'])
     expect(seenClientHeaders).toEqual(['wechat_miniprogram', 'wechat_miniprogram'])
     expect((pages.dir.data.courses as Array<{ name: string }>)[0]?.name).toBe('Algorithms')
+    await (pages.dir.onReachBottom as () => Promise<void>)()
+    expect((pages.dir.data.courses as Array<{ name: string }>).map(row => row.name)).toEqual(['Algorithms', 'Calculus'])
 
     let caught: unknown
     try {
@@ -539,13 +415,18 @@ describe('Built WeChat dist/ runtime & page smoke tests', () => {
     const staleDl = (detailPage.onPreviewOrDownload as () => Promise<void>)()
     await rt.clearAccountCaches()
     ;(detailPage.onUnload as () => void)()
+    const updatesAfterUnload: unknown[] = []
+    detailPage.setData = patch => { updatesAfterUnload.push(patch) }
     pendingStaleDownload.finish?.()
     await staleDl
     expect(abortedDownloads).toBeGreaterThanOrEqual(1)
     expect(openedCount).toBe(2)
 
-    // 4th logical download (callIndex 5) hits 429 with Retry-After: 58 from onHeadersReceived.
-    await (detailPage.onPreviewOrDownload as () => Promise<void>)()
+    expect(updatesAfterUnload).toEqual([])
+    // The fourth download starts on a new page and receives Retry-After via onHeadersReceived.
+    const reopened = host.mountPage('packages/resources/detail/index.js')
+    reopened.setData({ resourceId: 'res_1', downloadAllowed: true })
+    await (reopened.onPreviewOrDownload as () => Promise<void>)()
     expect(rt.rateLimit.snapshot().retryAfterSeconds).toBe(58)
   })
 
@@ -763,6 +644,37 @@ describe('Built WeChat dist/ runtime & page smoke tests', () => {
     expect(backCount).toBe(1)
   })
 
+  it('binds the community post retry key to the submitted channel and school', async () => {
+    const host = createMiniProgramHost(distDir, {})
+    const storage = (host.load('services/storage.js') as typeof import('../src/services/storage')).createMemoryStorage()
+    storage.set('stuhelper.bearer_token', 'synthetic')
+    const keys: string[] = []
+    const rt = (host.load('services/runtime.js') as typeof import('../src/services/runtime')).bootstrapRuntime({
+      baseUrl: 'https://stuhelper.example.edu.cn', storage,
+      request(opts) {
+        if (opts.method === 'POST') keys.push(opts.header['Idempotency-Key'] ?? '')
+        opts.success({ statusCode: 503, data: JSON.stringify({ code: 'unavailable' }) })
+      },
+    })
+    await rt.setSchoolId('a')
+    const page = host.mountPage('packages/community/compose/index.js')
+    ;(page.onLoad as (args: object) => void)({})
+    page.setData({ title: 'Test', body: 'Post' })
+    const submit = () => (page.onSubmit as () => Promise<void>)()
+    await submit()
+    await submit()
+    ;(page.onPickChannel as (e: object) => void)({ currentTarget: { dataset: { channel: 'campus' } } })
+    await submit()
+    expect(keys).toHaveLength(3)
+    expect(keys[0]).toBeTruthy()
+    expect(keys[0]).toBe(keys[1])
+    expect(keys[2]).not.toBe(keys[1])
+    await rt.setSchoolId('b')
+    await submit()
+    expect(keys).toHaveLength(3)
+    expect(page.data.body).toBe('')
+  })
+
   it('keeps a notification preview on summary failure without inventing an unread total or date', async () => {
     const host = createMiniProgramHost(distDir, {})
     const mem = (host.load('services/storage.js') as typeof import('../src/services/storage')).createMemoryStorage()
@@ -820,6 +732,51 @@ describe('Built WeChat dist/ runtime & page smoke tests', () => {
         expect(page.data.latestSysText).toContain('3')
       }
     }
+    // A fresh home tab needs the badge before the inbox has ever been visited.
+    rt.queryClient.clear()
+    status = 'ok'
+    const home = host.mountPage('pages/home/index.js')
+    let badge: number | null = null
+    home.getTabBar = () => ({ syncLocale() { badge = rt.getUnreadNotifications() } })
+    await (home.refresh as () => Promise<void>)()
+    await expect.poll(() => badge, { timeout: 1000 }).toBe(41)
+  })
+
+  it('opens only supported and accessible notification destinations without repeating a read', async () => {
+    const destinations: string[] = []
+    const host = createMiniProgramHost(distDir, {
+      showToast() {},
+      setNavigationBarTitle() {},
+      navigateTo({ url }: { url: string }) { destinations.push(url) },
+    })
+    const storage = (host.load('services/storage.js') as typeof import('../src/services/storage')).createMemoryStorage()
+    storage.set('stuhelper.bearer_token', 'synthetic')
+    let writes = 0
+    const rt = (host.load('services/runtime.js') as typeof import('../src/services/runtime')).bootstrapRuntime({
+      baseUrl: 'https://stuhelper.example.edu.cn', storage,
+      request(opts) {
+        const path = new URL(opts.url).pathname
+        const send = (data: unknown) => opts.success({ statusCode: 200, data: JSON.stringify(data) })
+        if (path.endsWith('/system/capabilities')) return send({ api_version: 1, capabilities: ['notifications.inbox', 'resources.read', 'community.posts.read'] })
+        if (path.endsWith('/auth/session')) return send({ authenticated: true, expires_at: '2030-01-01T00:00:00Z', profile: { id: 'member', nickname: 'Tester', revision: 1 } })
+        if (opts.method !== 'GET') writes++
+        const stamp = '2026-12-01T10:00:00Z'
+        return send({ items: ['resource', 'community_comment', 'resource', 'verification_application'].map((kind, i) => ({
+          id: String(i), type: 'interaction', source_module: 'reviews', title_key: 'notifications.interaction.reply',
+          title_params: { context_id: 'root-1' }, target: { kind, id: 'item:+1' },
+          target_status: i === 2 ? 'unavailable' : 'accessible', count: 1, created_at: stamp, read_at: stamp,
+        })), next_cursor: '' })
+      },
+    })
+    await rt.session.reload()
+    const page = host.mountPage('packages/account/notifications/index.js')
+    await (page.onShow as () => Promise<void>)()
+    expect(page.data.items).toHaveLength(4)
+    for (const id of ['0', '1', '2', '3', 'missing']) {
+      await (page.onMarkRead as (event: object) => Promise<void>)({ currentTarget: { dataset: { id } } })
+    }
+    expect(writes).toBe(0)
+    expect(destinations).toEqual(['/packages/resources/detail/index?id=item%3A%2B1', '/packages/community/post/index?id=root-1'])
   })
 
   it('resumes personal lists after a failed cursor and clears the rows on a school change', async () => {
@@ -859,7 +816,7 @@ describe('Built WeChat dist/ runtime & page smoke tests', () => {
         }
         const item = { id, kind: 'course', target_id: 'course-1', title: 'Linear Algebra', revision: 1 }
         if (pathname.endsWith('/favorites/items')) return send({ items: [{ ...item, folder_id: 'main', created_at }], next })
-        if (pathname.endsWith('/reviews/me/entries')) return send({ items: [{ ...item, body: 'Text', published_at: created_at }], next })
+        if (pathname.endsWith('/reviews/me/entries')) return send({ items: [sampleReview(id, { body: 'Text', published_at: created_at })], next })
         return send({}, 404)
       },
     })
@@ -879,6 +836,12 @@ describe('Built WeChat dist/ runtime & page smoke tests', () => {
       expect(page.data.error).toBe('')
       expect(page.data.items).toMatchObject([{ id: 'first' }, { id: 'second' }])
       expect(page.data.next).toBe('')
+      await call('onHide')
+      await call('onShow')
+      expect(page.data.items, route).toMatchObject([{ id: 'first' }, { id: 'second' }])
+      const rows = page.data.items as Array<Record<string, string>>
+      const when = route === 'academic/my-reviews' ? rows[0]?.published_at : rows[0]?.createdAt ?? rows[0]?.created_at
+      expect(when, route).toMatch(/^12-0[12] \d\d:\d\d$/)
       await call('onReachBottom')
       expect(reads).toEqual(['', 'page/+2', 'page/+2'])
       await rt.setSchoolId(route)
@@ -969,7 +932,7 @@ describe('Built WeChat dist/ runtime & page smoke tests', () => {
         }
         if (opts.url.includes('/api/v1/reviews')) {
           myReviewCalls++
-          opts.success({ statusCode: 200, data: JSON.stringify({ items: [{ id: 'r1', title: 'Great' }] }) })
+          opts.success({ statusCode: 200, data: JSON.stringify({ items: [sampleReview('r1', { title: 'Great' })], next: '' }) })
         }
       },
     })

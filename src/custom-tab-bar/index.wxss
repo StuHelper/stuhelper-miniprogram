@@ -110,3 +110,12 @@
   text-align: center;
   box-sizing: border-box;
 }
+
+.rtl .dock-inner {
+  direction: rtl;
+}
+
+.rtl .dock-badge {
+  right: auto;
+  left: 22%;
+}

@@ -1,17 +1,12 @@
+import { registerPage } from '../../../services/page'
 import { wechatMiniProgramBindPath } from '@stuhelper/sdk/domains/session'
 import { pageLocaleData } from '../../../i18n/index'
 import { getRuntime } from '../../../services/runtime'
 
-Page({
+registerPage({
   data: {
     ...pageLocaleData(),
     url: '',
-  },
-
-  onShow() {
-    const loc = pageLocaleData()
-    this.setData(loc)
-    wx.setNavigationBarTitle({ title: loc.t.auth.bindingTitle })
   },
 
   onLoad(query: Record<string, string | undefined>) {
@@ -40,4 +35,4 @@ Page({
     }
     this.setData({ url: raw })
   },
-})
+}, { title: t => t.auth.bindingTitle })

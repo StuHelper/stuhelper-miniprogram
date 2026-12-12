@@ -112,7 +112,8 @@
     "recRecommended": "Recommended",
     "recAverage": "Average",
     "recNotRecommended": "Not recommended",
-    "recStronglyNotRecommended": "Strongly not recommended"
+    "recStronglyNotRecommended": "Strongly not recommended",
+    "reviewDetail": "Review details"
   },
   "auth": {
     "title": "Sign in to StuHelper",
@@ -175,7 +176,10 @@
     "sidebarLanguage": "Language",
     "sidebarHelp": "Help & guidelines",
     "sidebarSettings": "Settings",
-    "communityDisabledHint": "Campus community is not enabled on this server."
+    "communityDisabledHint": "Campus community is not enabled on this server.",
+    "deleteNotification": "Delete notification",
+    "deleteConfirm": "Delete this notification?",
+    "targetUnavailable": "This item is unavailable in the mini program."
   },
   "resources": {
     "title": "Study Files",
@@ -210,6 +214,9 @@
     "send": "Send"
   },
   "common": {
+    "closedTitle": "Account closed",
+    "closedNotice": "This user has closed their account. Their content is no longer listed here.",
+    "uploader": "Uploaded by",
     "all": "All",
     "cancel": "Cancel",
     "save": "Save",

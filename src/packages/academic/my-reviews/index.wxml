@@ -1,6 +1,6 @@
 <view class="page-shell no-tabbar {{rtl ? 'rtl' : ''}}">
   <view wx:if="{{!items.length && !next && !error && !loading}}" class="card empty-state">{{t.app.empty}}</view>
-  <view wx:for="{{items}}" wx:key="id" class="card" data-kind="{{item.kind}}" data-id="{{item.target_id}}" bindtap="onOpenTarget">
+  <view wx:for="{{items}}" wx:key="id" class="card" data-kind="{{item.kind}}" data-root="{{item.root_id || item.id}}" data-id="{{item.target_id}}" bindtap="onOpenTarget">
     <view class="card-title">{{item.title || t.academic.defaultReviewTitle}}</view>
     <view class="review-body">{{item.body}}</view>
     <view class="caption" style="margin-top: 12rpx;">{{item.published_at || ''}}</view>

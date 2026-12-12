@@ -2,6 +2,7 @@
   <view wx:if="{{loading}}" class="empty-state">{{t.app.loading}}</view>
   <view wx:elif="{{error}}" class="card">
     <view class="muted">{{error}}</view>
+    <button class="btn-secondary" bindtap="loadPreferences">{{t.app.retry}}</button>
   </view>
   <block wx:else>
     <view class="ns-sec">{{t.notifySettings.sectionInteraction}}</view>

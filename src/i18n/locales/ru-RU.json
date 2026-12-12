@@ -112,7 +112,8 @@
     "recRecommended": "Рекомендую",
     "recAverage": "Средне",
     "recNotRecommended": "Не рекомендую",
-    "recStronglyNotRecommended": "Категорически не рекомендую"
+    "recStronglyNotRecommended": "Категорически не рекомендую",
+    "reviewDetail": "Подробности отзыва"
   },
   "auth": {
     "title": "Вход в StuHelper",
@@ -175,7 +176,10 @@
     "sidebarLanguage": "Язык интерфейса",
     "sidebarHelp": "Справка и правила",
     "sidebarSettings": "Настройки",
-    "communityDisabledHint": "Модуль сообщества не включён на этом сервере."
+    "communityDisabledHint": "Модуль сообщества не включён на этом сервере.",
+    "deleteNotification": "Удалить уведомление",
+    "deleteConfirm": "Удалить это уведомление?",
+    "targetUnavailable": "Этот материал недоступен в мини-приложении."
   },
   "resources": {
     "title": "Учебные материалы",
@@ -210,6 +214,9 @@
     "send": "Отправить"
   },
   "common": {
+    "closedTitle": "Аккаунт удалён",
+    "closedNotice": "Пользователь удалил аккаунт. Его публикации здесь больше не отображаются.",
+    "uploader": "Загрузил",
     "all": "Все",
     "cancel": "Отмена",
     "save": "Сохранить",

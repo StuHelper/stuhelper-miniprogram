@@ -112,7 +112,8 @@
     "recRecommended": "Recommandé",
     "recAverage": "Moyen",
     "recNotRecommended": "Déconseillé",
-    "recStronglyNotRecommended": "Fortement déconseillé"
+    "recStronglyNotRecommended": "Fortement déconseillé",
+    "reviewDetail": "Détails de l’évaluation"
   },
   "auth": {
     "title": "Connexion à StuHelper",
@@ -175,7 +176,10 @@
     "sidebarLanguage": "Langue",
     "sidebarHelp": "Aide et charte",
     "sidebarSettings": "Paramètres",
-    "communityDisabledHint": "Le module communautaire n'est pas activé sur ce serveur."
+    "communityDisabledHint": "Le module communautaire n'est pas activé sur ce serveur.",
+    "deleteNotification": "Supprimer la notification",
+    "deleteConfirm": "Supprimer cette notification ?",
+    "targetUnavailable": "Ce contenu est indisponible dans le mini-programme."
   },
   "resources": {
     "title": "Ressources",
@@ -210,6 +214,9 @@
     "send": "Envoyer"
   },
   "common": {
+    "closedTitle": "Compte fermé",
+    "closedNotice": "Cette personne a fermé son compte. Ses publications ne sont plus affichées ici.",
+    "uploader": "Mis en ligne par",
     "all": "Tout",
     "cancel": "Annuler",
     "save": "Enregistrer",

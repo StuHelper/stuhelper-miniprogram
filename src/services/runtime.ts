@@ -1,17 +1,9 @@
+import { RequestController } from './abort'
+import { buildBatchers, combineSignals } from './runtime-batch'
 import { AcademicClient } from '@stuhelper/sdk/academic'
-import {
-  createCatalogObjectBatcher,
-  createPublicProfileBatcher,
-  createReviewSummaryBatcher,
-  type CatalogBatchObject,
-  type PublicProfileBatchSummary,
-  type ReviewBatchSummary,
-} from '@stuhelper/sdk/batch'
+import type { createCatalogObjectBatcher, createPublicProfileBatcher, createReviewSummaryBatcher } from '@stuhelper/sdk/batch'
 import { CapabilitiesStore, PlatformApi } from '@stuhelper/sdk/capabilities'
-import { createCatalogDomain } from '@stuhelper/sdk/domains/catalog'
 import { createSdkClient, type SdkClient } from '@stuhelper/sdk/domains/client'
-import { createProfilesDomain } from '@stuhelper/sdk/domains/profiles'
-import { createReviewsDomain } from '@stuhelper/sdk/domains/reviews'
 import { ApiError } from '@stuhelper/sdk/errors'
 import { FavoritesClient } from '@stuhelper/sdk/favorites'
 import type { ChallengeHandler, GuardChallengeCoordinator } from '@stuhelper/sdk/guard'
@@ -47,6 +39,7 @@ import {
   resolveApiBase,
   resolveCaptchaUrl,
   SCHOOL_ID_KEY,
+  SEARCH_HISTORY_KEY,
   TOKEN_KEY,
   type KeyValueStore,
 } from './storage'
@@ -92,6 +85,7 @@ export interface Runtime {
   scope(): QueryScope
   ensureCapabilities(): Promise<'ready' | 'error'>
   hasCapability(...required: string[]): boolean
+  clearContentCaches(): Promise<void>
   clearAccountCaches(): Promise<void>
   fetchScoped<T>(
     queryKey: readonly unknown[],
@@ -100,6 +94,7 @@ export interface Runtime {
     externalSignal?: AbortSignal,
   ): Promise<T>
   getUnreadSummary(signal?: AbortSignal): Promise<UnreadSummary>
+  removeNotification(id: string, signal?: AbortSignal): Promise<UnreadSummary>
   markNotificationRead(id: string, signal?: AbortSignal): Promise<UnreadSummary>
   markAllNotificationsRead(box?: NotificationBox, signal?: AbortSignal): Promise<UnreadSummary>
   getUnreadNotifications(): number | null
@@ -117,88 +112,6 @@ export interface CreateRuntimeOptions {
   now?: () => number
 }
 
-function combineSignals(signals: Array<AbortSignal | undefined>): { signal: AbortSignal; cleanup: () => void } {
-  const active = signals.filter((s): s is AbortSignal => Boolean(s))
-  const controller = new AbortController()
-  const onAbort = () => controller.abort()
-  for (const s of active) {
-    if (s.aborted) {
-      controller.abort()
-      return { signal: controller.signal, cleanup: () => {} }
-    }
-    s.addEventListener('abort', onAbort, { once: true })
-  }
-  return {
-    signal: controller.signal,
-    cleanup: () => {
-      for (const s of active) s.removeEventListener('abort', onAbort)
-    },
-  }
-}
-
-function buildBatchers(
-  sdk: SdkClient,
-  epoch: number,
-  getEpoch: () => number,
-  scopeSignal: AbortSignal,
-  windowMs?: number,
-): RuntimeBatchers {
-  const opts = windowMs !== undefined ? { windowMs } : undefined
-  const scopedTransport: Transport = Object.assign(
-    async (req: Parameters<Transport>[0]) => {
-      if (epoch !== getEpoch() || scopeSignal.aborted || req.signal?.aborted) {
-        throw new ApiError('cancelled')
-      }
-      const { signal: combined, cleanup } = combineSignals(req.signal ? [scopeSignal, req.signal] : [scopeSignal])
-      try {
-        const res = await sdk.transport({ ...req, signal: combined })
-        if (epoch !== getEpoch() || scopeSignal.aborted) {
-          throw new ApiError('cancelled')
-        }
-        return res
-      } finally {
-        cleanup()
-      }
-    },
-    sdk.transport.getScopeKey ? { getScopeKey: sdk.transport.getScopeKey } : {},
-  )
-  const scopedOptions = { ...sdk.http.apiClientOptions(), transport: scopedTransport }
-  const catalogDomain = createCatalogDomain(scopedOptions)
-  const reviewsDomain = createReviewsDomain(scopedOptions)
-  const profilesDomain = createProfilesDomain(scopedOptions)
-  const catalogInner = catalogDomain.createObjectBatcher({ windowMs: 0 })
-  const courseReviewInner = reviewsDomain.createSummaryBatcher('course', { windowMs: 0 })
-  const teacherReviewInner = reviewsDomain.createSummaryBatcher('teacher', { windowMs: 0 })
-  const profileInner = profilesDomain.createProfileBatcher({ windowMs: 0 })
-
-  return {
-    catalogObjects: createCatalogObjectBatcher(async (ids) => {
-      const items = (await Promise.all(ids.map((id) => catalogInner.fetch(id)))).filter(
-        (item): item is CatalogBatchObject => item !== null,
-      )
-      return { items }
-    }, opts),
-    courseReviewSummaries: createReviewSummaryBatcher(async (ids) => {
-      const items = (await Promise.all(ids.map((id) => courseReviewInner.fetch(id)))).filter(
-        (item): item is ReviewBatchSummary => item !== null,
-      )
-      return { items }
-    }, opts),
-    teacherReviewSummaries: createReviewSummaryBatcher(async (ids) => {
-      const items = (await Promise.all(ids.map((id) => teacherReviewInner.fetch(id)))).filter(
-        (item): item is ReviewBatchSummary => item !== null,
-      )
-      return { items }
-    }, opts),
-    publicProfiles: createPublicProfileBatcher(async (ids) => {
-      const items = (await Promise.all(ids.map((id) => profileInner.fetch(id)))).filter(
-        (item): item is PublicProfileBatchSummary => item !== null,
-      )
-      return { items }
-    }, opts),
-  }
-}
-
 export function createRuntime(options: CreateRuntimeOptions = {}): Runtime {
   const storage = options.storage ?? createWxStorage()
   const baseUrl = (options.baseUrl ?? resolveApiBase(storage)).replace(/\/+$/, '')
@@ -210,7 +123,7 @@ export function createRuntime(options: CreateRuntimeOptions = {}): Runtime {
   let authEpoch = 1
   let tokenEpoch = 1
   let scopeEpoch = 1
-  let scopeController = new AbortController()
+  let scopeController = new RequestController()
 
   const ref: { session?: SessionMachine; sdk?: SdkClient; http?: HttpClient; batchers?: RuntimeBatchers; guard?: GuardChallengeCoordinator } = {}
 
@@ -290,7 +203,7 @@ export function createRuntime(options: CreateRuntimeOptions = {}): Runtime {
   const rotateScopeController = () => {
     scopeEpoch++
     const prev = scopeController
-    scopeController = new AbortController()
+    scopeController = new RequestController()
     prev.abort()
     if (ref.sdk) {
       ref.batchers = buildBatchers(
@@ -310,9 +223,15 @@ export function createRuntime(options: CreateRuntimeOptions = {}): Runtime {
     rateLimit.clear()
   }
 
+  const clearContentCaches = async () => {
+    etagCache.clear()
+    await resetAccountCache(queryClient)
+  }
+
   const clearAccountCaches = async () => {
     storage.remove(PENDING_BIND_KEY)
     storage.remove(SCHOOL_ID_KEY)
+    storage.remove(SEARCH_HISTORY_KEY)
     activeSchoolId = null
     resetCachesSync()
     await resetAccountCache(queryClient)
@@ -332,7 +251,6 @@ export function createRuntime(options: CreateRuntimeOptions = {}): Runtime {
       if (status === 401) {
         authEpoch++
         tokens.clearToken()
-        void clearAccountCaches()
         ref.session?.invalidate()
       } else {
         ref.session?.revalidate(false)
@@ -354,6 +272,7 @@ export function createRuntime(options: CreateRuntimeOptions = {}): Runtime {
     const normalized = next?.trim() || null
     if (normalized === activeSchoolId) return
     const previousScope = scope()
+    storage.remove(SEARCH_HISTORY_KEY)
     activeSchoolId = normalized
     if (normalized) {
       storage.set(SCHOOL_ID_KEY, normalized)
@@ -450,6 +369,7 @@ export function createRuntime(options: CreateRuntimeOptions = {}): Runtime {
     scope,
     ensureCapabilities,
     hasCapability,
+    clearContentCaches,
     clearAccountCaches,
     fetchScoped<T>(
       queryKey: readonly unknown[],
@@ -522,6 +442,9 @@ export function createRuntime(options: CreateRuntimeOptions = {}): Runtime {
         staleTimes.realtime,
         signal,
       )
+    },
+    removeNotification(id: string, signal?: AbortSignal) {
+      return recordRead(runtime.notifications.remove(id, signal))
     },
     markNotificationRead(id: string, signal?: AbortSignal) {
       return recordRead(runtime.notifications.read(id, signal))

@@ -9,15 +9,18 @@ importers:
   .:
     dependencies:
       '@stuhelper/sdk':
-        specifier: git+https://github.com/StuHelper/stuhelper-sdk-ts.git#d829372c15100da5de6417765bad0202758f080c
-        version: https://codeload.github.com/StuHelper/stuhelper-sdk-ts/tar.gz/d829372c15100da5de6417765bad0202758f080c(typescript@5.9.3)
+        specifier: git+https://github.com/StuHelper/stuhelper-sdk-ts.git#832bea170d2b4efe8be5c0f6114d46a1245fa2c3
+        version: https://codeload.github.com/StuHelper/stuhelper-sdk-ts/tar.gz/832bea170d2b4efe8be5c0f6114d46a1245fa2c3(typescript@5.9.3)
+      abort-controller:
+        specifier: 3.0.0
+        version: 3.0.0
     devDependencies:
       '@eslint/js':
         specifier: 10.0.1
         version: 10.0.1(eslint@10.13.0)
       '@stuhelper/engineering-tools':
-        specifier: git+https://github.com/StuHelper/stuhelper-tooling.git#cd7c723da31e5f70454f40a34c6edc4997252a8c
-        version: https://codeload.github.com/StuHelper/stuhelper-tooling/tar.gz/cd7c723da31e5f70454f40a34c6edc4997252a8c
+        specifier: git+https://github.com/StuHelper/stuhelper-tooling.git#4d07e45b8afb78490244548c99fe2225f4076905
+        version: https://codeload.github.com/StuHelper/stuhelper-tooling/tar.gz/4d07e45b8afb78490244548c99fe2225f4076905
       '@tsconfig/node24':
         specifier: 24.0.5
         version: 24.0.5
@@ -415,14 +418,14 @@ packages:
   '@rolldown/pluginutils@1.1.1':
     resolution: {integrity: sha512-glFIJDvLNDtJhT9qrMFWLPbvS+skxgt4L0K8Ei2YtnhPysAJnsI7nyxSJxKj4ADeKX0OLjC4ntRkwpLOoS3rwA==}
 
-  '@stuhelper/engineering-tools@https://codeload.github.com/StuHelper/stuhelper-tooling/tar.gz/cd7c723da31e5f70454f40a34c6edc4997252a8c':
-    resolution: {gitHosted: true, tarball: https://codeload.github.com/StuHelper/stuhelper-tooling/tar.gz/cd7c723da31e5f70454f40a34c6edc4997252a8c}
-    version: 0.1.19
+  '@stuhelper/engineering-tools@https://codeload.github.com/StuHelper/stuhelper-tooling/tar.gz/4d07e45b8afb78490244548c99fe2225f4076905':
+    resolution: {gitHosted: true, tarball: https://codeload.github.com/StuHelper/stuhelper-tooling/tar.gz/4d07e45b8afb78490244548c99fe2225f4076905}
+    version: 0.1.20
     engines: {node: 24.22.1, pnpm: 10.33.4}
     hasBin: true
 
-  '@stuhelper/sdk@https://codeload.github.com/StuHelper/stuhelper-sdk-ts/tar.gz/d829372c15100da5de6417765bad0202758f080c':
-    resolution: {gitHosted: true, integrity: sha512-057NSL6i/MvpZsKhT05eGVe/ig6j9PN+8TMzDVbcJK1AsTiS1awssPSR8fRhsnyaiXYFevS5vNdvhKjxg4f6Ng==, tarball: https://codeload.github.com/StuHelper/stuhelper-sdk-ts/tar.gz/d829372c15100da5de6417765bad0202758f080c}
+  '@stuhelper/sdk@https://codeload.github.com/StuHelper/stuhelper-sdk-ts/tar.gz/832bea170d2b4efe8be5c0f6114d46a1245fa2c3':
+    resolution: {gitHosted: true, integrity: sha512-jw5zIN4JOclOrlnMteXchrN0GabmJ1i7jwqdONNBVSGvti7jH/5IsKsuofZtIuwijth6BVLngpoGw6LewHNoIA==, tarball: https://codeload.github.com/StuHelper/stuhelper-sdk-ts/tar.gz/832bea170d2b4efe8be5c0f6114d46a1245fa2c3}
     version: 0.2.0
     engines: {node: 24.22.1, pnpm: 10.33.4}
 
@@ -549,6 +552,10 @@ packages:
 
   '@yornaath/batshit@0.14.0':
     resolution: {integrity: sha512-0I+xMi5JoRs3+qVXXhk2AmsEl43MwrG+L+VW+nqw/qQqMFtgRPszLaxhJCfsBKnjfJ0gJzTI1Q9Q9+y903HyHQ==}
+
+  abort-controller@3.0.0:
+    resolution: {integrity: sha512-h8lQ8tacZYnR3vNQTgibj+tODHI5/+l06Au2Pcriv/Gmet0eaj4TwWH41sO9wnHDiQsEj19q0drzdWdeAHtweg==}
+    engines: {node: '>=6.5'}
 
   acorn-jsx@5.3.2:
     resolution: {integrity: sha512-rq9s+JNhf0IChjtDXxllJ7g41oZk5SlXtp0LHwyA5cejwn7vKmKp4pPri6YEePv2PU65sAsegbXtIinmDFDXgQ==}
@@ -699,6 +706,10 @@ packages:
   esutils@2.0.3:
     resolution: {integrity: sha512-kVscqXk4OCp68SZ0dkgEKVi6/8ij300KBWTJq32P/dYeWTSwK41WyTxalN1eRmA5Z9UU/LX9D7FWSmV9SAYx6g==}
     engines: {node: '>=0.10.0'}
+
+  event-target-shim@5.0.1:
+    resolution: {integrity: sha512-i/2XbnSz/uxRCU6+NdVJgKWDTM427+MqYbkQzD321DuCQJUqOuJKIA0IM2+W2xtYHdKOmZ4dR6fExsd4SXL+WQ==}
+    engines: {node: '>=6'}
 
   expect-type@1.4.0:
     resolution: {integrity: sha512-KfYbmpRm0VbLjEvVa9yGwCi9GI34xvi7A/HXYWQO65CSD2u3MczUJSuwXKFIxlGsgBQizV9q5J9NHj4VG0n+pA==}
@@ -1556,7 +1567,7 @@ snapshots:
 
   '@rolldown/pluginutils@1.1.1': {}
 
-  '@stuhelper/engineering-tools@https://codeload.github.com/StuHelper/stuhelper-tooling/tar.gz/cd7c723da31e5f70454f40a34c6edc4997252a8c':
+  '@stuhelper/engineering-tools@https://codeload.github.com/StuHelper/stuhelper-tooling/tar.gz/4d07e45b8afb78490244548c99fe2225f4076905':
     dependencies:
       '@babel/parser': 7.29.9
       '@vue/compiler-dom': 3.5.44
@@ -1568,7 +1579,7 @@ snapshots:
     transitivePeerDependencies:
       - supports-color
 
-  '@stuhelper/sdk@https://codeload.github.com/StuHelper/stuhelper-sdk-ts/tar.gz/d829372c15100da5de6417765bad0202758f080c(typescript@5.9.3)':
+  '@stuhelper/sdk@https://codeload.github.com/StuHelper/stuhelper-sdk-ts/tar.gz/832bea170d2b4efe8be5c0f6114d46a1245fa2c3(typescript@5.9.3)':
     dependencies:
       '@tanstack/query-core': 5.108.7
       '@yornaath/batshit': 0.14.0
@@ -1730,6 +1741,10 @@ snapshots:
   '@yornaath/batshit@0.14.0':
     dependencies:
       '@yornaath/batshit-devtools': 1.7.1
+
+  abort-controller@3.0.0:
+    dependencies:
+      event-target-shim: 5.0.1
 
   acorn-jsx@5.3.2(acorn@8.19.0):
     dependencies:
@@ -1904,6 +1919,8 @@ snapshots:
       '@types/estree': 1.0.11
 
   esutils@2.0.3: {}
+
+  event-target-shim@5.0.1: {}
 
   expect-type@1.4.0: {}
 

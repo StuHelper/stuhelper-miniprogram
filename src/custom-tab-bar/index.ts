@@ -51,6 +51,7 @@ function detectDarkTheme(): boolean {
 }
 
 const initialTabs = getMessages().tabs
+const cleanup = new WeakMap<object, () => void>()
 
 Component({
   data: {
@@ -71,19 +72,36 @@ Component({
   lifetimes: {
     attached() {
       this.syncLocale()
-      const unsub = onLocaleReady(() => this.syncLocale())
-      ;(this as unknown as { _unsubLocale?: () => void })._unsubLocale = unsub
-      if (typeof wx.onThemeChange === 'function') {
-        wx.onThemeChange((res) => {
-          const isDark = res.theme === 'dark'
-          this.setData({ dark: isDark, icons: isDark ? darkIcons : lightIcons })
-        })
+      const rt = getRuntime()
+      const offLocale = onLocaleReady(() => this.syncLocale())
+      const onTheme = (res: { theme: string }) => {
+        const dark = res.theme === 'dark'
+        this.setData({ dark, icons: dark ? darkIcons : lightIcons })
       }
+      wx.onThemeChange?.(onTheme)
+      const offCache = rt.queryClient.getQueryCache().subscribe(() => {
+        const msgBadge = rt.getUnreadNotifications() ?? 0
+        if (this.data.msgBadge !== msgBadge) this.setData({ msgBadge })
+      })
+      const refresh = async () => {
+        if (rt.session.state.state !== 'member') return
+        const signal = rt.getScopeSignal()
+        await rt.ensureCapabilities()
+        if (signal.aborted || !cleanup.has(this) || !rt.hasCapability(feature.notifications)) return
+        await rt.getUnreadSummary().catch(() => null)
+      }
+      const offSession = rt.session.subscribe(() => { void refresh() })
+      cleanup.set(this, () => {
+        offLocale()
+        offCache()
+        offSession()
+        wx.offThemeChange?.(onTheme)
+      })
+      void refresh()
     },
     detached() {
-      const holder = this as unknown as { _unsubLocale?: () => void }
-      holder._unsubLocale?.()
-      holder._unsubLocale = undefined
+      cleanup.get(this)?.()
+      cleanup.delete(this)
     },
   },
 
@@ -128,7 +146,9 @@ Component({
     async onCenterPlus() {
       const { t } = pageLocaleData()
       const rt = getRuntime()
+      const scope = rt.getScopeSignal()
       await rt.ensureCapabilities()
+      if (scope.aborted || !cleanup.has(this)) return
       const actions: Array<{ label: string; run: () => void }> = []
       if (rt.hasCapability(feature.resources)) {
         actions.push({
@@ -163,7 +183,7 @@ Component({
       wx.showActionSheet({
         itemList: actions.map((item) => item.label),
         success: (res) => {
-          actions[res.tapIndex]?.run()
+          if (!scope.aborted && cleanup.has(this)) actions[res.tapIndex]?.run()
         },
       })
     },

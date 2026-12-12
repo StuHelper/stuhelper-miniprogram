@@ -1,8 +1,10 @@
+import { formatShortDateTime } from '../../services/date-time'
+import { registerPage, beginRead } from '../../services/page'
 import type { ReviewView } from '@stuhelper/sdk/academic'
 import { feature } from '@stuhelper/sdk/capabilities'
 import type { Favorite } from '@stuhelper/sdk/favorites'
 import { queryKeys, staleTimes } from '@stuhelper/sdk/query-keys'
-import { getLocale, localeLabels, onLocaleReady, pageLocaleData } from '../../i18n/index'
+import { getLocale, localeLabels, pageLocaleData } from '../../i18n/index'
 import { defaultNavMetrics, getNavMetrics } from '../../services/layout'
 import { openPersonalTarget } from '../../services/personal-list'
 import { getRuntime } from '../../services/runtime'
@@ -39,11 +41,7 @@ function currentSbIcons() {
   }
 }
 
-let meReqSeq = 0
-let meController: AbortController | undefined
-let meUnsubLocale: (() => void) | undefined
-
-Page({
+registerPage({
   data: {
     ...pageLocaleData(),
     ...defaultNavMetrics(),
@@ -82,51 +80,30 @@ Page({
     const tabBar = this.getTabBar?.() as { syncLocale?: (selected: number) => void; setHidden?: (h: boolean) => void } | undefined
     tabBar?.setHidden?.(false)
     tabBar?.syncLocale?.(3)
-    meUnsubLocale?.()
-    meUnsubLocale = onLocaleReady(() => {
-      const updated = pageLocaleData()
-      this.setData({ ...updated, localeLabel: localeLabels[updated.locale] })
-      const tb = this.getTabBar?.() as { syncLocale?: (selected: number) => void } | undefined
-      tb?.syncLocale?.(3)
-      void this.refresh()
-    })
+    void this.refresh()
+  },
+
+  onLocaleChange() {
+    this.setData({ localeLabel: localeLabels[this.data.locale] })
     void this.refresh()
   },
 
   onHide() {
-    meUnsubLocale?.()
-    meUnsubLocale = undefined
-    meController?.abort()
-    meController = undefined
-    if (this.data.showSidebar) {
-      this.setData({ showSidebar: false })
-      const tabBar = this.getTabBar?.() as { setHidden?: (h: boolean) => void } | undefined
-      tabBar?.setHidden?.(false)
-    }
-  },
-
-  onUnload() {
-    meUnsubLocale?.()
-    meUnsubLocale = undefined
-    meController?.abort()
-    meController = undefined
+    if (this.data.showSidebar) this.setSidebar(false)
   },
 
   async refresh() {
     const rt = getRuntime()
-    meController?.abort()
-    const controller = new AbortController()
-    meController = controller
-    const reqId = ++meReqSeq
+    const signal = beginRead(this)
 
     if (rt.session.state.state === 'loading') {
       await rt.session.reload()
     }
-    if (controller.signal.aborted || reqId !== meReqSeq) return
+    if (signal.aborted) return
 
     const startEpoch = rt.getScopeEpoch()
     await rt.ensureCapabilities()
-    if (controller.signal.aborted || reqId !== meReqSeq || rt.getScopeEpoch() !== startEpoch) return
+    if (signal.aborted || rt.getScopeEpoch() !== startEpoch) return
 
     const snap = rt.session.state
     const loc = pageLocaleData()
@@ -154,7 +131,7 @@ Page({
               queryKeys.reviews.mine(scope, { sort: 'newest' }),
               (signal) => rt.academic.myEntries({ sort: 'newest' }, signal),
               staleTimes.feed,
-              controller.signal,
+              signal,
             )
           : Promise.resolve({ items: [] as ReviewView[], next: '' }),
         favoritesEnabled
@@ -162,23 +139,23 @@ Page({
               queryKeys.favorites.items(scope),
               (signal) => rt.favorites.items({}, signal),
               staleTimes.feed,
-              controller.signal,
+              signal,
             )
           : Promise.resolve({ items: [] as Favorite[], next: '' }),
         rt.fetchScoped(
           queryKeys.verification.summary(scope),
           (signal) => rt.verification.summary(signal),
           staleTimes.sensitive,
-          controller.signal,
+          signal,
         ),
       ])
-      if (controller.signal.aborted || reqId !== meReqSeq || rt.getScopeEpoch() !== startEpoch) return
+      if (signal.aborted || rt.getScopeEpoch() !== startEpoch) return
       if (revRes.status === 'fulfilled') {
         myReviews = revRes.value.items
         reviewsNext = Boolean(revRes.value.next)
       } else reviewsFailed = true
       if (favRes.status === 'fulfilled') {
-        favorites = favRes.value.items
+        favorites = favRes.value.items.map(row => ({ ...row, created_at: formatShortDateTime(row.created_at) }))
         favoritesNext = Boolean(favRes.value.next)
       } else favoritesFailed = true
       if (verRes.status === 'fulfilled') campusEligible = Boolean(verRes.value.campus_eligibility)

@@ -112,7 +112,8 @@
     "recRecommended": "Recomendado",
     "recAverage": "Normal",
     "recNotRecommended": "No recomendado",
-    "recStronglyNotRecommended": "Nada recomendado"
+    "recStronglyNotRecommended": "Nada recomendado",
+    "reviewDetail": "Detalles de la reseña"
   },
   "auth": {
     "title": "Iniciar sesión en StuHelper",
@@ -175,7 +176,10 @@
     "sidebarLanguage": "Idioma",
     "sidebarHelp": "Ayuda y normas",
     "sidebarSettings": "Ajustes",
-    "communityDisabledHint": "El módulo de comunidad no está habilitado en este servidor."
+    "communityDisabledHint": "El módulo de comunidad no está habilitado en este servidor.",
+    "deleteNotification": "Eliminar notificación",
+    "deleteConfirm": "¿Eliminar esta notificación?",
+    "targetUnavailable": "Este contenido no está disponible en el miniprograma."
   },
   "resources": {
     "title": "Recursos",
@@ -210,6 +214,9 @@
     "send": "Enviar"
   },
   "common": {
+    "closedTitle": "Cuenta cerrada",
+    "closedNotice": "Esta persona cerró su cuenta. Su contenido ya no se muestra aquí.",
+    "uploader": "Subido por",
     "all": "Todo",
     "cancel": "Cancelar",
     "save": "Guardar",

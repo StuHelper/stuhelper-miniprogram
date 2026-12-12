@@ -1,0 +1,18 @@
+<view class="page-shell no-tabbar {{rtl ? 'rtl' : ''}}">
+  <view wx:for="{{items}}" wx:key="id" class="card">
+    <view class="row">
+      <text class="caption" data-name="{{item.author_label}}" bindtap="showClosedProfile">{{item.author_label || t.common.anonymousStudent}}</text>
+      <text class="caption">{{item.time}}</text>
+    </view>
+    <view wx:if="{{item.title}}" class="card-title">{{item.title}}</view>
+    <view class="review-body">{{item.body}}</view>
+    <view wx:for="{{item.appends}}" wx:key="id" wx:for-item="append" class="review-body">{{append.body}}</view>
+    <button wx:if="{{item.kind === 'course' || item.kind === 'mentor'}}" class="btn-secondary" data-kind="{{item.kind}}" data-id="{{item.target_id}}" bindtap="onOpenTarget">{{item.kind === 'course' ? t.academic.courseDetail : t.academic.teacherDetail}}</button>
+  </view>
+  <view wx:if="{{error}}" class="card">
+    <view class="muted">{{error}}</view>
+    <button class="btn-secondary" bindtap="onRetry">{{t.app.retry}}</button>
+  </view>
+  <view wx:elif="{{loading}}" class="empty-state">{{t.app.loading}}</view>
+  <button wx:elif="{{next}}" class="btn-secondary" bindtap="onLoadMore">{{t.directory.loadMore}}</button>
+</view>

@@ -112,7 +112,8 @@
     "recRecommended": "추천",
     "recAverage": "보통",
     "recNotRecommended": "비추천",
-    "recStronglyNotRecommended": "강력 비추천"
+    "recStronglyNotRecommended": "강력 비추천",
+    "reviewDetail": "평가 상세 정보"
   },
   "auth": {
     "title": "StuHelper 로그인",
@@ -175,7 +176,10 @@
     "sidebarLanguage": "언어 설정",
     "sidebarHelp": "도움말 및 가이드",
     "sidebarSettings": "설정",
-    "communityDisabledHint": "현재 서버에서 커뮤니티 모듈이 활성화되지 않았습니다."
+    "communityDisabledHint": "현재 서버에서 커뮤니티 모듈이 활성화되지 않았습니다.",
+    "deleteNotification": "알림 삭제",
+    "deleteConfirm": "이 알림을 삭제하시겠어요?",
+    "targetUnavailable": "미니 프로그램에서 이 항목을 열 수 없습니다."
   },
   "resources": {
     "title": "학습 자료",
@@ -210,6 +214,9 @@
     "send": "전송"
   },
   "common": {
+    "closedTitle": "탈퇴한 계정",
+    "closedNotice": "사용자가 탈퇴하여 이 페이지에서는 게시물을 볼 수 없습니다.",
+    "uploader": "업로더",
     "all": "전체",
     "cancel": "취소",
     "save": "저장",

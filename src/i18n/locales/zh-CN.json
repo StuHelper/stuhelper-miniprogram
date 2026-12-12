@@ -112,7 +112,8 @@
     "recRecommended": "推荐",
     "recAverage": "一般",
     "recNotRecommended": "不推荐",
-    "recStronglyNotRecommended": "强烈不推荐"
+    "recStronglyNotRecommended": "强烈不推荐",
+    "reviewDetail": "评价详情"
   },
   "auth": {
     "title": "登录 StuHelper",
@@ -175,7 +176,10 @@
     "sidebarLanguage": "多语言切换",
     "sidebarHelp": "帮助与规范",
     "sidebarSettings": "设置",
-    "communityDisabledHint": "校园墙社区功能尚未在当前服务端启用。"
+    "communityDisabledHint": "校园墙社区功能尚未在当前服务端启用。",
+    "deleteNotification": "删除通知",
+    "deleteConfirm": "确认删除这条通知？",
+    "targetUnavailable": "此内容暂时无法在小程序中打开"
   },
   "resources": {
     "title": "学习资料",
@@ -210,6 +214,9 @@
     "send": "发送"
   },
   "common": {
+    "closedTitle": "账号已经注销",
+    "closedNotice": "用户已将自己账号注销，所属内容已无法查看。",
+    "uploader": "上传者",
     "all": "全部",
     "cancel": "取消",
     "save": "保存",

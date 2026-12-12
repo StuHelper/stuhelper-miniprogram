@@ -1,3 +1,4 @@
+import { registerPage, pageAction, isVisible } from '../../../services/page'
 import { createIdempotencyKey } from '@stuhelper/sdk/mutation'
 import { getLocale, localeLabels, pageLocaleData } from '../../../i18n/index'
 import { signOutMiniProgram } from '../../../services/auth'
@@ -21,26 +22,26 @@ const icons = {
   info: svgIcon('<circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/>'),
 }
 
-Page({
+registerPage({
   data: {
     ...pageLocaleData(),
     icons,
     localeLabel: localeLabels[getLocale()],
     hasCustomBackend: false,
     sessionState: 'loading',
-    cacheSize: '0 KB',
+    cacheSize: '',
+    busy: false,
   },
 
   onShow() {
     const loc = pageLocaleData()
     const rt = getRuntime()
-    wx.setNavigationBarTitle({ title: loc.t.account.sidebarSettings })
-    let cacheSize = '0 KB'
+    let cacheSize = ''
     try {
       const info = wx.getStorageInfoSync()
       cacheSize = `${Math.max(0, info.currentSize)} KB`
     } catch {
-      // Keep fallback label.
+      // Storage statistics are unavailable in some hosts.
     }
     this.setData({
       ...loc,
@@ -74,9 +75,11 @@ Page({
 
   async onClearCache() {
     const rt = getRuntime()
-    await rt.clearAccountCaches()
+    const current = pageAction(this, false)
+    await rt.clearContentCaches()
+    if (!current() || !isVisible(this)) return
     wx.showToast({ title: this.data.t.settings.cacheCleared, icon: 'success' })
-    this.setData({ cacheSize: '0 KB' })
+    this.onShow()
   },
 
   onAbout() {
@@ -88,32 +91,40 @@ Page({
   },
 
   async onSignOut() {
+    if (this.data.busy) return
     const rt = getRuntime()
+    const current = pageAction(this, false)
+    this.setData({ busy: true })
     try {
       await signOutMiniProgram(rt, false)
-      wx.showToast({ title: this.data.t.settings.signedOutToast, icon: 'none' })
+      if (current() && isVisible(this)) wx.showToast({ title: this.data.t.settings.signedOutToast, icon: 'none' })
     } catch {
-      wx.showToast({ title: this.data.t.settings.signOutFailed, icon: 'none' })
+      if (current() && isVisible(this)) wx.showToast({ title: this.data.t.settings.signOutFailed, icon: 'none' })
     } finally {
-      this.setData({ sessionState: rt.session.state.state })
+      if (current()) this.setData({ busy: false, sessionState: rt.session.state.state })
     }
   },
 
   async onUnbindWechat() {
     const rt = getRuntime()
-    const startEpoch = rt.getAuthEpoch()
+    if (this.data.busy || rt.session.state.state !== 'member') return
+    const epoch = rt.getAuthEpoch()
+    const mounted = pageAction(this, false)
+    const current = pageAction(this)
+    this.setData({ busy: true })
     try {
+      const result = await wx.showModal({ title: this.data.t.auth.unbindWechat, content: this.data.t.auth.unbindWechat })
+      if (!result.confirm || !current() || !isVisible(this) || epoch !== rt.getAuthEpoch()) return
       await rt.session.api.unbindWechatMiniProgram(createIdempotencyKey())
+      if (epoch !== rt.getAuthEpoch()) return
+      rt.beginAuthTransition()
+      rt.tokens.clearToken()
+      rt.session.invalidate()
+      if (mounted() && isVisible(this)) wx.showToast({ title: this.data.t.settings.unboundToast, icon: 'none' })
     } catch {
-      wx.showToast({ title: this.data.t.settings.unbindFailed, icon: 'none' })
-      return
+      if (current() && isVisible(this)) wx.showToast({ title: this.data.t.settings.unbindFailed, icon: 'none' })
+    } finally {
+      if (mounted()) this.setData({ busy: false, sessionState: rt.session.state.state })
     }
-    if (rt.getAuthEpoch() !== startEpoch) return
-    rt.beginAuthTransition()
-    rt.tokens.clearToken()
-    rt.session.invalidate()
-    await rt.clearAccountCaches()
-    wx.showToast({ title: this.data.t.settings.unboundToast, icon: 'none' })
-    this.setData({ sessionState: rt.session.state.state })
   },
-})
+}, { title: t => t.account.sidebarSettings, scoped: false })

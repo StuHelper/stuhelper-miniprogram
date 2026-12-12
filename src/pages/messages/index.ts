@@ -1,23 +1,20 @@
+import { registerPage, beginRead, pageAction, isVisible } from '../../services/page'
 import { feature } from '@stuhelper/sdk/capabilities'
 import type { NotificationItem } from '@stuhelper/sdk/notifications'
 import { queryKeys, staleTimes } from '@stuhelper/sdk/query-keys'
-import { onLocaleReady, pageLocaleData } from '../../i18n/index'
-import { formatGuardErrorMessage, hasActiveGuardChallenge } from '../../services/guard'
+import { pageLocaleData } from '../../i18n/index'
+import { formatGuardErrorMessage } from '../../services/guard'
 import { defaultNavMetrics, getNavMetrics } from '../../services/layout'
 import { normalizeNotification } from '../../services/mappers'
 import { getRuntime } from '../../services/runtime'
 
-let messagesReqSeq = 0
-let messagesController: AbortController | undefined
-let messagesSuspendedByGuard = false
-let messagesUnsubLocale: (() => void) | undefined
-let messagesQueryTimer: ReturnType<typeof setTimeout> | undefined
-let markingAllRead = false
+const queryTimers = new WeakMap<object, ReturnType<typeof setTimeout>>()
 
-Page({
+registerPage({
   data: {
     ...pageLocaleData(),
     ...defaultNavMetrics(),
+    markingAllRead: false,
     showSearch: false,
     query: '',
     notifyUnread: null as number | null,
@@ -37,61 +34,29 @@ Page({
       ...getNavMetrics(),
       latestSysText: this.data.latestSysText || loc.t.messages.noNewNotice,
     })
-    messagesUnsubLocale?.()
-    messagesUnsubLocale = onLocaleReady(() => {
-      const updated = pageLocaleData()
-      this.setData({ ...updated })
-      const tb = this.getTabBar?.() as { syncLocale?: (selected: number) => void } | undefined
-      tb?.syncLocale?.(2)
-      void this.refresh()
-    })
-    if (messagesSuspendedByGuard && messagesController) {
-      messagesSuspendedByGuard = false
-      return
-    }
     void this.refresh()
   },
 
-  onHide() {
-    messagesUnsubLocale?.()
-    messagesUnsubLocale = undefined
-    if (messagesQueryTimer) {
-      clearTimeout(messagesQueryTimer)
-      messagesQueryTimer = undefined
-    }
-    if (hasActiveGuardChallenge()) {
-      messagesSuspendedByGuard = true
-      return
-    }
-    messagesSuspendedByGuard = false
-    messagesController?.abort()
-    messagesController = undefined
-  },
+  onLocaleChange() { void this.refresh() },
+  onHide() { this.clearQueryTimer() },
+  onUnload() { this.clearQueryTimer() },
+  onScopeReset() { this.clearQueryTimer() },
 
-  onUnload() {
-    messagesUnsubLocale?.()
-    messagesUnsubLocale = undefined
-    if (messagesQueryTimer) {
-      clearTimeout(messagesQueryTimer)
-      messagesQueryTimer = undefined
-    }
-    messagesSuspendedByGuard = false
-    messagesController?.abort()
-    messagesController = undefined
+  clearQueryTimer() {
+    const timer = queryTimers.get(this)
+    if (timer) clearTimeout(timer)
+    queryTimers.delete(this)
   },
 
   async refresh() {
     const rt = getRuntime()
-    messagesController?.abort()
-    const controller = new AbortController()
-    messagesController = controller
-    const reqId = ++messagesReqSeq
+    const signal = beginRead(this)
     if (rt.session.state.state === 'loading') await rt.session.reload()
-    if (controller.signal.aborted || reqId !== messagesReqSeq) return
+    if (signal.aborted) return
     const startEpoch = rt.getScopeEpoch()
 
     await rt.ensureCapabilities()
-    if (controller.signal.aborted || reqId !== messagesReqSeq || rt.getScopeEpoch() !== startEpoch) return
+    if (signal.aborted || rt.getScopeEpoch() !== startEpoch) return
     const loc = pageLocaleData()
     const favoritesEnabled = rt.hasCapability(feature.favorites)
     const verificationEnabled = rt.hasCapability('verification.read')
@@ -105,11 +70,11 @@ Page({
           queryKeys.notifications.list(rt.scope()),
           (signal) => rt.notifications.list(undefined, '', signal),
           staleTimes.realtime,
-          controller.signal,
+          signal,
         ),
-        rt.getUnreadSummary(controller.signal),
+        rt.getUnreadSummary(signal),
       ])
-      if (controller.signal.aborted || reqId !== messagesReqSeq || rt.getScopeEpoch() !== startEpoch) return
+      if (signal.aborted || rt.getScopeEpoch() !== startEpoch) return
       if (pageRes.status === 'fulfilled') notifications = pageRes.value.items
       const normalized = notifications.map((item) => normalizeNotification(item, loc.t))
       const q = this.data.query.trim().toLowerCase()
@@ -140,7 +105,6 @@ Page({
       })
     }
 
-    if (messagesController === controller) messagesController = undefined
     const tabBar = this.getTabBar?.() as { syncLocale?: (selected: number) => void } | undefined
     tabBar?.syncLocale?.(2)
   },
@@ -153,11 +117,11 @@ Page({
 
   onQueryInput(e: WechatMiniprogram.Input) {
     this.setData({ query: e.detail.value })
-    if (messagesQueryTimer) clearTimeout(messagesQueryTimer)
-    messagesQueryTimer = setTimeout(() => {
-      messagesQueryTimer = undefined
+    this.clearQueryTimer()
+    queryTimers.set(this, setTimeout(() => {
+      queryTimers.delete(this)
       void this.refresh()
-    }, 280)
+    }, 280))
   },
 
   onOpenFavorites() {
@@ -177,23 +141,23 @@ Page({
   },
 
   async onMarkAllRead() {
-    if (markingAllRead) return
+    if (this.data.markingAllRead) return
     const rt = getRuntime()
     if (rt.session.state.state !== 'member' || !rt.hasCapability(feature.notifications)) {
       return
     }
-    markingAllRead = true
-    const startEpoch = rt.getScopeEpoch()
+    this.setData({ markingAllRead: true })
+    const current = pageAction(this)
     try {
       await rt.markAllNotificationsRead()
-      if (rt.getScopeEpoch() !== startEpoch) return
+      if (!current() || !isVisible(this)) return
       wx.showToast({ title: this.data.t.messages.markedAllRead, icon: 'none' })
       void this.refresh()
     } catch (error) {
-      if (rt.getScopeEpoch() !== startEpoch) return
+      if (!current() || !isVisible(this)) return
       wx.showToast({ title: formatGuardErrorMessage(error, rt.rateLimit), icon: 'none' })
     } finally {
-      markingAllRead = false
+      if (current()) this.setData({ markingAllRead: false })
     }
   },
 
