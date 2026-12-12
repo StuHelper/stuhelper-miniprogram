@@ -43,7 +43,7 @@ Page({
     }
     this.setData({ loading: true, error: '' })
     try {
-      const prefs = await rt.getNotificationPreferences()
+      const prefs = await rt.notifications.preferences()
       this.setData({
         replyEnabled: prefs.reply_enabled,
         likeEnabled: prefs.like_enabled,
@@ -68,7 +68,7 @@ Page({
       likeEnabled: key === 'like_enabled' ? nextValue : prevLike,
     })
     try {
-      const saved = await rt.setNotificationPreferences({ [key]: nextValue })
+      const saved = await rt.notifications.savePreferences({ [key]: nextValue })
       this.setData({
         replyEnabled: saved.reply_enabled,
         likeEnabled: saved.like_enabled,

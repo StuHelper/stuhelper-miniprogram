@@ -780,7 +780,7 @@ describe('Built WeChat dist/ runtime & page smoke tests', () => {
         }
         if (pathname.endsWith('/unread-count')) {
           if (status === 'down') return send({ code: 'unavailable' }, 503)
-          if (status === 'bad') return send({ total: 99 })
+          if (status === 'bad') return send({ count: 99, by_box: {}, by_type: {} })
           const count = status === 'empty' ? 0 : 41
           return send({ count, by_box: { interaction: count, review: 0, verification: 0, system: 0 },
             by_type: { interaction: count, business: 0, security: 0, account: 0 } })
