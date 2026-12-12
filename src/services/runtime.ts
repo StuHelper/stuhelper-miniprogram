@@ -28,6 +28,7 @@ import {
   clearScopeQueries,
   createScopedQueryClient,
   normalizeScope,
+  queryKeys,
   resetAccountCache,
   staleTimes,
   type QueryScope,
@@ -75,10 +76,8 @@ export interface NotificationPreferences {
   like_enabled: boolean
 }
 
-export interface UnreadCountReceipt {
+interface UnreadCountReceipt {
   count: number
-  by_box?: Record<string, number>
-  by_type?: Record<string, number>
 }
 
 export interface Runtime {
@@ -122,8 +121,7 @@ export interface Runtime {
   markAllNotificationsRead(box?: NotificationBox, signal?: AbortSignal): Promise<UnreadCountReceipt>
   getNotificationPreferences(signal?: AbortSignal): Promise<NotificationPreferences>
   setNotificationPreferences(prefs: Partial<NotificationPreferences>, signal?: AbortSignal): Promise<NotificationPreferences>
-  getUnreadNotifications(): number
-  setUnreadNotifications(count: number): void
+  getUnreadNotifications(): number | null
 }
 
 export interface CreateRuntimeOptions {
@@ -175,16 +173,9 @@ function parseUnreadReceipt(value: unknown): UnreadCountReceipt {
   if (!value || typeof value !== 'object' || Array.isArray(value)) {
     throw new ApiError('incompatible')
   }
-  const obj = value as Record<string, unknown>
-  const count = typeof obj.count === 'number' && Number.isFinite(obj.count)
-    ? obj.count
-    : (typeof obj.total === 'number' && Number.isFinite(obj.total) ? obj.total : null)
-  if (count === null) throw new ApiError('incompatible')
-  return {
-    count,
-    by_box: obj.by_box && typeof obj.by_box === 'object' ? (obj.by_box as Record<string, number>) : undefined,
-    by_type: obj.by_type && typeof obj.by_type === 'object' ? (obj.by_type as Record<string, number>) : undefined,
-  }
+  const count = 'count' in value ? value.count : undefined
+  if (typeof count !== 'number' || !Number.isSafeInteger(count) || count < 0) throw new ApiError('incompatible')
+  return { count }
 }
 
 function buildBatchers(
@@ -258,7 +249,6 @@ export function createRuntime(options: CreateRuntimeOptions = {}): Runtime {
     options.schoolId !== undefined
       ? (options.schoolId?.trim() || null)
       : (storage.get(SCHOOL_ID_KEY)?.trim() || null)
-  let unreadNotifications = 0
   let authEpoch = 1
   let tokenEpoch = 1
   let scopeEpoch = 1
@@ -360,7 +350,6 @@ export function createRuntime(options: CreateRuntimeOptions = {}): Runtime {
     etagCache.clear()
     guard.clearPass()
     rateLimit.clear()
-    unreadNotifications = 0
   }
 
   const clearAccountCaches = async () => {
@@ -454,6 +443,19 @@ export function createRuntime(options: CreateRuntimeOptions = {}): Runtime {
 
   const hasCapability = (...required: string[]): boolean => {
     return capabilities.state.status === 'ready' && capabilities.has(...required)
+  }
+
+  // A read receipt is the latest count for the exact account and school that made the change.
+  async function recordRead(write: Promise<UnreadCountReceipt>) {
+    const context = scope()
+    const { signal } = scopeController
+    const receipt = await write
+    if (signal.aborted) throw new ApiError('cancelled')
+    await queryClient.cancelQueries({ queryKey: queryKeys.notifications.all(context) })
+    if (signal.aborted) throw new ApiError('cancelled')
+    queryClient.setQueryData(queryKeys.notifications.unread(context), receipt)
+    await queryClient.invalidateQueries({ queryKey: queryKeys.notifications.list(context) })
+    return receipt
   }
 
   const runtime: Runtime = {
@@ -552,24 +554,30 @@ export function createRuntime(options: CreateRuntimeOptions = {}): Runtime {
         )
       })
     },
-    async getUnreadSummary(signal?: AbortSignal) {
-      return unwrapValidated(await fetchNotificationsUnreadSummary(sdk.notifications, signal), parseUnreadReceipt)
+    getUnreadNotifications() {
+      return queryClient.getQueryData<UnreadCountReceipt>(queryKeys.notifications.unread(scope()))?.count ?? null
     },
-    async markNotificationRead(id: string, signal?: AbortSignal) {
-      return unwrapValidated(await postNotificationRead(sdk.notifications, id, signal), parseUnreadReceipt, { write: true })
+    getUnreadSummary(signal?: AbortSignal) {
+      return runtime.fetchScoped(
+        queryKeys.notifications.unread(scope()),
+        async request => unwrapValidated(await fetchNotificationsUnreadSummary(sdk.notifications, request), parseUnreadReceipt),
+        staleTimes.realtime,
+        signal,
+      )
     },
-    async markAllNotificationsRead(box?: NotificationBox, signal?: AbortSignal) {
-      return unwrapValidated(await postNotificationsReadAll(sdk.notifications, box, signal), parseUnreadReceipt, { write: true })
+    markNotificationRead(id: string, signal?: AbortSignal) {
+      return recordRead(postNotificationRead(sdk.notifications, id, signal)
+        .then(result => unwrapValidated(result, parseUnreadReceipt, { write: true })))
+    },
+    markAllNotificationsRead(box?: NotificationBox, signal?: AbortSignal) {
+      return recordRead(postNotificationsReadAll(sdk.notifications, box, signal)
+        .then(result => unwrapValidated(result, parseUnreadReceipt, { write: true })))
     },
     async getNotificationPreferences(signal?: AbortSignal) {
       return unwrapValidated(await fetchNotificationPreferences(sdk.notifications, signal), parsePreferences)
     },
     async setNotificationPreferences(prefs: Partial<NotificationPreferences>, signal?: AbortSignal) {
       return unwrapValidated(await putNotificationPreferences(sdk.notifications, prefs, signal), parsePreferences, { write: true })
-    },
-    getUnreadNotifications: () => unreadNotifications,
-    setUnreadNotifications: (count: number) => {
-      unreadNotifications = Math.max(0, Math.floor(count))
     },
   }
 

@@ -4,7 +4,6 @@ import { pageLocaleData } from '../../../i18n/index'
 import {
   createCommunityClient,
   formatCourseAttendance,
-  formatShortDateTime,
   isCommunityFeedEnabled,
   isCommunityWriteEnabled,
   squareChannels,
@@ -13,6 +12,7 @@ import {
   type CommunityPost,
   type CommunityZone,
 } from '../../../services/community'
+import { formatShortDateTime } from '../../../services/date-time'
 import {
   bindRateLimitCountdown,
   formatGuardErrorMessage,

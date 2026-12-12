@@ -16,11 +16,11 @@
 
       <view class="me-stats-row">
         <view wx:if="{{favoritesEnabled}}" class="me-stat" data-tab="saves" bindtap="onSwitchSubTab">
-          <text class="me-stat-num">{{favorites.length}}</text>
+          <text class="me-stat-num">{{favoritesFailed ? '—' : favorites.length + (favoritesNext ? '+' : '')}}</text>
           <text class="me-stat-label">{{t.account.statFavorites}}</text>
         </view>
         <view wx:if="{{reviewsEnabled}}" class="me-stat" data-tab="reviews" bindtap="onSwitchSubTab">
-          <text class="me-stat-num">{{myReviews.length}}</text>
+          <text class="me-stat-num">{{reviewsFailed ? '—' : myReviews.length + (reviewsNext ? '+' : '')}}</text>
           <text class="me-stat-label">{{t.account.statReviews}}</text>
         </view>
       </view>
@@ -56,7 +56,8 @@
 
       <view class="me-tab-content">
         <block wx:if="{{subTab === 'reviews' && reviewsEnabled}}">
-          <view wx:if="{{myReviews.length === 0}}" class="empty-state">
+          <button wx:if="{{reviewsFailed}}" class="btn-secondary" bindtap="refresh">{{t.app.unavailable}} · {{t.app.retry}}</button>
+          <view wx:elif="{{myReviews.length === 0 && !reviewsNext}}" class="empty-state">
             <view>{{t.account.emptyReviews}}</view>
             <view style="margin-top: 10px;">
               <view class="btn-fill" bindtap="onOpenCourses">{{t.account.browseCourses}}</view>
@@ -68,7 +69,8 @@
               wx:key="id"
               class="group-row"
               data-id="{{item.target_id}}"
-              bindtap="onOpenCourse"
+              data-kind="{{item.kind}}"
+              bindtap="onOpenTarget"
             >
               <view class="group-body">
                 <text class="group-title truncate">{{item.title || t.academic.defaultReviewTitle}}</text>
@@ -77,10 +79,12 @@
               <text class="chevron">›</text>
             </view>
           </view>
+          <button wx:if="{{reviewsNext}}" class="btn-secondary" bindtap="onOpenMyReviews">{{t.home.allLink}}</button>
         </block>
 
         <block wx:elif="{{favoritesEnabled}}">
-          <view wx:if="{{favorites.length === 0}}" class="empty-state">{{t.account.emptyFavorites}}</view>
+          <button wx:if="{{favoritesFailed}}" class="btn-secondary" bindtap="refresh">{{t.app.unavailable}} · {{t.app.retry}}</button>
+          <view wx:elif="{{favorites.length === 0 && !favoritesNext}}" class="empty-state">{{t.account.emptyFavorites}}</view>
           <view wx:else class="group">
             <view
               wx:for="{{favorites}}"
@@ -88,18 +92,19 @@
               class="group-row"
               data-kind="{{item.kind}}"
               data-id="{{item.target_id}}"
-              bindtap="onOpenFavoriteItem"
+              bindtap="onOpenTarget"
             >
               <view class="icon-tile {{item.kind === 'course' ? 'tile-blue' : item.kind === 'resource' ? 'tile-orange' : 'tile-purple'}}">
                 {{item.kind === 'course' ? t.common.courseShort : item.kind === 'resource' ? t.common.resourceShort : t.common.teacherShort}}
               </view>
               <view class="group-body">
-                <text class="group-title truncate">{{item.target_name || item.target_id}}</text>
+                <text class="group-title truncate">{{item.title || (item.kind === 'course' ? t.directory.courses : item.kind === 'resource' ? t.directory.resources : t.directory.teachers)}}</text>
                 <text class="group-sub">{{item.created_at || ''}}</text>
               </view>
               <text class="chevron">›</text>
             </view>
           </view>
+          <button wx:if="{{favoritesNext}}" class="btn-secondary" bindtap="onOpenFavorites">{{t.home.allLink}}</button>
         </block>
       </view>
     </view>

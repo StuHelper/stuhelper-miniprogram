@@ -50,12 +50,12 @@
       </view>
     </view>
 
+    <button wx:if="{{previewFailed}}" class="btn-secondary" bindtap="refresh">{{t.app.unavailable}} · {{t.app.retry}}</button>
     <view wx:if="{{reviewsEnabled}}" class="msg-conv-row" hover-class="group-row-hover" bindtap="onOpenMyReviews">
       <view class="msg-avatar tile-orange">{{t.common.reviewShort}}</view>
       <view class="msg-conv-body">
         <view class="msg-conv-top">
           <text class="msg-conv-name">{{t.messages.reviewHelperTitle}}</text>
-          <text class="msg-conv-time">{{t.common.today}}</text>
         </view>
         <view class="msg-conv-bottom">
           <text class="msg-conv-preview truncate">{{t.messages.reviewHelperSub}}</text>

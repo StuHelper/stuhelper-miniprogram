@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import type { ReviewInput } from '@stuhelper/sdk/academic'
 import { feature } from '@stuhelper/sdk/capabilities'
 import { ApiError } from '@stuhelper/sdk/errors'
@@ -643,6 +643,36 @@ describe('Mini Program native client scenarios (CLIENT-01..CLIENT-05, CACHE/BATC
 
     expect(parseRetryAfterHeader('25', nowMs)).toBe(25)
     expect(parseRetryAfterHeader(new Date(nowMs + 30_000).toUTCString(), nowMs)).toBe(30)
+  })
+
+  it('shares the unread summary, keeps a write receipt ahead of an older read and forgets it on school change', async () => {
+    const reads: WechatRequestOptions[] = []
+    const send = (opts: WechatRequestOptions, count: number) => opts.success({
+      statusCode: 200,
+      data: JSON.stringify({
+        count, by_box: { interaction: count, review: 0, verification: 0, system: 0 },
+        by_type: { interaction: count, business: 0, security: 0, account: 0 },
+      }),
+    })
+    const rt = createRuntime({
+      baseUrl: 'https://stuhelper.example.edu.cn',
+      storage: createMemoryStorage(),
+      request(opts) {
+        if (opts.url.endsWith('/unread-count')) reads.push(opts)
+        else send(opts, 0)
+      },
+    })
+    const pending = Promise.allSettled([rt.getUnreadSummary(), rt.getUnreadSummary()])
+    await vi.waitFor(() => expect(reads.length).toBeGreaterThan(0))
+    expect(reads).toHaveLength(1)
+    await rt.markAllNotificationsRead()
+    for (const read of reads) send(read, 12)
+    await pending
+    expect(rt.getUnreadNotifications()).toBe(0)
+    expect((await rt.getUnreadSummary()).count).toBe(0)
+    expect(reads).toHaveLength(1)
+    await rt.setSchoolId('school-b')
+    expect(rt.getUnreadNotifications()).toBeNull()
   })
 
   it('normalizes authoritative OpenAPI catalog, schedule, and notification schemas cleanly', async () => {

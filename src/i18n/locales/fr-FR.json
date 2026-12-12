@@ -6,6 +6,7 @@
     "empty": "Aucun contenu",
     "unavailable": "Service temporairement indisponible. Veuillez réessayer.",
     "moduleDisabled": "Ce module est actuellement désactivé.",
+    "scopeChanged": "Le compte ou l’établissement a changé. Rechargez la liste.",
     "loginRequired": "Veuillez d'abord vous connecter à votre compte StuHelper."
   },
   "tabs": {
@@ -366,7 +367,7 @@
     "stateDeleted": "Supprimé"
   },
   "messages": {
-    "searchPlaceholder": "Rechercher des notifications",
+    "searchPlaceholder": "Rechercher dans les notifications récentes",
     "quickLikes": "Favoris",
     "quickVerification": "Vérification",
     "quickNotifications": "Notifications",

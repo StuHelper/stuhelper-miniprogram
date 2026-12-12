@@ -6,6 +6,7 @@
     "empty": "暂无内容",
     "unavailable": "服务暂时不可用，请稍后重试",
     "moduleDisabled": "该功能模块当前未启用",
+    "scopeChanged": "账号或学校已切换，请重新加载。",
     "loginRequired": "请先登录 StuHelper 账号"
   },
   "tabs": {
@@ -366,7 +367,7 @@
     "stateDeleted": "已删除"
   },
   "messages": {
-    "searchPlaceholder": "搜索站内通知",
+    "searchPlaceholder": "搜索最近的通知",
     "quickLikes": "收藏与赞",
     "quickVerification": "认证与身份",
     "quickNotifications": "系统通知",

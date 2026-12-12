@@ -763,6 +763,165 @@ describe('Built WeChat dist/ runtime & page smoke tests', () => {
     expect(backCount).toBe(1)
   })
 
+  it('keeps a notification preview on summary failure without inventing an unread total or date', async () => {
+    const host = createMiniProgramHost(distDir, {})
+    const mem = (host.load('services/storage.js') as typeof import('../src/services/storage')).createMemoryStorage()
+    mem.set('stuhelper.bearer_token', 'synthetic')
+    let status: 'down' | 'bad' | 'ok' | 'empty' = 'down'
+    const rt = (host.load('services/runtime.js') as typeof import('../src/services/runtime')).bootstrapRuntime({
+      baseUrl: 'https://stuhelper.example.edu.cn',
+      storage: mem,
+      request(opts) {
+        const { pathname } = new URL(opts.url)
+        const send = (data: unknown, statusCode = 200) => opts.success({ statusCode, data: JSON.stringify(data) })
+        if (pathname.endsWith('/system/capabilities')) return send({ api_version: 1, capabilities: ['notifications.inbox'] })
+        if (pathname.endsWith('/auth/session')) {
+          return send({ authenticated: true, expires_at: '2030-01-01T00:00:00Z', profile: { id: 'member', nickname: 'Tester', revision: 1 } })
+        }
+        if (pathname.endsWith('/unread-count')) {
+          if (status === 'down') return send({ code: 'unavailable' }, 503)
+          if (status === 'bad') return send({ total: 99 })
+          const count = status === 'empty' ? 0 : 41
+          return send({ count, by_box: { interaction: count, review: 0, verification: 0, system: 0 },
+            by_type: { interaction: count, business: 0, security: 0, account: 0 } })
+        }
+        if (pathname.endsWith('/notifications')) {
+          if (status === 'empty') return send({ items: [], next_cursor: '' })
+          return send({ items: [{
+            id: 'one', type: 'interaction', source_module: 'reviews', title_key: 'notifications.interaction.reply',
+            title_params: { content_id: 'r1', content_name: 'Test review', content_name_state: 'available' },
+            target: { kind: 'review', id: 'r1' }, target_status: 'accessible', count: 3,
+            created_at: '2026-12-01T10:00:00Z', updated_at: '2026-12-03T10:00:00Z', read_at: null,
+          }], next_cursor: 'more' })
+        }
+        return send({}, 404)
+      },
+    })
+    await rt.session.reload()
+    const page = host.mountPage('pages/messages/index.js')
+    let lastCount: number | null = null
+    for (const state of ['down', 'bad', 'ok', 'down', 'empty'] as const) {
+      status = state
+      await rt.queryClient.invalidateQueries()
+      await (page.refresh as () => Promise<void>)()
+      if (state === 'down' || state === 'bad') {
+        expect(page.data.notifyUnread).toBe(lastCount)
+        expect(page.data.previewFailed).toBe(true)
+        expect(page.data.latestSysText).toContain('Test review')
+      } else {
+        expect(page.data.previewFailed).toBe(false)
+        lastCount = state === 'empty' ? 0 : 41
+        expect(page.data.notifyUnread).toBe(lastCount)
+      }
+      expect(rt.getUnreadNotifications()).toBe(lastCount)
+      if (state === 'empty') expect(page.data.latestSysTime).toBe('')
+      else {
+        expect(page.data.latestSysTime).toContain('12-03')
+        expect(page.data.latestSysText).toContain('3')
+      }
+    }
+  })
+
+  it('resumes personal lists after a failed cursor and clears the rows on a school change', async () => {
+    const host = createMiniProgramHost(distDir, { setNavigationBarTitle() {} })
+    const mem = (host.load('services/storage.js') as typeof import('../src/services/storage')).createMemoryStorage()
+    mem.set('stuhelper.bearer_token', 'synthetic')
+    const reads: string[] = []
+    let failNext = true
+    const rt = (host.load('services/runtime.js') as typeof import('../src/services/runtime')).bootstrapRuntime({
+      baseUrl: 'https://stuhelper.example.edu.cn',
+      storage: mem,
+      request(opts) {
+        const { pathname, searchParams } = new URL(opts.url)
+        const send = (data: unknown, statusCode = 200) => opts.success({ statusCode, data: JSON.stringify(data) })
+        if (pathname.endsWith('/system/capabilities')) {
+          return send({ api_version: 1, capabilities: ['favorites.manage', 'reviews.read', 'notifications.inbox'] })
+        }
+        if (pathname.endsWith('/auth/session')) {
+          return send({ authenticated: true, expires_at: '2030-01-01T00:00:00Z', profile: { id: 'test-user', nickname: 'Tester', revision: 1 } })
+        }
+        const notification = pathname.endsWith('/notifications')
+        const cursor = searchParams.get(notification ? 'cursor' : 'after') || ''
+        reads.push(cursor)
+        if (cursor && failNext) {
+          failNext = false
+          return send({ code: 'unavailable' }, 503)
+        }
+        const id = cursor ? 'second' : 'first'
+        const next = cursor ? '' : 'page/+2'
+        const created_at = '2026-12-01T10:00:00Z'
+        if (notification) {
+          return send({ items: [{
+            id, type: 'interaction', source_module: 'reviews', title_key: 'notifications.interaction.reply',
+            title_params: { content_id: 'course-1' }, target: { kind: 'review', id: 'review-1' },
+            target_status: 'accessible', count: 1, created_at, read_at: null,
+          }], next_cursor: next })
+        }
+        const item = { id, kind: 'course', target_id: 'course-1', title: 'Linear Algebra', revision: 1 }
+        if (pathname.endsWith('/favorites/items')) return send({ items: [{ ...item, folder_id: 'main', created_at }], next })
+        if (pathname.endsWith('/reviews/me/entries')) return send({ items: [{ ...item, body: 'Text', published_at: created_at }], next })
+        return send({}, 404)
+      },
+    })
+    await rt.session.reload()
+    for (const route of ['account/favorites', 'academic/my-reviews', 'account/notifications']) {
+      reads.length = 0
+      failNext = true
+      const page = host.mountPage(`packages/${route}/index.js`)
+      const call = (method: string) => (page[method] as () => Promise<void>)()
+      await call('onShow')
+      expect(page.data.error, route).toBe('')
+      expect(page.data.next, route).toBe('page/+2')
+      await call('onLoadMore')
+      expect(page.data.error).toBeTruthy()
+      expect(page.data.items).toMatchObject([{ id: 'first' }])
+      await Promise.all([call('onRetry'), call('onLoadMore')])
+      expect(page.data.error).toBe('')
+      expect(page.data.items).toMatchObject([{ id: 'first' }, { id: 'second' }])
+      expect(page.data.next).toBe('')
+      await call('onReachBottom')
+      expect(reads).toEqual(['', 'page/+2', 'page/+2'])
+      await rt.setSchoolId(route)
+      expect(page.data.items).toEqual([])
+      expect(page.data.error).toBe((page.data.t as import('../src/i18n/index').Messages).app.scopeChanged)
+      await call('onUnload')
+    }
+  })
+
+  it('opens mentor, course and resource entries in their respective detail pages', () => {
+    const targets: string[] = []
+    const host = createMiniProgramHost(distDir, { navigateTo: ({ url }: {url: string}) => targets.push(url) })
+    const profile = host.mountPage('pages/me/index.js')
+    for (const kind of ['mentor', 'course', 'resource', 'unsupported']) {
+      ;(profile.onOpenTarget as (event: unknown) => void)({ currentTarget: { dataset: { kind, id: 'test:1' } } })
+    }
+    const reviews = host.mountPage('packages/academic/my-reviews/index.js')
+    ;(reviews.onOpenTarget as (event: unknown) => void)({ currentTarget: { dataset: { kind: 'mentor', id: 'teacher:2' } } })
+    expect(targets).toEqual([
+      '/packages/academic/teacher/index?id=test%3A1',
+      '/packages/academic/course/index?id=test%3A1',
+      '/packages/resources/detail/index?id=test%3A1',
+      '/packages/academic/teacher/index?id=teacher%3A2',
+    ])
+  })
+
+  it('renders favorite titles, localized kinds and a way out of truncated profile previews', () => {
+    const read = (file: string) => fs.readFileSync(path.join(distDir, file), 'utf8')
+    const profile = read('pages/me/index.wxml')
+    const favorites = read('packages/account/favorites/index.wxml')
+    for (const template of [profile, favorites]) {
+      expect(template).not.toContain('item.target_name')
+      expect(template).not.toContain('|| item.target_id')
+      expect(template).toContain('item.title')
+    }
+    expect(favorites).not.toContain('>{{item.kind}}<')
+    expect(profile).not.toContain('{{favorites.length}}')
+    expect(profile).not.toContain('{{myReviews.length}}')
+    expect(profile).toContain('favoritesNext')
+    expect(profile).toContain('reviewsNext')
+    expect(read('packages/academic/my-reviews/index.wxml')).toContain('item.published_at')
+  })
+
   it('cold-start direct subpages wait for session restore, home re-localizes loaded cards on locale ready, and 429 cooldown clears cleanly', async () => {
     // 1. Direct cold-start entry to favorites & my-reviews when capabilities resolves BEFORE session.reload().
     const sessionResolvers: Array<() => void> = []
@@ -805,7 +964,7 @@ describe('Built WeChat dist/ runtime & page smoke tests', () => {
         }
         if (opts.url.includes('/api/v1/favorites')) {
           favCalls++
-          opts.success({ statusCode: 200, data: JSON.stringify({ items: [{ id: 'f1', target_kind: 'course', target_id: 'c1', revision: 1 }] }) })
+          opts.success({ statusCode: 200, data: JSON.stringify({ items: [{ id: 'f1', kind: 'course', title: 'Algebra', target_id: 'c1', revision: 1, folder_id: 'default', created_at: '2026-12-01T00:00:00Z' }] }) })
           return
         }
         if (opts.url.includes('/api/v1/reviews')) {

@@ -14,7 +14,8 @@
     "favorites",
     "notifications",
     "resources",
-    "guard"
+    "guard",
+    "community"
   ],
   "specifications": [
     "README.md"
@@ -35,7 +36,18 @@
     "CLIENT-05": [
       "tests/auth-flow.test.ts#hides disabled module capabilities while server remains authoritative"
     ],
+    "NOTIFY-BELL-01": [
+      "tests/auth-flow.test.ts#shares the unread summary, keeps a write receipt ahead of an older read and forgets it on school change"
+    ],
+    "NT-02": [
+      "tests/dist-smoke.test.ts#keeps a notification preview on summary failure without inventing an unread total or date"
+    ],
+    "FAV-01": [
+      "tests/dist-smoke.test.ts#opens mentor, course and resource entries in their respective detail pages",
+      "tests/dist-smoke.test.ts#renders favorite titles, localized kinds and a way out of truncated profile previews"
+    ],
     "CACHE-SCOPE-01": [
+      "tests/dist-smoke.test.ts#resumes personal lists after a failed cursor and clears the rows on a school change",
       "tests/auth-flow.test.ts#isolates query and ETag caches by account and school scope and clears atomically on sign-out or school switch"
     ],
     "BATCH-LOOKUP-01": [

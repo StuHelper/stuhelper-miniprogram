@@ -5,11 +5,11 @@ import {
   createCommunityClient,
   formatAttendanceTag,
   formatCourseAttendance,
-  formatShortDateTime,
   isCommunityWriteEnabled,
   type BoyaCourse,
   type BoyaMaterial,
 } from '../../../services/community'
+import { formatShortDateTime } from '../../../services/date-time'
 import {
   bindRateLimitCountdown,
   formatGuardErrorMessage,
