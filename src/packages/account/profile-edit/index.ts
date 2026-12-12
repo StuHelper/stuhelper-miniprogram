@@ -88,7 +88,8 @@ Page({
 
   onEditNickname() {
     const rt = getRuntime()
-    if (rt.session.state.state !== 'member' || this.data.saving) {
+    if (this.data.saving) return
+    if (rt.session.state.state !== 'member') {
       wx.navigateTo({ url: '/pages/auth/login/index' })
       return
     }
@@ -108,7 +109,8 @@ Page({
 
   onEditBio() {
     const rt = getRuntime()
-    if (rt.session.state.state !== 'member' || this.data.saving) {
+    if (this.data.saving) return
+    if (rt.session.state.state !== 'member') {
       wx.navigateTo({ url: '/pages/auth/login/index' })
       return
     }

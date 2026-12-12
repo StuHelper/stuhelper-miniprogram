@@ -298,6 +298,13 @@ describe('Built WeChat dist/ runtime & page smoke tests', () => {
           return
         }
         if (opts.url.includes('/api/v1/catalog/directory')) {
+          if (new URL(opts.url).searchParams.get('after') === 'second-page') {
+            opts.success({statusCode: 200, data: JSON.stringify({
+              items: [{object: {id: 'c2', kind: 'course', name: 'Calculus'}, review_count: 1}],
+              next: '',
+            })})
+            return
+          }
           seenPassHeaders.push(opts.header[sdkGuard.guardPassHeader])
           seenClientHeaders.push(opts.header['X-StuHelper-Client'])
           if (opts.header[sdkGuard.guardPassHeader] !== 'gp_formal_1') {
@@ -322,6 +329,7 @@ describe('Built WeChat dist/ runtime & page smoke tests', () => {
             statusCode: 200,
             data: JSON.stringify({
               items: [{ object: { id: 'c1', kind: 'course', name: 'Algorithms' }, review_count: 8 }],
+              next: 'second-page',
             }),
           })
           return
@@ -344,6 +352,8 @@ describe('Built WeChat dist/ runtime & page smoke tests', () => {
     expect(seenPassHeaders).toEqual([undefined, 'gp_formal_1'])
     expect(seenClientHeaders).toEqual(['wechat_miniprogram', 'wechat_miniprogram'])
     expect((pages.dir.data.courses as Array<{ name: string }>)[0]?.name).toBe('Algorithms')
+    await (pages.dir.onReachBottom as () => Promise<void>)()
+    expect((pages.dir.data.courses as Array<{ name: string }>).map(row => row.name)).toEqual(['Algorithms', 'Calculus'])
 
     let caught: unknown
     try {
@@ -763,6 +773,37 @@ describe('Built WeChat dist/ runtime & page smoke tests', () => {
     expect(backCount).toBe(1)
   })
 
+  it('binds the community post retry key to the submitted channel and school', async () => {
+    const host = createMiniProgramHost(distDir, {})
+    const storage = (host.load('services/storage.js') as typeof import('../src/services/storage')).createMemoryStorage()
+    storage.set('stuhelper.bearer_token', 'synthetic')
+    const keys: string[] = []
+    const rt = (host.load('services/runtime.js') as typeof import('../src/services/runtime')).bootstrapRuntime({
+      baseUrl: 'https://stuhelper.example.edu.cn', storage,
+      request(opts) {
+        if (opts.method === 'POST') keys.push(opts.header['Idempotency-Key'] ?? '')
+        opts.success({ statusCode: 503, data: JSON.stringify({ code: 'unavailable' }) })
+      },
+    })
+    await rt.setSchoolId('a')
+    const page = host.mountPage('packages/community/compose/index.js')
+    ;(page.onLoad as (args: object) => void)({})
+    page.setData({ title: 'Test', body: 'Post' })
+    const submit = () => (page.onSubmit as () => Promise<void>)()
+    await submit()
+    await submit()
+    ;(page.onPickChannel as (e: object) => void)({ currentTarget: { dataset: { channel: 'campus' } } })
+    await submit()
+    expect(keys).toHaveLength(3)
+    expect(keys[0]).toBeTruthy()
+    expect(keys[0]).toBe(keys[1])
+    expect(keys[2]).not.toBe(keys[1])
+    await rt.setSchoolId('b')
+    await submit()
+    expect(keys).toHaveLength(3)
+    expect(page.data.body).toBe('')
+  })
+
   it('keeps a notification preview on summary failure without inventing an unread total or date', async () => {
     const host = createMiniProgramHost(distDir, {})
     const mem = (host.load('services/storage.js') as typeof import('../src/services/storage')).createMemoryStorage()
@@ -820,6 +861,14 @@ describe('Built WeChat dist/ runtime & page smoke tests', () => {
         expect(page.data.latestSysText).toContain('3')
       }
     }
+    // A fresh home tab needs the badge before the inbox has ever been visited.
+    rt.queryClient.clear()
+    status = 'ok'
+    const home = host.mountPage('pages/home/index.js')
+    let badge: number | null = null
+    home.getTabBar = () => ({ syncLocale() { badge = rt.getUnreadNotifications() } })
+    await (home.refresh as () => Promise<void>)()
+    await expect.poll(() => badge, { timeout: 1000 }).toBe(41)
   })
 
   it('resumes personal lists after a failed cursor and clears the rows on a school change', async () => {

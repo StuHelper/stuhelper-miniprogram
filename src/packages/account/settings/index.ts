@@ -74,9 +74,9 @@ Page({
 
   async onClearCache() {
     const rt = getRuntime()
-    await rt.clearAccountCaches()
+    await rt.clearContentCaches()
     wx.showToast({ title: this.data.t.settings.cacheCleared, icon: 'success' })
-    this.setData({ cacheSize: '0 KB' })
+    this.onShow()
   },
 
   onAbout() {
@@ -102,6 +102,8 @@ Page({
   async onUnbindWechat() {
     const rt = getRuntime()
     const startEpoch = rt.getAuthEpoch()
+    const result = await wx.showModal({ title: this.data.t.auth.unbindWechat, content: this.data.t.auth.unbindWechat })
+    if (!result.confirm || startEpoch !== rt.getAuthEpoch()) return
     try {
       await rt.session.api.unbindWechatMiniProgram(createIdempotencyKey())
     } catch {

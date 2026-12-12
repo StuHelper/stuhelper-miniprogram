@@ -47,6 +47,7 @@
       "tests/dist-smoke.test.ts#renders favorite titles, localized kinds and a way out of truncated profile previews"
     ],
     "CACHE-SCOPE-01": [
+      "tests/dist-smoke.test.ts#binds the community post retry key to the submitted channel and school",
       "tests/dist-smoke.test.ts#resumes personal lists after a failed cursor and clears the rows on a school change",
       "tests/auth-flow.test.ts#isolates query and ETag caches by account and school scope and clears atomically on sign-out or school switch"
     ],

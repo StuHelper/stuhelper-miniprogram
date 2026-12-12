@@ -27,6 +27,10 @@ Page({
       const status = await getRuntime().session.api.consentStatus()
       if (!status.required) {
         await getRuntime().session.reload()
+        if (getRuntime().session.state.state !== 'member') {
+          this.setData({ error: this.data.t.app.unavailable })
+          return
+        }
         wx.switchTab({ url: '/pages/home/index' })
         return
       }
@@ -69,6 +73,10 @@ Page({
         await rt.session.api.acceptDocument('privacy', status.documents.privacy)
       }
       await rt.session.reload()
+      if (rt.session.state.state !== 'member') {
+        this.setData({ error: this.data.t.app.unavailable })
+        return
+      }
       wx.switchTab({ url: '/pages/home/index' })
     } catch (error) {
       if (error instanceof ApiError && error.code === 'consent_version_changed') {

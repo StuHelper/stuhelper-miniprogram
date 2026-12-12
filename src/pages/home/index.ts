@@ -238,6 +238,14 @@ Page({
       error: '',
     })
 
+    if (snap.state === 'member' && rt.hasCapability(feature.notifications)) {
+      void rt.getUnreadSummary(controller.signal).then(() => {
+        if (reqId !== homeReqSeq || rt.getScopeEpoch() !== startEpoch) return
+        const tabBar = this.getTabBar?.() as { syncLocale?: () => void } | undefined
+        tabBar?.syncLocale?.()
+      }).catch(() => { /* Keep the previous badge when this optional read fails. */ })
+    }
+
     const schoolId = rt.getSchoolId() ?? undefined
     const [hot, nextDay, resPage] = await Promise.allSettled([
       catalogEnabled

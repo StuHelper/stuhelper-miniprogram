@@ -92,6 +92,7 @@ export interface Runtime {
   scope(): QueryScope
   ensureCapabilities(): Promise<'ready' | 'error'>
   hasCapability(...required: string[]): boolean
+  clearContentCaches(): Promise<void>
   clearAccountCaches(): Promise<void>
   fetchScoped<T>(
     queryKey: readonly unknown[],
@@ -310,6 +311,12 @@ export function createRuntime(options: CreateRuntimeOptions = {}): Runtime {
     rateLimit.clear()
   }
 
+  const clearContentCaches = async () => {
+    rotateScopeController()
+    etagCache.clear()
+    await resetAccountCache(queryClient)
+  }
+
   const clearAccountCaches = async () => {
     storage.remove(PENDING_BIND_KEY)
     storage.remove(SCHOOL_ID_KEY)
@@ -450,6 +457,7 @@ export function createRuntime(options: CreateRuntimeOptions = {}): Runtime {
     scope,
     ensureCapabilities,
     hasCapability,
+    clearContentCaches,
     clearAccountCaches,
     fetchScoped<T>(
       queryKey: readonly unknown[],

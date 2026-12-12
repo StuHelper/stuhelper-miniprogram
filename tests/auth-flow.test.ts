@@ -62,6 +62,8 @@ describe('Mini Program native client scenarios (CLIENT-01..CLIENT-05, CACHE/BATC
     expect(rt.session.state.state).toBe('member')
     expect(rt.session.state.session?.profile.nickname).toBe('Alice')
     expect(rt.getSchoolId()).toBe('school-buaa')
+    await rt.clearContentCaches()
+    expect(rt.getSchoolId()).toBe('school-buaa')
     expect(seenHeaders.length).toBe(2)
   })
 

@@ -14,6 +14,7 @@
     <text class="label">{{t.community.post.titleLabel}}</text>
     <input
       class="field-input"
+      disabled="{{submitting}}"
       maxlength="120"
       value="{{title}}"
       placeholder="{{t.community.post.titlePlaceholder}}"
@@ -23,6 +24,7 @@
     <text class="label">{{t.community.post.bodyLabel}}</text>
     <textarea
       class="field-textarea"
+      disabled="{{submitting}}"
       maxlength="4000"
       value="{{body}}"
       placeholder="{{t.community.post.bodyPlaceholder}}"
@@ -31,7 +33,7 @@
 
     <view class="switch-row">
       <text class="label">{{t.community.post.anonymous}}</text>
-      <switch checked="{{anonymous}}" bindchange="onToggleAnonymous" />
+      <switch disabled="{{submitting}}" checked="{{anonymous}}" bindchange="onToggleAnonymous" />
     </view>
 
     <text wx:if="{{error}}" class="error-text">{{error}}</text>

@@ -185,7 +185,6 @@ Page({
       ])
       if (reqId !== st.reqSeq || rt.getScopeEpoch() !== startEpoch) return
 
-      const rawDims = (course.dimensions ?? {}) as Record<string, number>
       const t = loc.t
       const dimLabels: Array<[string, string]> = [
         ['recommendation', t.academic.dimRecommendation],
@@ -194,14 +193,11 @@ Page({
         ['workload', t.academic.dimWorkload],
         ['grading', t.academic.dimGrading],
       ]
-      const dimBars = dimLabels
-        .filter(([k]) => typeof rawDims[k] === 'number')
-        .map(([k, label]) => ({
-          key: k,
-          label,
-          val: Number(rawDims[k]).toFixed(1),
-          pct: Math.min(100, Math.max(0, Math.round((Number(rawDims[k]) / 5) * 100))),
-        }))
+      const dimBars = dimLabels.flatMap(([key, label], index) => {
+        const band = summary?.dimensions[index]
+        if (!band?.level || band.ratio === undefined) return []
+        return [{ key, label, val: String(band.level), pct: Math.round(band.ratio * 100) }]
+      })
       const resources: CourseResourceRow[] = resPage.items.map((item) => {
         const ext = fileExtension(item.current?.file?.filename)
         const cat = localCategoryName(item.current?.category?.names, loc.locale)
@@ -214,7 +210,7 @@ Page({
           meta: [cat, size].filter(Boolean).join(' · '),
         }
       })
-      const summaryRecRatio = summary?.dimensions.find((d) => typeof d.ratio === 'number')?.ratio
+      const summaryRecRatio = summary?.dimensions[0]?.ratio
       const recommendPercent =
         typeof course.recommend_percent === 'number'
           ? course.recommend_percent

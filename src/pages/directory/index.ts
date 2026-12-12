@@ -134,6 +134,7 @@ let rawDirTeachers: unknown[] = []
 let rawDirResources: ResourceItem[] = []
 let rawDirCategories: ResourceCategory[] = []
 let dirNextCursor = ''
+const seenCursors = new Set<string>()
 let dirLoadingMore = false
 
 Page({
@@ -295,6 +296,7 @@ Page({
     dirController = controller
     const reqId = ++dirReqSeq
     dirNextCursor = ''
+    seenCursors.clear()
     dirLoadingMore = false
     const startEpoch = rt.getScopeEpoch()
 
@@ -384,7 +386,7 @@ Page({
         if (reqId !== dirReqSeq || rt.getScopeEpoch() !== startEpoch) return
         const freshLoc = pageLocaleData()
         rawDirTeachers = res.items
-        dirNextCursor = (res as { next_cursor?: string; next?: string }).next_cursor || (res as { next?: string }).next || ''
+        dirNextCursor = res.next ?? ''
         this.setData({
           teachers: res.items
             .map((item) => mapTeacher(item, freshLoc.t))
@@ -411,7 +413,7 @@ Page({
         if (reqId !== dirReqSeq || rt.getScopeEpoch() !== startEpoch) return
         const freshLoc = pageLocaleData()
         rawDirCourses = res.items
-        dirNextCursor = (res as { next_cursor?: string; next?: string }).next_cursor || (res as { next?: string }).next || ''
+        dirNextCursor = res.next ?? ''
         this.setData({
           courses: res.items
             .map((item) => mapCourse(item, freshLoc.t))
@@ -475,20 +477,24 @@ Page({
           category_id: selectedCategory,
           query: q,
           school_id: schoolId,
-          cursor,
+          after: cursor,
           limit: 30,
         })
         if (reqId !== dirReqSeq || rt.getScopeEpoch() !== startEpoch) return
-        dirNextCursor = page.next_cursor || ''
+        seenCursors.add(cursor)
+        const next = page.next_cursor ?? ''
+        dirNextCursor = seenCursors.has(next) ? '' : next
         rawDirResources = [...rawDirResources, ...page.items]
         this.setData({
           resources: rawDirResources.map((item) => mapResource(item, freshLoc.locale, freshLoc.t)),
         })
       } else {
         const kind: DirectoryKind = tab === 'teacher' ? 'teacher' : 'course'
-        const res = await rt.academic.directory({ kind, q, sort, school_id: schoolId, cursor, limit: 30 })
+        const res = await rt.academic.directory({ kind, q, sort, school_id: schoolId, after: cursor, limit: 30 })
         if (reqId !== dirReqSeq || rt.getScopeEpoch() !== startEpoch) return
-        dirNextCursor = (res as { next_cursor?: string; next?: string }).next_cursor || (res as { next?: string }).next || ''
+        seenCursors.add(cursor)
+        const next = res.next ?? ''
+        dirNextCursor = seenCursors.has(next) ? '' : next
         if (kind === 'teacher') {
           rawDirTeachers = [...rawDirTeachers, ...res.items]
           this.setData({
